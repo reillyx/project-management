@@ -1,5 +1,5 @@
 // 项目列表（一级视图）
-import { activeStageIndex, collectReminders, getProjects, state, navigate } from '../store';
+import { activeStageIndex, addProject, collectReminders, getProjects, navigate, removeProject } from '../store';
 import { PHASE_META, PHASE_KEYS, LEVEL_META_PROJECT, type Project, type ProjectStage, type PhaseKey } from '../data/types';
 import { addDays, fmtDate, LEVEL_META, todayISO } from '../lib';
 import { USAGE_DIRS } from '../data/mock';
@@ -127,6 +127,7 @@ function renderProjectsInner(
             <a href="#/files/${p.id}" class="btn-ghost p-1.5" title="文件管理">${icon('folder', 14)}</a>
             <a href="#/project/${p.id}" class="btn-ghost p-1.5" title="项目详情">${icon('list', 14)}</a>
             <a href="#/gantt/${p.id}" class="btn-ghost p-1.5" title="阶段甘特">${icon('calendar', 14)}</a>
+            <button class="prj-del btn-ghost p-1.5" data-del="${p.id}" title="删除项目">${esc('删')}</button>
           </div>
         </td>
       </tr>`;
@@ -194,6 +195,18 @@ function renderProjectsInner(
     tr.addEventListener('click', () => {
       const pid = tr.getAttribute('data-pid');
       if (pid) navigate(`#/project/${pid}`);
+    });
+  });
+
+  // 删除项目
+  root.querySelectorAll('.prj-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pid = btn.getAttribute('data-del');
+      if (!pid) return;
+      if (window.confirm('确定删除该项目吗？其阶段、任务与附件记录将一并移除。')) {
+        removeProject(pid);
+        toast('项目已删除');
+      }
     });
   });
 
@@ -306,7 +319,7 @@ export function openNewModal(root: HTMLElement): void {
       return;
     }
     const p = createEmptyProject({ name, code, customer, priority });
-    state.projects.push(p);
+    addProject(p);
     close();
     navigate(`#/project/${p.id}`);
   });

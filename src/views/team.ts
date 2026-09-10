@@ -1,5 +1,5 @@
 // 团队成员库：卡片式展示 + 快速新增/编辑
-import { addTeamMember, getProjects, getTeam } from '../store';
+import { addTeamMember, getProjects, getTeam, removeTeamMember, updateTeamMember } from '../store';
 import { ROLE_META, type TeamMember } from '../data/types';
 import { esc, icon, toast } from '../ui';
 
@@ -37,6 +37,7 @@ export function renderTeam(root: HTMLElement): void {
       ${m.note ? `<div class="text-[11px] text-ink-soft mt-2">${esc(m.note)}</div>` : ''}
       <div class="flex items-center gap-2 mt-3 pt-3 border-t border-hair">
         <button class="tm-edit btn flex-1 justify-center" data-mid="${m.id}">${icon('edit', 13)} 编辑</button>
+        <button class="tm-del btn-ghost flex-1 justify-center" data-mid="${m.id}">删除</button>
       </div>
     </div>`;
   };
@@ -79,6 +80,23 @@ export function renderTeam(root: HTMLElement): void {
   });
 
   root.querySelector('#teamNew')?.addEventListener('click', () => openMemberModal(root));
+
+  root.querySelectorAll('.tm-edit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-mid');
+      const m = members.find(mm => mm.id === id);
+      if (m) openMemberModal(root, m);
+    });
+  });
+  root.querySelectorAll('.tm-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-mid');
+      if (id && window.confirm('确定删除该成员吗？项目中对应用人将不受影响。')) {
+        removeTeamMember(id);
+        toast('成员已删除');
+      }
+    });
+  });
 }
 
 function openMemberModal(root: HTMLElement, m?: TeamMember): void {
@@ -149,17 +167,14 @@ function openMemberModal(root: HTMLElement, m?: TeamMember): void {
     const email = (bg.querySelector('#tm-mail') as HTMLInputElement).value.trim();
     const dept = (bg.querySelector('#tm-dept') as HTMLInputElement).value.trim();
     const note = (bg.querySelector('#tm-note') as HTMLInputElement).value.trim();
-    addTeamMember({
-      id: m ? m.id : `t${Date.now()}`,
-      name,
-      roles,
-      tel,
-      email,
-      dept,
-      note,
-    });
+    const data = { name, roles, tel, email, dept, note };
+    if (m) {
+      updateTeamMember(m.id, data);
+    } else {
+      addTeamMember({ id: `t${Date.now()}`, ...data });
+    }
     bg.remove();
-    toast('已保存团队成员');
+    toast(m ? '已保存修改' : '已新增成员');
     renderTeam(root);
   });
 }

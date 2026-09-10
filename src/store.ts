@@ -1,13 +1,18 @@
 // 全局状态与 hash 路由
 import { PROJECTS, TEMPLATES, TEAM } from './data/mock';
-import type { Project, TemplateDoc, TeamMember } from './data/types';
+import type { Project, ProjectStage, TemplateDoc, TeamMember } from './data/types';
 import { PHASE_META } from './data/types';
 import { diffDays, remindLevel, todayISO } from './lib';
 
-// 可编辑状态：允许原型内直接修改（新增、编辑阶段等，本原型以展示为主）
+// 可编辑状态：支持项目 / 成员 的增删改查
 export const state = {
   projects: PROJECTS as Project[],
 };
+
+/** 数据变更后广播，main.ts 订阅后重渲染当前视图并持久化到后端 */
+export function publish(): void {
+  window.dispatchEvent(new CustomEvent('state:changed'));
+}
 
 export function getProjects(): Project[] {
   return state.projects;
@@ -15,6 +20,31 @@ export function getProjects(): Project[] {
 
 export function getProject(id: string): Project | undefined {
   return state.projects.find(p => p.id === id);
+}
+
+// ---------- 项目 CRUD ----------
+export function addProject(p: Project): void {
+  state.projects.push(p);
+  publish();
+}
+export function updateProject(id: string, patch: Partial<Project>): void {
+  const i = state.projects.findIndex(p => p.id === id);
+  if (i >= 0) {
+    state.projects[i] = { ...state.projects[i], ...patch, id };
+    publish();
+  }
+}
+export function removeProject(id: string): void {
+  state.projects = state.projects.filter(p => p.id !== id);
+  publish();
+}
+export function updateStage(id: string, key: string, patch: Partial<ProjectStage>): void {
+  const p = getProject(id);
+  if (!p) return;
+  const st = p.stages.find(s => s.key === key);
+  if (!st) return;
+  Object.assign(st, patch);
+  publish();
 }
 
 export function getTemplates(): TemplateDoc[] {
@@ -25,8 +55,33 @@ const teamState: TeamMember[] = TEAM.slice();
 export function getTeam(): TeamMember[] {
   return teamState;
 }
+// ---------- 团队成员 CRUD ----------
 export function addTeamMember(m: TeamMember): void {
   teamState.push(m);
+  publish();
+}
+export function updateTeamMember(id: string, patch: Partial<TeamMember>): void {
+  const i = teamState.findIndex(m => m.id === id);
+  if (i >= 0) {
+    teamState[i] = { ...teamState[i], ...patch, id };
+    publish();
+  }
+}
+export function removeTeamMember(id: string): void {
+  const i = teamState.findIndex(m => m.id === id);
+  if (i >= 0) {
+    teamState.splice(i, 1);
+    publish();
+  }
+}
+
+/** 用后端数据整体替换（启动时指定展示来源） */
+export function setProjects(list: Project[]): void {
+  state.projects = list;
+}
+export function setTeam(list: TeamMember[]): void {
+  teamState.length = 0;
+  teamState.push(...list);
 }
 
 export function activeStageIndex(p: Project): number {

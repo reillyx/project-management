@@ -1,5 +1,12 @@
-// 应用入口：构建外壳 + hash 路由分发各视图
-import { parseRoute } from './store';
+// 应用入口：构建外壳 + hash 路由分发各视图 + 后端同步/持久化
+import {
+  getProjects,
+  getTeam,
+  getTemplates,
+  parseRoute,
+  setProjects,
+  setTeam,
+} from './store';
 import { renderShell, renderNav, setViewTitle, updateBell } from './views/layout';
 import { renderDashboard } from './views/dashboard';
 import { renderReminders } from './views/reminders';
@@ -12,6 +19,7 @@ import { renderPlugins } from './views/plugins';
 import { renderTeam } from './views/team';
 import { renderSettings } from './views/settings';
 import { renderExport, exportExcel, exportReport } from './views/export';
+import { api } from './api';
 import { icon, toast } from './ui';
 
 const TITLES: Record<string, string> = {
@@ -35,6 +43,54 @@ export function initApp(): void {
   wireHeader();
   render();
   window.addEventListener('hashchange', render);
+  window.addEventListener('state:changed', onDataChanged);
+  void boot();
+}
+
+/** store 数据变更：重渲染当前视图 + 防抖持久化到后端 */
+let persistTimer = 0;
+function onDataChanged(): void {
+  render();
+  window.clearTimeout(persistTimer);
+  persistTimer = window.setTimeout(() => {
+    void persist();
+  }, 400);
+}
+
+let seeded = false;
+
+/** 把当前内存数据全量写入后端 data/db.json（前端是唯一写入口时用于持久化） */
+async function persist(): Promise<void> {
+  try {
+    await api.postSync({
+      projects: getProjects(),
+      team: getTeam(),
+      templates: getTemplates(),
+      settings: { seeded },
+    });
+  } catch {
+    /* 后端不可用：数据留在本地，原型仍可离线使用 */
+  }
+}
+
+/** 启动时从后端恢复上一次保存的数据；后端为空则把本地种子写入，作为初始库 */
+async function boot(): Promise<void> {
+  try {
+    const s = await api.fetchSync();
+    const wasSeeded = Boolean(s && s.settings && s.settings.seeded === true) || (Array.isArray(s.projects) && s.projects.length > 0);
+    if (!wasSeeded) {
+      seeded = true;
+      await persist();
+      render();
+      return;
+    }
+    seeded = true;
+    setProjects(Array.isArray(s.projects) ? s.projects : []);
+    if (Array.isArray(s.team)) setTeam(s.team);
+    render();
+  } catch {
+    /* 后端不可用：保持本地种子 */
+  }
 }
 
 function render(): void {
