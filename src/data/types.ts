@@ -42,10 +42,30 @@ export interface Contact {
   role?: 'tech' | 'sales' | 'dev';
 }
 
-export const ROLE_META: Record<'tech' | 'sales' | 'dev', { label: string; color: string }> = {
+export const ROLE_META: Record<'tech' | 'sales' | 'dev' | 'pm', { label: string; color: string }> = {
   tech: { label: '技术支持', color: '#5B9BD5' },
   sales: { label: '销售', color: '#FFC000' },
   dev: { label: '开发', color: '#70AD47' },
+  pm: { label: '项目经理', color: '#7952B3' },
+};
+
+/** 团队成员库 */
+export interface TeamMember {
+  id: string;
+  name: string;
+  roles: ('tech' | 'sales' | 'dev' | 'pm')[]; // 技术支持/销售/开发/项目经理
+  tel: string;
+  email: string;
+  dept: string;
+  note: string;
+}
+
+/** 项目等级 */
+export type ProjectLevel = 'A' | 'B' | 'C';
+export const LEVEL_META_PROJECT: Record<ProjectLevel, { color: string; bg: string }> = {
+  A: { color: '#C00000', bg: '#FBEAEA' },
+  B: { color: '#C77700', bg: '#FDF1DF' },
+  C: { color: '#6B7A90', bg: '#EEF2F7' },
 };
 
 export interface ProjectStage {
@@ -115,4 +135,15 @@ export interface Project {
   priority: 'normal' | 'high' | 'urgent';
   budget: string;
   remark?: string;
+  level?: ProjectLevel; // 项目等级 A/B/C
+  thirdParty?: 'yes' | 'no'; // 是否对接三方系统
+  deliverables?: string; // 交付物清单
+  contract?: {
+    no: string;
+    name: string;
+    amount: string;
+    signDate: string;
+    payment: string;
+  };
+  logs?: { time: string; action: string }[]; // 操作日志
 }

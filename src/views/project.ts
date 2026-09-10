@@ -10,6 +10,7 @@ import {
   progressBar,
   stageStatusBadge,
   taskStatusBadge,
+  toast,
 } from '../ui';
 
 export function renderProjectDetail(root: HTMLElement, id: string): void {
@@ -69,6 +70,20 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       </tr>`)
     .join('');
 
+  const logRows = (p.logs ?? [])
+    .slice()
+    .reverse()
+    .map(
+      l => `<div class="flex items-start gap-2.5 px-4 py-2.5">
+        <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background:#5B9BD5"></span>
+        <div class="min-w-0">
+          <div class="text-[12px] text-ink">${esc(l.action)}</div>
+          <div class="text-[10px] text-ink-faint mt-0.5">${esc(l.time)}</div>
+        </div>
+      </div>`,
+    )
+    .join('') || `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无操作记录</div>`;
+
   root.innerHTML = `
   <div class="max-w-[1200px] mx-auto space-y-4 view-enter">
     <div class="flex items-center gap-3 flex-wrap">
@@ -83,6 +98,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <a href="#/gantt/${p.id}" class="btn">${icon('calendar', 14)} 阶段甘特</a>
       <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="btn">${icon('list', 14)} 详细甘特</a>
       <a href="#/files/${p.id}" class="btn">${icon('folder', 14)} 文件管理</a>
+      <a href="#/templates" class="btn-primary">${icon('doc', 14)} 生成文档</a>
     </div>
 
     ${alertBlocks ? `<div class="card px-4 py-3 flex flex-col gap-1.5">${alertBlocks}</div>` : ''}
@@ -105,6 +121,24 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
               </div>
             </div>
             ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5">${esc(p.remark)}</div></div>` : ''}
+          </div>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
+            ${overview('合同名称', p.contract?.name ?? '—')}
+            ${overview('合同编号', p.contract?.no ?? '无')}
+            ${overview('合同金额', p.contract?.amount ?? p.budget)}
+            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—')}
+            <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3">
+              <div class="text-[11px] text-ink-faint">付款方式</div>
+              <div class="text-[13px] text-ink mt-0.5">${p.contract?.payment ? esc(p.contract.payment) : '—'}</div>
+            </div>
+            <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
+              <div class="text-[11px] text-ink-faint">合同附件 <span class="ml-1 text-[10px]">data/${p.id}/files/contracts/</span></div>
+              <button id="ctUpload" class="btn py-1 px-2.5 shrink-0">${icon('upload', 13)} 上传附件</button>
+            </div>
           </div>
         </div>
 
@@ -137,11 +171,19 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             ${taskRows || `<tr><td colspan="4" class="table-td text-center text-ink-faint">当前阶段暂无任务</td></tr>`}
           </tbody></table>
         </div>
+
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 操作日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录</span></div>
+          <div class="divide-y divide-hair bg-white">${logRows}</div>
+        </div>
       </div>
     </div>
   </div>`;
 
   root.querySelector('[data-back]')?.addEventListener('click', () => {
     window.location.hash = '#/projects';
+  });
+  root.querySelector('#ctUpload')?.addEventListener('click', () => {
+    toast(`附件已上传至 data/${p.id}/files/contracts/（原型演示）`);
   });
 }

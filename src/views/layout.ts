@@ -11,9 +11,11 @@ interface NavItem {
 const NAV: NavItem[] = [
   { view: 'dashboard', label: '工作台', icon: 'grid' },
   { view: 'projects', label: '项目列表', icon: 'list' },
-  { view: 'files', label: '文件管理', icon: 'folder' },
+  { view: 'team', label: '团队成员', icon: 'users' },
   { view: 'templates', label: '文档模板', icon: 'doc' },
+  { view: 'export', label: '数据导出', icon: 'export' },
   { view: 'plugins', label: '插件中心', icon: 'plug' },
+  { view: 'settings', label: '系统设置', icon: 'settings' },
 ];
 
 /** 构建外壳骨架到 #app（只执行一次） */

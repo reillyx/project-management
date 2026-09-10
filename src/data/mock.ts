@@ -1,6 +1,23 @@
-import type { Project, ProjectStage, ProjectTask, FileEntry, TemplateDoc } from './types';
+import type {
+  Project,
+  ProjectStage,
+  ProjectTask,
+  FileEntry,
+  TemplateDoc,
+  TeamMember,
+} from './types';
 import { PHASE_KEYS, type PhaseKey, type StageStatus } from './types';
 import { addDays, todayISO } from '../lib';
+
+/** 团队成员库（可指派到任意项目） */
+export const TEAM: TeamMember[] = [
+  { id: 't1', name: '李源', roles: ['tech'], tel: '13800000001', email: 'liyuan@corp.com', dept: '技术部', note: '擅长网络/门禁实施' },
+  { id: 't2', name: '郑云飞', roles: ['sales'], tel: '13800000002', email: 'zheng@corp.com', dept: '销售部', note: '区域销售' },
+  { id: 't3', name: '汪洋', roles: ['dev'], tel: '13800000003', email: 'wangyang@corp.com', dept: '研发部', note: '二开与接口开发' },
+  { id: 't4', name: '陈婷', roles: ['tech', 'dev'], tel: '13800000004', email: 'chenting@corp.com', dept: '技术部', note: '现场实施+二次开发' },
+  { id: 't5', name: '张启凡', roles: ['pm'], tel: '13900000005', email: 'pm.zhang@corp.com', dept: '项目管理部', note: '项目经理（本机用户）' },
+  { id: 't6', name: '王芳', roles: ['sales', 'pm'], tel: '13800000006', email: 'wangfang@corp.com', dept: '销售部', note: '' },
+];
 
 // 每阶段默认工期（天）
 const PHASE_DAYS: Record<PhaseKey, number> = {
@@ -205,6 +222,11 @@ interface SeedDef {
   priority: Project['priority'];
   stages: StageSeed[];
   remark?: string;
+  level?: Project['level'];
+  thirdParty?: Project['thirdParty'];
+  deliverables?: string;
+  contract?: Project['contract'];
+  logs?: Project['logs'];
 }
 
 function h(seed: SeedDef, i: number, base: string): Project {
@@ -239,6 +261,11 @@ function h(seed: SeedDef, i: number, base: string): Project {
     priority: seed.priority,
     budget: seed.budget,
     remark: seed.remark,
+    level: seed.level,
+    thirdParty: seed.thirdParty,
+    deliverables: seed.deliverables,
+    contract: seed.contract,
+    logs: seed.logs,
   };
   p.filesDir = buildFilesDir(p);
   return p;
@@ -270,6 +297,21 @@ export const PROJECTS: Project[] = [
         { key: 'accept', status: 'pending' },
       ],
       remark: '重点项目，涉及 320 个新增监控点位与 5 路平台对接。',
+      level: 'A',
+      thirdParty: 'yes',
+      deliverables: '320 台高清摄像机、5 路平台对接服务、1 套存储阵列及网桥',
+      contract: {
+        no: 'HT-2026-0118',
+        name: '智慧城市视频监控二期扩容项目合同',
+        amount: '268 万',
+        signDate: todayISO(-6),
+        payment: '预付款 30% / 到货款 40% / 验收款 25% / 质保金 5%',
+      },
+      logs: [
+        { time: todayISO(-6), action: '创建项目并关联合同 HT-2026-0118' },
+        { time: todayISO(-4), action: '调研完成，形成需求确认清单' },
+        { time: todayISO(-2), action: '方案评审通过，进入开发对接' },
+      ],
     },
     1,
     todayISO(-6),
@@ -297,6 +339,20 @@ export const PROJECTS: Project[] = [
         { key: 'training', status: 'pending' },
         { key: 'trial', status: 'pending' },
         { key: 'accept', status: 'pending' },
+      ],
+      level: 'B',
+      thirdParty: 'no',
+      deliverables: '机房基础改造、UPS 配电系统、动环监控系统部署',
+      contract: {
+        no: 'HT-2026-0032',
+        name: '数据中心机房改造升级项目合同',
+        amount: '153 万',
+        signDate: todayISO(-20),
+        payment: '预付款 40% / 验收款 55% / 质保金 5%',
+      },
+      logs: [
+        { time: todayISO(-20), action: '创建项目并关联合同 HT-2026-0032' },
+        { time: todayISO(-8), action: '巡检现场，完成现状摸底' },
       ],
     },
     2,
@@ -327,6 +383,20 @@ export const PROJECTS: Project[] = [
         { key: 'accept', status: 'pending' },
       ],
       remark: '上线临近，培训与试运行窗口紧张，需重点关注。',
+      level: 'A',
+      thirdParty: 'no',
+      deliverables: '48 台一体机门禁、考勤系统软件授权、现场调试',
+      contract: {
+        no: 'HT-2026-0096',
+        name: '园区一体机门禁考勤系统采购与服务合同',
+        amount: '86 万',
+        signDate: todayISO(-42),
+        payment: '预付款 50% / 验收款 50%',
+      },
+      logs: [
+        { time: todayISO(-42), action: '创建项目并关联合同 HT-2026-0096' },
+        { time: todayISO(-10), action: '部署完成，进入培训上线' },
+      ],
     },
     3,
     todayISO(-42),
@@ -354,6 +424,20 @@ export const PROJECTS: Project[] = [
         { key: 'training', status: 'pending' },
         { key: 'trial', status: 'pending' },
         { key: 'accept', status: 'pending' },
+      ],
+      remark: '对接银行内网 OA 与安保平台，需多次进场勘察。',
+      level: 'A',
+      thirdParty: 'yes',
+      deliverables: '12 家网点安防设备供货与联网调试、监控中心大屏对接',
+      contract: {
+        no: 'HT-2026-0207',
+        name: '城区银行网点安防联网工程合同',
+        amount: '412 万',
+        signDate: todayISO(-1),
+        payment: '按项目里程碑分期支付',
+      },
+      logs: [
+        { time: todayISO(-1), action: '创建项目并关联合同 HT-2026-0207' },
       ],
     },
     4,
@@ -384,6 +468,21 @@ export const PROJECTS: Project[] = [
         { key: 'accept', status: 'pending' },
       ],
       remark: '验收临近，存在逾期风险，需加速试运行收尾。',
+      level: 'B',
+      thirdParty: 'yes',
+      deliverables: '客流统计平台软件、前端大屏、会员系统数据对接',
+      contract: {
+        no: 'HT-2025-0777',
+        name: '商超客流统计与分析平台建设合同',
+        amount: '96 万',
+        signDate: todayISO(-75),
+        payment: '预付款 30% / 上线款 50% / 验收款 20%',
+      },
+      logs: [
+        { time: todayISO(-75), action: '创建项目并关联合同 HT-2025-0777' },
+        { time: todayISO(-30), action: '平台正式上线，进入试运行' },
+        { time: todayISO(-3), action: '试运行问题清单整理，推进验收' },
+      ],
     },
     5,
     todayISO(-75),

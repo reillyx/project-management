@@ -1,6 +1,6 @@
 // 全局状态与 hash 路由
-import { PROJECTS, TEMPLATES } from './data/mock';
-import type { Project, TemplateDoc } from './data/types';
+import { PROJECTS, TEMPLATES, TEAM } from './data/mock';
+import type { Project, TemplateDoc, TeamMember } from './data/types';
 import { PHASE_META } from './data/types';
 import { diffDays, remindLevel, todayISO } from './lib';
 
@@ -19,6 +19,14 @@ export function getProject(id: string): Project | undefined {
 
 export function getTemplates(): TemplateDoc[] {
   return TEMPLATES;
+}
+
+const teamState: TeamMember[] = TEAM.slice();
+export function getTeam(): TeamMember[] {
+  return teamState;
+}
+export function addTeamMember(m: TeamMember): void {
+  teamState.push(m);
 }
 
 export function activeStageIndex(p: Project): number {

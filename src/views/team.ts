@@ -1,0 +1,165 @@
+// 团队成员库：卡片式展示 + 快速新增/编辑
+import { addTeamMember, getProjects, getTeam } from '../store';
+import { ROLE_META, type TeamMember } from '../data/types';
+import { esc, icon, toast } from '../ui';
+
+export function renderTeam(root: HTMLElement): void {
+  const members = getTeam();
+  const projects = getProjects();
+
+  const memberCard = (m: TeamMember): string => {
+    const roleChips = m.roles
+      .map(r =>
+        ROLE_META[r]
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium text-white whitespace-nowrap" style="background:${ROLE_META[r].color}">${ROLE_META[r].label}</span>`
+          : '',
+      )
+      .join('');
+    const used = projects.filter(
+      p => p.manager === m.name || p.contacts.b.name === m.name,
+    ).length;
+    return `
+    <div class="card p-4" data-mid="${m.id}">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-[15px] shrink-0" style="background:#5B9BD5">${esc(
+          m.name.slice(0, 1),
+        )}</div>
+        <div class="min-w-0">
+          <div class="text-[14px] font-semibold text-ink">${esc(m.name)}</div>
+          <div class="text-[11px] text-ink-faint mt-0.5">${esc(m.dept || '—')} · ${esc(m.email || '—')}</div>
+        </div>
+        <div class="ml-auto flex gap-1 flex-wrap justify-end">${roleChips}</div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-hair text-[12px]">
+        <div><div class="text-[10px] text-ink-faint">手机号</div><div class="text-ink mt-0.5">${esc(m.tel || '—')}</div></div>
+        <div><div class="text-[10px] text-ink-faint">参与项目</div><div class="text-ink mt-0.5">${used} 个</div></div>
+      </div>
+      ${m.note ? `<div class="text-[11px] text-ink-soft mt-2">${esc(m.note)}</div>` : ''}
+      <div class="flex items-center gap-2 mt-3 pt-3 border-t border-hair">
+        <button class="tm-edit btn flex-1 justify-center" data-mid="${m.id}">${icon('edit', 13)} 编辑</button>
+      </div>
+    </div>`;
+  };
+
+  root.innerHTML = `
+  <div class="max-w-[1200px] mx-auto space-y-4 view-enter">
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('users', 17)} 团队成员库</div>
+      <div class="flex-1"></div>
+      <div class="input flex items-center gap-2 px-2.5 py-1.5 w-60">
+        <span class="text-ink-faint">${icon('search', 14)}</span>
+        <input id="teamSearch" class="outline-none text-[13px] w-full bg-transparent" placeholder="搜索成员 / 角色 / 部门" />
+      </div>
+      <button id="teamNew" class="btn-primary">${icon('plus', 14)} 新增成员</button>
+    </div>
+
+    <div class="flex items-center gap-1.5 text-[12px] text-ink-faint flex-wrap">
+      <span class="font-medium text-ink-soft">角色图例：</span>
+      ${(['tech', 'sales', 'dev', 'pm'] as const)
+        .map(
+          r =>
+            `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-white" style="background:${ROLE_META[r].color}">${ROLE_META[r].label}</span>`,
+        )
+        .join('')}
+      <span class="ml-auto">一个成员可参与多个项目，可在项目详情中统一指派</span>
+    </div>
+
+    <div id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      ${members.map(memberCard).join('')}
+    </div>
+  </div>`;
+
+  const grid = root.querySelector('#teamGrid') as HTMLElement | null;
+  const search = root.querySelector('#teamSearch') as HTMLInputElement | null;
+  search?.addEventListener('input', () => {
+    const q = (search.value || '').trim().toLowerCase();
+    root.querySelectorAll<HTMLElement>('[data-mid]').forEach(el => {
+      el.style.display = !q || (el.textContent || '').toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+
+  root.querySelector('#teamNew')?.addEventListener('click', () => openMemberModal(root));
+}
+
+function openMemberModal(root: HTMLElement, m?: TeamMember): void {
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `
+    <div class="bg-white rounded-lg w-[520px] max-w-full shadow-xl border border-line">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-hair">
+        <div class="text-[15px] font-semibold text-ink">${icon('users', 16)} ${m ? '编辑成员' : '新增成员'}</div>
+        <button class="modal-close btn-ghost">${icon('x', 16)}</button>
+      </div>
+      <div class="px-5 py-4 space-y-3.5 max-h-[70vh] overflow-auto">
+        <label class="field-label block">姓名 *</label>
+        <input id="tm-name" class="input w-full" value="${m ? esc(m.name) : ''}" placeholder="成员姓名" />
+        <label class="field-label block">角色（可多选）</label>
+        <div class="flex gap-2 flex-wrap" id="tm-roles">
+          ${(['tech', 'sales', 'dev', 'pm'] as const)
+            .map(
+              r =>
+                `<button class="tm-role px-2.5 py-1 rounded-md text-[12px] transition-colors" data-role="${r}" style="border:1px solid ${ROLE_META[r].color};color:${ROLE_META[r].color};background:${m && m.roles.includes(r) ? ROLE_META[r].color : '#fff'};color:${m && m.roles.includes(r) ? '#fff' : ''};">${ROLE_META[r].label}</button>`,
+            )
+            .join('')}
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="field-label block">手机号</label><input id="tm-tel" class="input w-full" value="${m ? esc(m.tel) : ''}" /></div>
+          <div><label class="field-label block">邮箱</label><input id="tm-mail" class="input w-full" value="${m ? esc(m.email) : ''}" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="field-label block">所属部门</label><input id="tm-dept" class="input w-full" value="${m ? esc(m.dept) : ''}" /></div>
+          <div><label class="field-label block">备注</label><input id="tm-note" class="input w-full" value="${m ? esc(m.note) : ''}" /></div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-hair bg-canvas/40 rounded-b-lg">
+        <button class="modal-close btn">取消</button>
+        <button id="tm-save" class="btn-primary">${m ? '保存修改' : '保存'}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(bg);
+
+  bg.querySelectorAll('.modal-close').forEach(el =>
+    el.addEventListener('click', () => bg.remove()),
+  );
+  const roles: ('tech' | 'sales' | 'dev' | 'pm')[] = m ? [...m.roles] : [];
+  bg.querySelectorAll<HTMLElement>('.tm-role').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = btn.getAttribute('data-role') as 'tech' | 'sales' | 'dev' | 'pm';
+      const i = roles.indexOf(r);
+      if (i >= 0) roles.splice(i, 1);
+      else roles.push(r);
+      const c = ROLE_META[r].color;
+      const on = roles.includes(r);
+      btn.style.background = on ? c : '#fff';
+      btn.style.color = on ? '#fff' : c;
+    });
+  });
+
+  bg.querySelector('#tm-save')?.addEventListener('click', () => {
+    const name = (bg.querySelector('#tm-name') as HTMLInputElement).value.trim();
+    if (!name) {
+      toast('请填写成员姓名');
+      return;
+    }
+    if (!roles.length) {
+      toast('请至少选择一个角色');
+      return;
+    }
+    const tel = (bg.querySelector('#tm-tel') as HTMLInputElement).value.trim();
+    const email = (bg.querySelector('#tm-mail') as HTMLInputElement).value.trim();
+    const dept = (bg.querySelector('#tm-dept') as HTMLInputElement).value.trim();
+    const note = (bg.querySelector('#tm-note') as HTMLInputElement).value.trim();
+    addTeamMember({
+      id: m ? m.id : `t${Date.now()}`,
+      name,
+      roles,
+      tel,
+      email,
+      dept,
+      note,
+    });
+    bg.remove();
+    toast('已保存团队成员');
+    renderTeam(root);
+  });
+}

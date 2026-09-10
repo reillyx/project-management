@@ -9,7 +9,9 @@ import { renderProjectDetail } from './views/project';
 import { renderFiles } from './views/files';
 import { renderTemplates } from './views/templates';
 import { renderPlugins } from './views/plugins';
-import { exportExcel, exportReport } from './views/export';
+import { renderTeam } from './views/team';
+import { renderSettings } from './views/settings';
+import { renderExport, exportExcel, exportReport } from './views/export';
 import { icon, toast } from './ui';
 
 const TITLES: Record<string, string> = {
@@ -21,6 +23,9 @@ const TITLES: Record<string, string> = {
   files: '文件管理',
   templates: '文档模板',
   plugins: '插件中心',
+  team: '团队成员',
+  settings: '系统设置',
+  export: '数据导出',
 };
 
 export function initApp(): void {
@@ -65,13 +70,22 @@ function render(): void {
     case 'plugins':
       renderPlugins(root);
       break;
+    case 'team':
+      renderTeam(root);
+      break;
+    case 'settings':
+      renderSettings(root);
+      break;
+    case 'export':
+      renderExport(root);
+      break;
     default:
       renderDashboard(root, route);
   }
 }
 
 function navViewOf(view: string): string {
-  if (view === 'project' || view === 'gantt') return 'projects';
+  if (view === 'project' || view === 'gantt' || view === 'files') return 'projects';
   return view;
 }
 
