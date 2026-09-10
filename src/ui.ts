@@ -1,0 +1,148 @@
+// 可复用 UI 组件（返回 HTML 字符串，配合内联 SVG 图标）
+import type { Project, ProjectTask, StageStatus } from './data/types';
+import { PHASE_META, ROLE_META } from './data/types';
+import { fmtDate, LEVEL_META } from './lib';
+
+export function esc(s: string): string {
+  return s.replace(/[&<>"']/g, c => {
+    return (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+        string,
+        string
+      >
+    )[c] ?? c;
+  });
+}
+
+// ---- SVG 图标库 ----
+const paths: Record<string, string> = {
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list: 'M3 5h18M3 12h18M3 19h18',
+  file: 'M6 2h8l4 4v16H6zM14 2v5h5',
+  doc: 'M6 2h8l4 4v16H6zM14 2v5h5M9 13h6M9 17h6',
+  bell: 'M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19h4',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4-4',
+  plus: 'M12 5v14M5 12h14',
+  download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',
+  upload: 'M12 15V3m0 0L8 7m4-4l4 4M4 21h16',
+  chevron: 'M9 6l6 6-6 6',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.2-1.6l2-1.6-2-3.4-2.4 1A7 7 0 0 0 12 5a7 7 0 0 0-1.4.2L9 4 7 7.4 9 9a7 7 0 0 0 0 6l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.4.2 7 7 0 0 0 1.4-.2l2.4 1 2-3.4-2-1.6a7 7 0 0 0 .2-1l0 0z',
+  plug: 'M12 2v8m0 0l-3-3m3 3l3-3M4 10h16v2a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6v-2zM14 22v-4M10 22v-4',
+  home: 'M3 11l9-8 9 8M5 10v10h6v-6h4v6h6V10',
+  alert: 'M12 3l9 17H3zM12 10v4m0 3h.01',
+  folder: 'M3 5h7l2 2h9v12H3z',
+  calendar: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
+  users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 21v-2a5 5 0 0 1 7-4.6M15 5a3 3 0 1 1 0 6M15 15a5 5 0 0 1 5 5v1H10v-1a5 5 0 0 1 5-5z',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 6l4 4',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+  check: 'M5 13l4 4L19 7',
+  x: 'M6 6l12 12M18 6L6 18',
+  refresh: 'M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4',
+  export: 'M12 4v12m0 0l-4-4m4 4l4-4M4 20h16',
+  chevronUp: 'M6 15l6-6 6 6',
+  chevronDown: 'M6 9l6 6 6-6',
+};
+
+export function icon(name: string, size = 16, className = ''): string {
+  const p = paths[name] ?? paths.grid;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${className}">${p}</svg>`;
+}
+
+// ---- 徽章 ----
+export const PRIORITY_META: Record<Project['priority'], { label: string; color: string; bg: string }> = {
+  normal: { label: '普通', color: '#6B7A90', bg: '#EEF2F7' },
+  high: { label: '重要', color: '#C77700', bg: '#FDF1DF' },
+  urgent: { label: '紧急', color: '#C00000', bg: '#FBEAEA' },
+};
+
+export function badge(text: string, fg: string, bg: string, extra = ''): string {
+  return `<span class="inline-flex items-center px-1.5 py-px rounded text-[11px] font-medium whitespace-nowrap ${extra}" style="color:${fg};background:${bg}">${esc(text)}</span>`;
+}
+
+export function priorityBadge(p: Project['priority']): string {
+  const m = PRIORITY_META[p];
+  return badge(m.label, m.color, m.bg);
+}
+
+export function stageStatusBadge(st: StageStatus): string {
+  if (st === 'done') return badge('已完成', '#4A8A3A', '#E8F3E4');
+  if (st === 'active') return badge('进行中', '#3D74A8', '#EAF3FB');
+  return badge('未开始', '#9AA7B8', '#EEF2F7');
+}
+
+export function taskStatusBadge(st: ProjectTask['status']): string {
+  if (st === 'done') return badge('完成', '#4A8A3A', '#E8F3E4');
+  if (st === 'doing') return badge('进行中', '#3D74A8', '#EAF3FB');
+  return badge('待开始', '#9AA7B8', '#EEF2F7');
+}
+
+export function milestoneBadge(): string {
+  return badge('里程碑', '#8A5A00', '#FBF2DA');
+}
+
+// ---- 对接人（甲方/乙方两行）----
+export function contactBlock(contacts: Project['contacts']): string {
+  const b = contacts.b;
+  const role = b.role ? ROLE_META[b.role] : null;
+  const roleChip = role
+    ? `<span class="inline-flex items-center px-1 py-px rounded text-[10px] font-medium text-white whitespace-nowrap" style="background:${role.color}">${role.label}</span>`
+    : '';
+  return `<div class="space-y-1.5 min-w-[210px]">
+    <div class="flex items-center gap-1.5 text-[12px] text-ink">
+      <span class="text-[10px] text-ink-faint bg-hair px-1 rounded">甲方</span>
+      <span class="font-medium">${esc(contacts.a.name)}</span>
+      <span class="text-ink-faint">${esc(contacts.a.tel)}</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-[12px] text-ink">
+      <span class="text-[10px] text-ink-faint bg-hair px-1 rounded">我方</span>
+      <span class="font-medium">${esc(b.name)}</span>
+      <span class="text-ink-faint">${esc(b.tel)}</span>
+      ${roleChip}
+    </div>
+  </div>`;
+}
+
+/** 阶段徽章（带色点） */
+export function phaseCell(key: Project['stages'][number]['key'], compact = false): string {
+  const m = PHASE_META[key];
+  const inner = `<span class="inline-flex items-center gap-1 text-[12px] text-ink-soft">
+    <span class="w-2 h-2 rounded-full shrink-0" style="background:${m.color}"></span>
+    ${compact ? m.name : `<span class="font-medium text-ink">${m.code}</span> ${m.name}`}
+  </span>`;
+  return inner;
+}
+
+/** 进度条 */
+export function progressBar(pct: number, color = '#5B9BD5', size = 'h-1.5'): string {
+  const w = Math.max(0, Math.min(100, pct));
+  return `<div class="w-full ${size} rounded-full bg-hair overflow-hidden"><div class="h-full rounded-full transition-all" style="width:${w}%;background:${color}"></div></div>`;
+}
+
+/** 提醒级别徽章 */
+export { LEVEL_META, fmtDate };
+export const levelBadgeMeta = LEVEL_META;
+
+/** 全局轻提示 toast */
+export function toast(message: string, type: 'info' | 'success' | 'warn' = 'info'): void {
+  const colors = { info: '#5B9BD5', success: '#70AD47', warn: '#E36C0A' };
+  const el = document.createElement('div');
+  el.textContent = message;
+  const bar = document.createElement('div');
+  bar.style.cssText = `border-left:3px solid ${colors[type]}`;
+  el.appendChild(bar);
+  const wrap = document.createElement('div');
+  wrap.style.cssText =
+    'position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:100;padding:9px 16px;background:#fff;border:1px solid #E1E8F0;border-radius:8px;box-shadow:0 6px 20px rgba(30,50,70,.14);font-size:13px;color:#2B3A4A;display:flex;align-items:center;gap:8px;animation:fadeIn .18s ease-out';
+  const dot = document.createElement('span');
+  dot.style.cssText = `width:8px;height:8px;border-radius:50%;background:${colors[type]}`;
+  wrap.appendChild(dot);
+  const txt = document.createElement('span');
+  txt.textContent = message;
+  wrap.appendChild(txt);
+  document.body.appendChild(wrap);
+  setTimeout(() => {
+    wrap.style.transition = 'opacity .3s';
+    wrap.style.opacity = '0';
+    setTimeout(() => wrap.remove(), 320);
+  }, 2200);
+}

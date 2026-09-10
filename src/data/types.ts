@@ -1,0 +1,118 @@
+// 类型定义 —— 对应未来 PyQt6 桌面应用的数据结构
+
+// 8 个标准项目阶段
+export const PHASE_KEYS = [
+  'initiate', // 立项
+  'research', // 调研
+  'solution', // 方案
+  'dev', // 开发对接
+  'deploy', // 部署记录
+  'training', // 培训上线
+  'trial', // 试运行
+  'accept', // 验收
+] as const;
+
+export type PhaseKey = (typeof PHASE_KEYS)[number];
+
+export interface PhaseMeta {
+  key: PhaseKey;
+  name: string;
+  code: string; // 阶段编号 01-08
+  color: string; // 甘特条颜色
+}
+
+export const PHASE_META: Record<PhaseKey, PhaseMeta> = {
+  initiate: { key: 'initiate', name: '立项', code: '01', color: '#8FAADC' },
+  research: { key: 'research', name: '调研', code: '02', color: '#A5B8DA' },
+  solution: { key: 'solution', name: '方案', code: '03', color: '#7FB3D5' },
+  dev: { key: 'dev', name: '开发对接', code: '04', color: '#5B9BD5' },
+  deploy: { key: 'deploy', name: '部署记录', code: '05', color: '#4E89C4' },
+  training: { key: 'training', name: '培训上线', code: '06', color: '#3D74A8' },
+  trial: { key: 'trial', name: '试运行', code: '07', color: '#5E87B5' },
+  accept: { key: 'accept', name: '验收', code: '08', color: '#4B7298' },
+};
+
+export type StageStatus = 'pending' | 'active' | 'done';
+
+export interface Contact {
+  party: '甲方' | '乙方';
+  name: string;
+  tel: string;
+  // 乙方对接人角色：技术支持(蓝) / 销售(黄) / 开发(绿)
+  role?: 'tech' | 'sales' | 'dev';
+}
+
+export const ROLE_META: Record<'tech' | 'sales' | 'dev', { label: string; color: string }> = {
+  tech: { label: '技术支持', color: '#5B9BD5' },
+  sales: { label: '销售', color: '#FFC000' },
+  dev: { label: '开发', color: '#70AD47' },
+};
+
+export interface ProjectStage {
+  key: PhaseKey;
+  planStart: string; // ISO 日期
+  planEnd: string;
+  actualStart?: string;
+  actualEnd?: string;
+  status: StageStatus;
+  note?: string;
+}
+
+export type TaskStatus = 'todo' | 'doing' | 'done';
+
+export interface ProjectTask {
+  id: string;
+  name: string;
+  phase: PhaseKey;
+  owner: string;
+  start: string;
+  end: string;
+  status: TaskStatus;
+  progress: number; // 0-100
+  milestone?: boolean;
+}
+
+export interface FileEntry {
+  id: string;
+  name: string;
+  ext: string; // 文件后缀
+  size: string;
+  updated: string;
+}
+
+export interface TemplateDoc {
+  id: string;
+  name: string;
+  category: string;
+  desc: string;
+  fields: string[]; // 自动填充的字段
+}
+
+export interface Reminder {
+  targetName: string;
+  projectId: string;
+  type: 'deadline' | 'stage';
+  date: string; // 到期日
+  level: 'overdue' | 'urgent' | 'warning'; // 逾期 / 1天 / 3天
+}
+
+export interface Project {
+  id: string;
+  code: string; // 项目编号
+  name: string;
+  customer: string; // 客户
+  category: string; // 所属行业/业务条线
+  manager: string; // 我方负责人
+  contacts: { a: Contact; b: Contact };
+  startDate: string;
+  endDate: string;
+  progress: number;
+  planStart: string;
+  planEnd: string;
+  stages: ProjectStage[];
+  tasks: ProjectTask[];
+  filesDir: Record<string, Record<string, FileEntry[]>>; // stage -> folder -> files
+  priority: 'normal' | 'high' | 'urgent';
+  budget: string;
+  remark?: string;
+}

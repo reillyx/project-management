@@ -3,19 +3,107 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f3f6fa;
+  --foreground: #2b3a4a;
+  --brand: #5b9bd5;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body,
+#app {
+  height: 100%;
 }
 
 body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Segoe UI",
+    sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5ceda;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9aa7b8;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@layer components {
+  .card {
+    @apply bg-white border border-line rounded-lg;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-[13px] text-ink font-medium transition-colors cursor-pointer select-none;
+  }
+  .btn:hover {
+    @apply bg-brand-soft border-[#cddff0];
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-transparent bg-brand px-3 py-1.5 text-[13px] font-medium text-white transition-colors cursor-pointer select-none;
+  }
+  .btn-primary:hover {
+    @apply bg-brand-dark;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] text-ink-soft transition-colors cursor-pointer select-none;
+  }
+  .btn-ghost:hover {
+    @apply bg-brand-soft text-ink;
+  }
+  .input {
+    @apply rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-faint;
+  }
+  .input:focus {
+    @apply border-brand ring-2 ring-brand/20;
+  }
+  .field-label {
+    @apply block text-xs font-medium text-ink-soft mb-1;
+  }
+  .table-th {
+    @apply px-3 py-2.5 text-left text-xs font-semibold text-ink-soft whitespace-nowrap;
+  }
+  .table-td {
+    @apply px-3 py-2.5 text-[13px] text-ink whitespace-nowrap align-middle;
+  }
+}
+
+/* 视图切换淡入 */
+.view-enter {
+  animation: fadeIn 0.18s ease-out;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 弹窗 */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 44, 60, 0.35);
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 64px 16px 16px;
 }

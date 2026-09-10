@@ -1,34 +1,145 @@
+// 应用入口：构建外壳 + hash 路由分发各视图
+import { parseRoute } from './store';
+import { renderShell, renderNav, setViewTitle, updateBell } from './views/layout';
+import { renderDashboard } from './views/dashboard';
+import { renderReminders } from './views/reminders';
+import { renderProjects, openNewModal } from './views/projects';
+import { renderGanttPage } from './views/ganttpage';
+import { renderProjectDetail } from './views/project';
+import { renderFiles } from './views/files';
+import { renderTemplates } from './views/templates';
+import { renderPlugins } from './views/plugins';
+import { exportExcel, exportReport } from './views/export';
+import { icon, toast } from './ui';
+
+const TITLES: Record<string, string> = {
+  dashboard: '工作台',
+  projects: '项目列表',
+  project: '项目详情',
+  gantt: '阶段甘特',
+  reminders: '到期提醒',
+  files: '文件管理',
+  templates: '文档模板',
+  plugins: '插件中心',
+};
+
 export function initApp(): void {
   const app = document.getElementById('app');
+  if (!app) return;
+  renderShell(app);
+  wireHeader();
+  render();
+  window.addEventListener('hashchange', render);
+}
 
-  if (!app) {
-    console.error('App element not found');
-    return;
+function render(): void {
+  const route = parseRoute(window.location.hash);
+  const root = document.getElementById('viewRoot');
+  if (!root) return;
+  setViewTitle(TITLES[route.view] ?? '工作台');
+  renderNav(navViewOf(route.view));
+  updateBell();
+
+  switch (route.view) {
+    case 'dashboard':
+      renderDashboard(root, route);
+      break;
+    case 'reminders':
+      renderReminders(root);
+      break;
+    case 'projects':
+      renderProjects(root);
+      break;
+    case 'project':
+      renderProjectDetail(root, route.projectId ?? '');
+      break;
+    case 'gantt':
+      renderGanttPage(root, route);
+      break;
+    case 'files':
+      renderFiles(root, route.projectId);
+      break;
+    case 'templates':
+      renderTemplates(root);
+      break;
+    case 'plugins':
+      renderPlugins(root);
+      break;
+    default:
+      renderDashboard(root, route);
   }
+}
 
-  app.innerHTML = `
-    <div class="flex h-full items-center justify-center bg-background text-foreground transition-colors duration-300 dark:bg-background dark:text-foreground overflow-hidden min-h-screen">
-      <main class="flex w-full h-full max-w-3xl flex-col items-center justify-center px-16 py-32 sm:items-center">
-        <div class="flex flex-col items-center justify-between gap-4">
-          <img
-            src="https://lf-coze-web-cdn.coze.cn/obj/eden-cn/lm-lgvj/ljhwZthlaukjlkulzlp/coze-coding/icon/coze-coding.gif"
-            alt="扣子编程 Logo"
-            width={156}
-            height={130}
-            style="width: 156px; height: 130px; object-fit: contain;"
-          />
-          <div>
-            <div class="flex flex-col items-center gap-2 text-center sm:items-center sm:text-center">
-              <h1 class="max-w-xl text-base font-semibold leading-tight tracking-tight text-foreground dark:text-foreground">
-                应用开发中
-              </h1>
-              <p class="max-w-2xl text-sm-14 leading-8 text-muted-foreground dark:text-muted-foreground">
-                请稍后，页面即将呈现
-              </p>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
+function navViewOf(view: string): string {
+  if (view === 'project' || view === 'gantt') return 'projects';
+  return view;
+}
+
+function wireHeader(): void {
+  const bell = document.getElementById('headerBell');
+  bell?.addEventListener('click', () => {
+    window.location.hash = '#/reminders';
+  });
+
+  const search = document.getElementById('globalSearch') as HTMLInputElement | null;
+  search?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && search.value.trim()) {
+      window.location.hash = '#/projects';
+      // 延迟到渲染后填充搜索框
+      setTimeout(() => {
+        const proj = document.getElementById('projSearch') as HTMLInputElement | null;
+        if (proj) {
+          proj.value = search.value;
+          proj.dispatchEvent(new Event('input'));
+        }
+      }, 60);
+    }
+  });
+
+  const exportBtn = document.getElementById('headerExport');
+  exportBtn?.addEventListener('click', () => {
+    toggleExportMenu(exportBtn);
+  });
+
+  const newBtn = document.getElementById('headerNew');
+  newBtn?.addEventListener('click', () => {
+    window.location.hash = '#/projects';
+    setTimeout(() => {
+      const root = document.getElementById('viewRoot');
+      if (root) openNewModal(root);
+    }, 60);
+  });
+}
+
+function toggleExportMenu(anchor: HTMLElement): void {
+  document.querySelectorAll('.export-menu').forEach(el => el.remove());
+  const menu = document.createElement('div');
+  menu.className =
+    'export-menu absolute right-0 top-full mt-1 w-56 bg-white border border-line rounded-lg shadow-xl z-20 overflow-hidden';
+  menu.innerHTML = `
+    <div class="px-3 py-2 text-[11px] text-ink-faint border-b border-hair">数据导出</div>
+    <button class="exp-item w-full flex items-center gap-2 px-3 py-2.5 text-[13px] text-ink hover:bg-brand-soft text-left"><span class="text-brand-deep">${icon('export', 15)}</span>导出项目清单 Excel（.xls）</button>
+    <button class="exp-item w-full flex items-center gap-2 px-3 py-2.5 text-[13px] text-ink hover:bg-brand-soft text-left"><span class="text-brand-deep">${icon('doc', 15)}</span>生成项目汇总报告</button>
   `;
+  const wrap = anchor.parentElement;
+  if (!wrap) return;
+  wrap.appendChild(menu);
+  const items = menu.querySelectorAll('.exp-item');
+  items[0]?.addEventListener('click', () => {
+    exportExcel();
+    toast('项目清单已导出为 Excel', 'success');
+    menu.remove();
+  });
+  items[1]?.addEventListener('click', () => {
+    exportReport();
+    toast('已生成项目汇总报告', 'success');
+    menu.remove();
+  });
+  const close = (e: Event) => {
+    if (!menu.contains(e.target as Node)) {
+      menu.remove();
+      document.removeEventListener('click', close);
+    }
+  };
+  setTimeout(() => document.addEventListener('click', close), 0);
 }

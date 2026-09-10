@@ -1,0 +1,88 @@
+// 工作台 / 到期提醒
+import { activeStageIndex, collectReminders, getProjects, type Route } from '../store';
+import { PHASE_META } from '../data/types';
+import { daysUntil, fmtDate, LEVEL_META } from '../lib';
+import { badge, esc, icon, priorityBadge, progressBar } from '../ui';
+
+export function renderDashboard(root: HTMLElement, route: Route): void {
+  void route;
+  const projects = getProjects();
+  const reminders = collectReminders();
+  const inProgress = projects.filter(p => p.stages.some(s => s.status === 'active')).length;
+  const done = projects.filter(p => p.stages[p.stages.length - 1].status === 'done').length;
+  const overdue = reminders.filter(r => r.level === 'overdue').length;
+  const near = reminders.length;
+
+  const stat = (label: string, value: string, color = '#2B3A4A', sub = '') => `
+    <div class="card p-4 flex flex-col gap-1">
+      <div class="text-xs text-ink-soft">${label}</div>
+      <div class="text-[26px] font-semibold leading-none" style="color:${color}">${value}</div>
+      ${sub ? `<div class="text-[11px] text-ink-faint">${sub}</div>` : ''}
+    </div>`;
+
+  const reminderBlock =
+    reminders.length === 0
+      ? `<div class="card p-8 text-center text-ink-faint">${icon('check', 26)}<div class="mt-2 text-[13px]">暂无 3 天内的到期提醒</div></div>`
+      : `<div class="card divide-y divide-hair overflow-hidden">
+          ${reminders
+            .map(r => {
+              const lv = LEVEL_META[r.level];
+              return `<a href="#/project/${r.projectId}" class="flex items-center gap-3 px-4 py-3 hover:bg-brand-soft transition-colors">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${lv.color}"></span>
+                <span class="w-20 shrink-0 font-medium" style="color:${lv.color}">${esc(lv.label)}</span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[13px] text-ink truncate">${esc(r.title)}</div>
+                  <div class="text-[11px] text-ink-faint truncate">${esc(r.code)} · ${esc(r.projectName)}</div>
+                </div>
+                <div class="text-[12px] text-ink-soft shrink-0">${fmtDate(r.date)}</div>
+              </a>`;
+            })
+            .join('')}
+        </div>`;
+
+  root.innerHTML = `
+  <div class="max-w-6xl mx-auto space-y-4 view-enter">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      ${stat('项目总数', String(projects.length))}
+      ${stat('进行中项目', String(inProgress), '#3D74A8')}
+      ${stat('已验收项目', String(done), '#4A8A3A')}
+      ${stat('近3天预警', String(near), overdue > 0 ? '#C00000' : '#B8860B', overdue > 0 ? `含 ${overdue} 项逾期` : '')}
+    </div>
+
+    <div class="card overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-hair">
+        <div class="flex items-center gap-2 text-[14px] font-semibold text-ink">${icon('bell', 15)} 到期提醒 <span class="text-[11px] font-normal text-ink-faint">（3 天 / 1 天 / 逾期 三级预警）</span></div>
+        <a href="#/reminders" class="text-[12px] text-brand-deep hover:underline">查看全部 →</a>
+      </div>
+      ${reminderBlock}
+    </div>
+
+    <div class="card overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-hair">
+        <div class="flex items-center gap-2 text-[14px] font-semibold text-ink">${icon('list', 15)} 项目列表</div>
+        <a href="#/projects" class="text-[12px] text-brand-deep hover:underline">全部项目 →</a>
+      </div>
+      <div class="divide-y divide-hair">
+        ${projects
+          .map(p => {
+            const ac = activeStageIndex(p);
+            const cur = p.stages[ac];
+            const curName = cur ? PHASE_META[cur.key].name : '已完成';
+            return `<a href="#/project/${p.id}" class="flex items-center gap-4 px-4 py-3 hover:bg-brand-soft transition-colors">
+              ${priorityBadge(p.priority)}
+              <div class="flex-1 min-w-0">
+                <div class="text-[13px] font-medium text-ink truncate">${esc(p.name)}</div>
+                <div class="text-[11px] text-ink-faint truncate">${esc(p.customer)} · ${esc(p.code)}</div>
+              </div>
+              <div class="w-44 shrink-0">
+                <div class="text-[11px] text-ink-soft mb-1 flex justify-between"><span>${curName}</span><span>${p.progress}%</span></div>
+                ${progressBar(p.progress, PHASE_META[cur.key]?.color ?? '#5B9BD5')}
+              </div>
+              <div class="text-[12px] text-ink-faint w-10 text-right shrink-0">${icon('chevron', 14)}</div>
+            </a>`;
+          })
+          .join('')}
+      </div>
+    </div>
+  </div>`;
+}
