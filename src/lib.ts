@@ -226,3 +226,26 @@ export function presetSignature(name = '张启凡'): string {
     `</svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+
+/** 由主色派生同色系深浅色（供 CSS 变量使用） */
+export function themeVars(brand: string): { deep: string; soft: string } {
+  const hex = brand.replace('#', '');
+  const num = parseInt(hex || '5B9BD5', 16);
+  if (isNaN(num) || hex.length !== 6) return { deep: '#4A8BC2', soft: '#EAF3FB' };
+  const r = (num >> 16) & 255;
+  const g = (num >> 8) & 255;
+  const b = num & 255;
+  const shade = (f: number) =>
+    '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v * f))).toString(16).padStart(2, '0')).join('');
+  return { deep: shade(0.82), soft: shade(1.16) };
+}
+
+/** 将系统设置应用到页面：品牌主色 CSS 变量 + 全局字号 */
+export function applySysSettings(s: { brand: string; fs: number }): void {
+  const st = document.documentElement.style;
+  const { deep, soft } = themeVars(s.brand);
+  st.setProperty('--brand', s.brand);
+  st.setProperty('--brand-deep', deep);
+  st.setProperty('--brand-soft', soft);
+  document.body.style.fontSize = `${s.fs}px`;
+}

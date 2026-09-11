@@ -44,7 +44,7 @@ function save(data: AuthData): void {
   try {
     localStorage.setItem(AUTH_KEY, JSON.stringify(data));
   } catch {
-    /* 存储不可用：忽略，原型仍可运行 */
+    window.dispatchEvent(new CustomEvent('app:toast', { detail: '数据保存失败，请检查浏览器存储' }));
   }
 }
 

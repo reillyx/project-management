@@ -527,14 +527,14 @@
         }
       },
       "priority": "normal",
-      "budget": "153",
+      "budget": "1530000",
       "level": "B",
       "thirdParty": "no",
       "deliverables": "机房基础改造、UPS 配电系统、动环监控系统部署",
       "contract": {
         "no": "HT-2026-0032",
         "name": "数据中心机房改造升级项目合同",
-        "amount": "153",
+        "amount": "1530000",
         "signDate": "2026-08-22",
         "payment": "预付款 40% / 验收款 55% / 质保金 5%"
       },

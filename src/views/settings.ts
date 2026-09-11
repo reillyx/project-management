@@ -1,131 +1,144 @@
-// 系统设置：主题、数据目录、提醒开关、备份与恢复（原型演示）
-import { esc, icon, toast } from '../ui';
-
-interface SettingState {
-  theme: string;
-  fontSize: number;
-  remind3: boolean;
-  remind1: boolean;
-  overrideRemind: boolean;
-  confirmDelete: boolean;
-}
+import { toast, icon } from '../ui';
+import { getSettings, saveSettings } from '../store';
+import { applySysSettings, downloadText } from '../lib';
 
 export function renderSettings(root: HTMLElement): void {
-  const s: SettingState = {
-    theme: '#5B9BD5',
-    fontSize: 13,
-    remind3: true,
-    remind1: true,
-    overrideRemind: false,
-    confirmDelete: true,
-  };
+  const s = getSettings();
+  applySysSettings(s);
 
-  const section = (title: string, body: string) => `
-    <div class="card overflow-hidden">
-      <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${esc(title)}</div>
-      <div class="p-4 space-y-3">${body}</div>
-    </div>`;
-
-  const row = (label: string, ctrl: string, hint = '') => `
-    <div class="flex items-center justify-between gap-4 py-1.5">
+  const row = (label: string, control: string, hint?: string): string =>
+    `<div class="flex items-center justify-between gap-4 py-2.5">
       <div>
-        <div class="text-[13px] font-medium text-ink">${esc(label)}</div>
-        ${hint ? `<div class="text-[11px] text-ink-faint mt-0.5">${esc(hint)}</div>` : ''}
+        <div class="text-[13px] text-ink font-medium">${label}</div>
+        ${hint ? `<div class="text-[12px] text-ink-faint mt-0.5">${hint}</div>` : ''}
       </div>
-      <div class="shrink-0">${ctrl}</div>
+      <div class="shrink-0">${control}</div>
     </div>`;
 
+  const isOn = (v: boolean) => (v ? 'bg-[#5B9BD5]' : 'bg-[#C5CEDA]');
   const sw = (id: string, on: boolean): string =>
-    `<button data-toggle="${id}" class="sw w-9 h-5 rounded-full transition-colors relative" style="background:${on ? '#5B9BD5' : '#CCD4DD'}"><span class="absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all" style="left:${on ? '18px' : '2px'}"></span></button>`;
+    `<button id="${id}" class="sw ${on ? 'sw-on bg-[#5B9BD5]' : 'bg-[#C5CEDA]'}" style="width:38px;height:21px;border-radius:12px;display:inline-flex;align-items:center;padding:2px;transition:background .15s" aria-pressed="${on}">
+      <span style="width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transform:translateX(${on ? '17px' : '0'});transition:transform .15s"></span>
+    </button>`;
 
   root.innerHTML = `
-  <div class="max-w-[1000px] mx-auto space-y-4 view-enter">
-    <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('settings', 17)} 系统设置</div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="space-y-4">
-        ${section(
-          '界面与主题',
-          `
-          ${row(
-            '品牌主色',
-            `<input id="setColor" type="color" value="${s.theme}" class="w-10 h-8 rounded border border-line cursor-pointer" style="background:#fff" />`,
-            '当前使用浅蓝 #5B9BD5，可预览其它色',
-          )}
-          ${row(
-            '全局字号',
-            `<div class="flex items-center gap-2"><span class="text-[12px] text-ink-soft">12</span><input id="setFs" type="range" min="12" max="16" value="${s.fontSize}" class="w-28 accent-[#5B9BD5]"/><span class="text-[12px] text-ink-soft" id="fsVal">${s.fontSize}px</span></div>`,
-            '信息密集场景建议 12–13px',
-          )}
-          ${row(
-            '界面布局',
-            `<div class="text-[12px] text-ink-soft">左侧导航 + 右侧内容区</div>`,
-          )}
-        `,
-        )}
-
-        ${section(
-          '到期提醒',
-          `
-          ${row('提前 3 天黄色预警', sw('remind3', s.remind3))}
-          ${row('提前 1 天橙色预警', sw('remind1', s.remind1))}
-          ${row('逾期红色预警', sw('ore', true))}
-          ${row('允许标记“已处理”', sw('overrideRemind', s.overrideRemind), '处理后将不再重复提醒')}
-        `,
-        )}
+    <div class="mx-auto max-w-3xl">
+      <div class="flex items-center gap-2 pb-3">
+        <span class="text-[#5B9BD5]">${icon('settings', 18)}</span>
+        <div>
+          <div class="text-[15px] font-semibold text-ink">系统设置</div>
+          <div class="text-[12px] text-ink-faint">偏好设置实时生效并保存在本机浏览器</div>
+        </div>
       </div>
 
-      <div class="space-y-4">
-        ${section(
-          '数据与存储',
-          `
-          <div class="grid grid-cols-2 gap-2 rounded-lg bg-canvas/60 p-3 text-[12px]">
-            <div><div class="text-ink-faint">数据目录</div><div class="text-ink mt-0.5 font-medium">data/</div></div>
-            <div><div class="text-ink-faint">主存储</div><div class="text-ink mt-0.5 font-medium">SQLite + JSON</div></div>
-            <div><div class="text-ink-faint">应用形态</div><div class="text-ink mt-0.5 font-medium">单机本地</div></div>
-            <div><div class="text-ink-faint">AI 协同</div><div class="text-ink mt-0.5 font-medium">读写 data/ 目录</div></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="setBackup" class="btn justify-center">${icon('download', 14)} 一键备份</button>
-            <button id="setRestore" class="btn justify-center">${icon('edit', 14)} 从备份恢复</button>
-          </div>
-          <div class="text-[11px] text-ink-faint">备份将整个 data/ 目录打包为 zip；恢复时导入该压缩包。</div>
-        `,
-        )}
+      <div class="grid gap-4">
+        <div class="border border-line rounded-lg bg-white p-5">
+          <div class="card-title text-[14px] font-semibold text-ink mb-1">外观</div>
+          <div class="text-[12px] text-ink-faint mb-3">同步更新全局主题、顶栏与按钮品牌色</div>
+          ${row('品牌主色', `<input id="setColor" type="color" value="${s.brand}" class="h-8 w-16 cursor-pointer rounded border border-line bg-white p-0.5">`)}
+          ${row('全局字号', `<div class="flex items-center gap-2"><input id="setFont" type="range" min="11" max="16" step="1" value="${s.fs}" class="w-28"><span id="fontVal" class="text-[12px] text-ink-faint w-8">${s.fs}px</span></div>`, '页面基准字号')}
+        </div>
 
-        ${section(
-          '通用',
-          `
-          ${row('删除前二次确认', sw('confirmDelete', s.confirmDelete))}
-          ${row('便携分发（PyInstaller）', '<span class="badge inline-flex px-1.5 py-px rounded text-[11px]" style="color:#4A8A3A;background:#E8F3E4">已规划</span>')}
-          ${row('插件化架构', '<span class="badge inline-flex px-1.5 py-px rounded text-[11px]" style="color:#3D74A8;background:#EAF3FB">内置插件中心</span>')}
-        `,
-        )}
+        <div class="border border-line rounded-lg bg-white p-5">
+          <div class="card-title text-[14px] font-semibold text-ink mb-1">提醒</div>
+          <div class="text-[12px] text-ink-faint mb-3">控制首页「到期提醒」的预警等级</div>
+          ${row('提前 3 天黄色预警', sw('setRemind3', s.remind3), '3 天内到期的任务/阶段')}
+          ${row('提前 1 天橙色预警', sw('setRemind1', s.remind1), '24 小时内到期')}
+        </div>
+
+        <div class="border border-line rounded-lg bg-white p-5">
+          <div class="card-title text-[14px] font-semibold text-ink mb-1">数据管理</div>
+          <div class="text-[12px] text-ink-faint mb-3">备份/恢复浏览器本地数据</div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="backupBtn" class="btn">${icon('download', 15)} 备份数据</button>
+            <button id="restoreBtn" class="btn btn-ghost">${icon('upload', 15)} 恢复数据</button>
+          </div>
+          <input id="restoreFile" type="file" accept="application/json,.json" class="hidden">
+          <div class="text-[12px] text-ink-faint mt-3">备份将导出全部本地数据为 JSON 文件；恢复会读取该文件并覆盖当前数据。</div>
+        </div>
       </div>
-    </div>
-  </div>`;
+    </div>`;
 
-  root.querySelectorAll<HTMLElement>('[data-toggle]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const on = btn.style.background === 'rgb(91, 155, 213)' ? false : true;
-      const bg = on ? '#5B9BD5' : '#CCD4DD';
-      btn.style.background = bg;
-      const knob = btn.querySelector('span');
-      if (knob) knob.style.left = on ? '18px' : '2px';
+  // 品牌主色
+  const colorEl = root.querySelector<HTMLInputElement>('#setColor');
+  colorEl?.addEventListener('input', () => {
+    const next = { brand: colorEl.value };
+    saveSettings(next);
+    applySysSettings({ ...getSettings() });
+  });
+  colorEl?.addEventListener('change', () => {
+    toast('品牌主色已更新');
+  });
+
+  // 全局字号
+  const fontEl = root.querySelector<HTMLInputElement>('#setFont');
+  const fontVal = root.querySelector('#fontVal');
+  fontEl?.addEventListener('input', () => {
+    const v = Number(fontEl.value);
+    saveSettings({ fs: v });
+    applySysSettings({ ...getSettings() });
+    if (fontVal) fontVal.textContent = `${v}px`;
+  });
+  fontEl?.addEventListener('change', () => toast('全局字号已更新'));
+
+  // 提醒开关
+  const sws: Array<[string, keyof ReturnType<typeof getSettings>, () => void]> = [
+    ['#setRemind3', 'remind3', () => toast('黄色预警已' + (getSettings().remind3 ? '开启' : '关闭'))],
+    ['#setRemind1', 'remind1', () => toast('橙色预警已' + (getSettings().remind1 ? '开启' : '关闭'))],
+  ];
+  for (const [sel, key, cb] of sws) {
+    const el = root.querySelector<HTMLButtonElement>(sel);
+    el?.addEventListener('click', () => {
+      const cur = getSettings();
+      const next = !(cur[key] as boolean);
+      saveSettings({ [key]: next } as Partial<ReturnType<typeof getSettings>>);
+      // 更新视觉
+      const { brand } = getSettings();
+      el.style.background = next ? brand : '#C5CEDA';
+      const dot = el.querySelector('span');
+      if (dot) dot.style.transform = `translateX(${next ? '17px' : '0'})`;
+      el.setAttribute('aria-pressed', String(next));
+      el.classList.toggle('bg-[#5B9BD5]', next);
+      cb();
     });
+  }
+
+  // 备份
+  root.querySelector('#backupBtn')?.addEventListener('click', () => {
+    try {
+      const data: Record<string, string> = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) data[k] = localStorage.getItem(k) ?? '';
+      }
+      downloadText(`pm-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json');
+      toast('已导出备份文件');
+    } catch (e) {
+      console.error('备份失败', e);
+      toast('数据保存失败，请检查浏览器存储');
+    }
   });
 
-  const fs = root.querySelector('#setFs') as HTMLInputElement | null;
-  fs?.addEventListener('input', () => {
-    const v = fs.value;
-    const val = root.querySelector('#fsVal');
-    if (val) val.textContent = `${v}px`;
-  });
-
-  root.querySelector('#setBackup')?.addEventListener('click', () => {
-    toast('已备份至 data/backups/project-backup.zip');
-  });
-  root.querySelector('#setRestore')?.addEventListener('click', () => {
-    toast('从备份恢复：data/backups 已就绪（原型演示）');
+  // 恢复
+  const fileEl = root.querySelector<HTMLInputElement>('#restoreFile');
+  root.querySelector('#restoreBtn')?.addEventListener('click', () => fileEl?.click());
+  fileEl?.addEventListener('change', () => {
+    const f = fileEl.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result)) as Record<string, string>;
+        for (const k of Object.keys(data)) {
+          try { localStorage.setItem(k, data[k]); } catch { /* ignore */ }
+        }
+        toast('数据已恢复，正在刷新…');
+        window.location.reload();
+      } catch {
+        toast('备份文件格式不正确，恢复失败');
+      }
+    };
+    reader.readAsText(f);
+    fileEl.value = '';
   });
 }

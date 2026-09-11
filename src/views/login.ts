@@ -39,11 +39,11 @@ export function renderLogin(root: HTMLElement): void {
             </div>
           </label>
           <div id="loginErr" class="text-[12px] text-[#C00000] min-h-[16px]"></div>
-          <button type="submit" class="btn-primary w-full justify-center py-2.5" style="background:#5B9BD5">${icon('lock', 14)} 登 录</button>
+          <button type="submit" class="btn-primary w-full justify-center py-2.5" style="background:var(--brand, #5B9BD5)">${icon('lock', 14)} 登 录</button>
         </form>
 
         <div class="mt-4 pt-4 border-t border-hair text-[11px] text-ink-faint leading-relaxed">
-          默认账号 <b class="text-ink-soft">admin</b> / 密码 <b class="text-ink-soft">123456</b><br/>
+          请输入账号密码登录<br/>
           本地单机版，登录状态保存在本机浏览器。
         </div>
       </div>

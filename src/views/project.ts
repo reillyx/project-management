@@ -14,6 +14,8 @@ import {
 } from '../data/types';
 import { daysUntil, fmtDate, fmtMoney, LEVEL_META } from '../lib';
 
+let stageTaskLimit = 8; // 当前阶段任务默认展示条数
+
 type OurRole = 'tech' | 'sales' | 'dev';
 import {
   contactBlock,
@@ -52,7 +54,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   const overview = (label: string, value: string, ef?: { key: string; raw: string; num?: boolean }) => `
     <div class="px-4 py-3">
       <div class="text-[11px] text-ink-faint">${label}</div>
-      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"${ef.num ? ' data-numeric="1"' : ''}` : ''}>${esc(value)}</div>
+      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"${ef.num ? ' data-numeric="1"' : ''}` : ''}>${esc(value)}${ef ? `<span class="inline-flex align-middle ml-1.5 text-ink-faint">${icon('edit', 11)}</span>` : ''}</div>
     </div>`;
 
   const timelineNodes = p.stages
@@ -76,13 +78,16 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     .join('');
 
   const activeStage = p.stages[activeStageIndex(p)];
-  const stageTasks = (activeStage ? p.tasks.filter(t => t.phase === activeStage.key) : []).slice(0, 8);
+  const allStageTasks = activeStage ? p.tasks.filter(t => t.phase === activeStage.key) : [];
+  const stageTasks = allStageTasks.slice(0, stageTaskLimit);
+  const hasMore = allStageTasks.length > 8;
+  const moreRow = hasMore ? `<tr class="border-0"><td colspan="5" class="p-1.5 text-center"><button data-stage-more class="text-[12px] font-medium text-brand-deep hover:underline">${stageTaskLimit === 8 ? `显示全部 ${allStageTasks.length} 条` : '收起'}</button></td></tr>` : '';
 
   const taskRows = stageTasks
     .map(t => `
       <tr class="border-b border-hair last:border-0" data-tid="${t.id}">
         <td class="table-td">
-          <span class="editable-cell" data-task-field="name" data-tid="${t.id}">${esc(t.name)}</span>${t.milestone ? ` <span class="text-[#B8860B]">◆</span>` : ''}
+          <span class="editable-cell" data-task-field="name" data-tid="${t.id}">${esc(t.name)}</span>${t.milestone ? ` <span class="text-[#B8860B]">${icon('star', 12)}</span>` : ''}
         </td>
         <td class="table-td"><span class="editable-cell" data-task-field="owner" data-tid="${t.id}">${esc(t.owner) || '—'}</span></td>
         <td class="table-td"><span class="editable-cell" data-task-field="status" data-tid="${t.id}">${taskStatusBadge(t.status)}</span></td>
@@ -224,9 +229,14 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
             ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
-              <div class="text-[11px] text-ink-faint">合同附件 <span class="ml-1 text-[10px]">data/${p.id}/files/contracts/</span></div>
-              <button id="ctUpload" class="btn py-1 px-2.5 shrink-0">${icon('upload', 13)} 上传附件</button>
+              <div class="text-[11px] text-ink-faint">合同附件（自动填充上传）</div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[10px] text-ink-faint">${(p.contract?.files?.length || 0)} 个</span>
+                <button id="ctUpload" class="btn py-1 px-2.5">${icon('upload', 13)} 上传附件</button>
+                <input id="ctFile" type="file" multiple class="hidden">
+              </div>
             </div>
+            <div id="ctFiles" class="col-span-2 md:col-span-4 flex flex-col gap-1.5 px-4 pb-3">${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between bg-[#F8FAFC] border border-line rounded px-2.5 py-1.5"><span class="flex items-center gap-1.5 text-[12px] text-ink min-w-0"><span class="shrink-0">${icon('doc', 12)}</span><span class="truncate">${esc(f.name)}</span><span class="text-[10px] text-ink-faint shrink-0">${(f.size / 1024).toFixed(0)}KB</span></span><button data-del-file="${esc(f.name)}" class="text-ink-faint hover:text-[#C00000] ml-2">${icon('x', 12)}</button></div>`).join('')}</div>
           </div>
         </div>
 
@@ -278,7 +288,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <table class="w-full"><thead class="bg-canvas/50"><tr>
             <th class="table-th">任务</th><th class="table-th">负责人</th><th class="table-th">状态</th><th class="table-th">进度</th><th class="table-th text-right">计划开始</th>
           </tr></thead><tbody>
-            ${taskRows || `<tr><td colspan="5" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
+            ${(taskRows + moreRow) || `<tr><td colspan="5" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
           </tbody></table>
         </div>
 
@@ -297,7 +307,29 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     window.location.hash = '#/projects';
   });
   root.querySelector('#ctUpload')?.addEventListener('click', () => {
-    toast(`附件已上传至 data/${p.id}/files/contracts/（原型演示）`);
+    root.querySelector<HTMLInputElement>('#ctFile')?.click();
+  });
+  const ctFile = root.querySelector<HTMLInputElement>('#ctFile');
+  if (ctFile) {
+    ctFile.addEventListener('change', () => {
+      const list = Array.from(ctFile.files || []);
+      if (!list.length) return;
+      const files = (p.contract?.files || []).concat(list.map((f) => ({
+        name: f.name,
+        size: f.size,
+        uploadedAt: new Date().toISOString().slice(0, 10),
+      })));
+      updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
+      toast(`已上传 ${list.length} 个附件`);
+      ctFile.value = '';
+    });
+  }
+  root.querySelectorAll('[data-del-file]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const name = (btn as HTMLElement).dataset.delFile ?? '';
+      const files = (p.contract?.files || []).filter((f) => f.name !== name);
+      updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
+    });
   });
   root.querySelector('[data-prj-del]')?.addEventListener('click', () => {
     if (window.confirm(`确认删除项目「${p.name}」？该操作不可撤销。`)) {
@@ -432,6 +464,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     }
     openStagePanel(activeStage.key);
   }
+
+  // 当前阶段任务：显示全部 / 收起
+  root.querySelector<HTMLElement>('[data-stage-more]')?.addEventListener('click', () => {
+    stageTaskLimit = stageTaskLimit === 8 ? allStageTasks.length : 8;
+    refresh();
+  });
 
   // 任务单元格：点击进入编辑（文本 / 下拉状态 / 数字进度）
   root.querySelectorAll<HTMLElement>('[data-task-field]').forEach(cell => {

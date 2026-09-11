@@ -9,6 +9,44 @@ export const state = {
   projects: PROJECTS as Project[],
 };
 
+export interface SysSettings {
+  brand: string;   // 品牌主色
+  fs: number;      // 全局字号(px)
+  remind3: boolean; // 提前3天提醒
+  remind1: boolean; // 提前1天提醒
+  confirmDelete: boolean; // 删除前二次确认
+}
+const SETTINGS_KEY = 'pm_settings_v1';
+export function getSettings(): SysSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const j = JSON.parse(raw) as Partial<SysSettings>;
+      return {
+        brand: j.brand || '#5B9BD5',
+        fs: typeof j.fs === 'number' && j.fs > 0 ? j.fs : 13,
+        remind3: j.remind3 !== false,
+        remind1: j.remind1 !== false,
+        confirmDelete: j.confirmDelete !== false,
+      };
+    }
+  } catch { /* 忽略损坏数据 */ }
+  return { brand: '#5B9BD5', fs: 13, remind3: true, remind1: true, confirmDelete: true };
+}
+export function saveSettings(p: Partial<SysSettings>): void {
+  const next = { ...getSettings(), ...p };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  } catch {
+    emitToast('数据保存失败，请检查浏览器存储');
+  }
+}
+
+/** 统一的轻量 toast 通知（无依赖，避免循环引用） */
+export function emitToast(msg: string): void {
+  try { window.dispatchEvent(new CustomEvent('app:toast', { detail: msg })); } catch { /* noop */ }
+}
+
 /** 数据变更后广播，main.ts 订阅后重渲染当前视图并持久化到后端 */
 export function publish(): void {
   window.dispatchEvent(new CustomEvent('state:changed'));
@@ -194,27 +232,38 @@ export interface ReminderItem {
 }
 
 export function collectReminders(): ReminderItem[] {
+  const s = getSettings();
+  // 遵循系统设置：逾期(ore)恒提醒；提前1天受 remind1 控制；其余预警受 remind3 控制
+  const keep = (level: ReminderItem['level']): boolean => {
+    if (level === 'overdue') return true;
+    if (level === 'urgent') return s.remind1;
+    return s.remind3;
+  };
   const items: ReminderItem[] = [];
   state.projects.forEach(p => {
     // 各阶段计划结束时间（未完成阶段）
-    p.stages.forEach(s => {
-      if (s.status === 'done') return;
-      const days = diffDays(s.planEnd, todayISO());
+    p.stages.forEach(st => {
+      if (st.status === 'done') return;
+      const days = diffDays(st.planEnd, todayISO());
       if (days <= 3) {
+        const level = remindLevel(days);
+        if (!keep(level)) return;
         items.push({
           projectId: p.id,
           projectName: p.name,
           code: p.code,
-          title: `阶段「${PHASE_META[s.key].name}」计划到期`,
-          date: s.planEnd,
+          title: `阶段「${PHASE_META[st.key].name}」计划到期`,
+          date: st.planEnd,
           days,
-          level: remindLevel(days),
+          level,
         });
       }
     });
     // 项目整体计划结束
     const pdays = diffDays(p.planEnd, todayISO());
     if (pdays <= 3) {
+      const level = remindLevel(pdays);
+      if (!keep(level)) return;
       items.push({
         projectId: p.id,
         projectName: p.name,
@@ -222,7 +271,7 @@ export function collectReminders(): ReminderItem[] {
         title: '项目整体计划到期',
         date: p.planEnd,
         days: pdays,
-        level: remindLevel(pdays),
+        level,
       });
     }
   });

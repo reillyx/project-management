@@ -169,7 +169,8 @@ export interface Project {
     name: string;
     amount: string;
     signDate: string;
-    payment: string;
+    payment?: string;
+    files?: { name: string; size: number; uploadedAt: string }[];
   };
   logs?: { time: string; action: string }[]; // 操作日志
   /** 甲方联系人（不纳入团队成员库，独立维护，可多人） */

@@ -310,16 +310,22 @@ function renderProjectsInner(
         if ((cell.dataset.type ?? '') === 'date') control.type = 'date';
         else if ((cell.dataset.type ?? '') === 'number') { control.type = 'number'; control.min = '0'; control.max = '100'; }
         else control.type = 'text';
-        control.value = (cell.dataset.value ?? '').replace(/[^\d]/g, '');
-        if ((cell.dataset.type ?? '') === 'money') {
-          control.inputMode = 'numeric';
+        const cellType = cell.dataset.type ?? '';
+        if (cellType === 'date') control.value = cell.dataset.value ?? '';
+        else if (cellType === 'money' || cellType === 'number') control.value = (cell.dataset.value ?? '').replace(/[^0-9.]/g, '');
+        else if (cellType === 'text') control.value = cell.dataset.value ?? '';
+        else control.value = (cell.dataset.value ?? '').replace(/[^\d]/g, '');
+        if (cellType === 'money') {
+          control.inputMode = 'decimal';
+          control.step = '0.01';
           control.addEventListener('input', () => {
             const prev = control.value;
-            control.value = control.value.replace(/[^\d]/g, '');
+            const v = control.value.replace(/[^0-9.]/g, '').replace(/\.{2,}/g, '.').replace(/^\./, '0.').replace(/(\.\d{2})\d+/, '$1');
+            control.value = v;
             if (control.value !== prev && control instanceof HTMLInputElement) control.setSelectionRange(control.value.length, control.value.length);
           });
           control.addEventListener('keydown', (e) => {
-            if (e.key.length === 1 && !/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+            if ((e.key.length === 1 && e.key !== '.' && !/[0-9]/.test(e.key)) && !e.ctrlKey && !e.metaKey) e.preventDefault();
           });
         }
         control.addEventListener('blur', () => commit(control.value));

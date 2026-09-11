@@ -11,7 +11,9 @@ import {
   setSignatures,
   getHours,
   setHours,
+  getSettings,
 } from './store';
+import { applySysSettings } from './lib';
 import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser } from './views/layout';
 import { renderDashboard } from './views/dashboard';
 import { renderReminders } from './views/reminders';
@@ -54,6 +56,11 @@ export function initApp(): void {
   window.addEventListener('hashchange', render);
   window.addEventListener('state:changed', onDataChanged);
   window.addEventListener('plugin:changed', render);
+  window.addEventListener('app:toast', ((e: Event) => {
+    const detail = (e as CustomEvent<string>).detail;
+    if (detail) toast(detail);
+  }) as EventListener);
+  applySysSettings(getSettings());
   void boot();
 }
 
@@ -81,7 +88,8 @@ async function persist(): Promise<void> {
       settings: { seeded },
     });
   } catch {
-    /* 后端不可用：数据留在本地，原型仍可离线使用 */
+    /* 后端不可用：数据仍留在本地，先提示用户存储状态 */
+    window.dispatchEvent(new CustomEvent('app:toast', { detail: '数据保存失败，请检查浏览器存储' }));
   }
 }
 
