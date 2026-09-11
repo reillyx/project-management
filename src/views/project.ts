@@ -163,10 +163,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
             ${overview('合同金额', p.contract?.amount || p.budget || '—', { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
             ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
-            <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3">
-              <div class="text-[11px] text-ink-faint">付款方式</div>
-              <div class="text-[13px] text-ink mt-0.5 editable" data-edit="contract.payment" data-evalue="${esc(p.contract?.payment ?? '')}">${p.contract?.payment ? esc(p.contract.payment) : '—'}</div>
-            </div>
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
               <div class="text-[11px] text-ink-faint">合同附件 <span class="ml-1 text-[10px]">data/${p.id}/files/contracts/</span></div>
               <button id="ctUpload" class="btn py-1 px-2.5 shrink-0">${icon('upload', 13)} 上传附件</button>
@@ -510,7 +506,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     'contract.no': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), no: v } }) },
     'contract.amount': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), amount: v } }) },
     'contract.signDate': { type: 'date', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), signDate: v } }) },
-    'contract.payment': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), payment: v } }) },
   };
 
   const startInlineEdit = (el: HTMLElement): void => {
