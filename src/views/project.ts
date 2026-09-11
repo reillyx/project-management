@@ -589,9 +589,14 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const tid = btn.dataset.taskDel as string;
       const proj = cur();
       if (!proj) return;
-      if (!window.confirm('确认删除该任务？')) return;
-      updateProject(proj.id, { tasks: proj.tasks.filter(t => t.id !== tid) });
-      toast('任务已删除');
+      const task = proj.tasks.find(t => t.id === tid);
+      confirmPopover(btn, {
+        title: `确认删除任务「${esc(task?.name || '')}」？删除后不可恢复。`,
+        onConfirm: () => {
+          updateProject(proj.id, { tasks: proj.tasks.filter(t => t.id !== tid) });
+          toast('任务已删除');
+        },
+      });
     });
   });
 
@@ -903,4 +908,40 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
   root.appendChild(bg);
   function close(): void { bg.remove(); }
   setTimeout(() => (bg.querySelector('#tm-name') as HTMLInputElement)?.focus(), 0);
+}
+
+// 靠近触发元素的内联确认浮层（替代浏览器原生 confirm）
+function confirmPopover(anchor: HTMLElement, opts: { title: string; confirmText?: string; onConfirm: () => void }): void {
+  document.querySelectorAll<HTMLElement>('[data-confirm-pop]').forEach(el => el.remove());
+  const pop = document.createElement('div');
+  pop.setAttribute('data-confirm-pop', '');
+  pop.className = 'fixed z-[70] w-60 rounded-lg bg-white border border-hair shadow-[0_12px_32px_rgba(43,58,74,0.18)] p-3 text-[13px]';
+  pop.innerHTML = `
+    <div class="flex items-start gap-2 text-ink">
+      <span class="mt-0.5 text-[#E36C0A]">${icon('alert', 15)}</span>
+      <div class="flex-1 leading-snug">${opts.title}</div>
+    </div>
+    <div class="flex justify-end gap-2 mt-3">
+      <button class="btn py-1 px-3 text-[12px]" data-pop-cancel>取消</button>
+      <button class="py-1 px-3 text-[12px] rounded-md text-white bg-[#C00000] hover:bg-[#A80000] transition-colors" data-pop-ok>${opts.confirmText || '确认删除'}</button>
+    </div>`;
+  document.body.appendChild(pop);
+
+  // 定位：优先显示在锚点左上方（删除按钮在表格右侧），溢出视口则翻转
+  const r = anchor.getBoundingClientRect();
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left = r.right - pw;
+  let top = r.top - ph - 8;
+  if (top < 8) top = r.bottom + 8;
+  if (left < 8) left = 8;
+  if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+
+  const remove = (): void => { pop.remove(); document.removeEventListener('mousedown', onDoc, true); document.removeEventListener('keydown', onKey, true); };
+  pop.querySelector('[data-pop-ok]')?.addEventListener('click', () => { remove(); opts.onConfirm(); });
+  pop.querySelector('[data-pop-cancel]')?.addEventListener('click', remove);
+  const onDoc = (ev: MouseEvent): void => { if (!pop.contains(ev.target as Node)) remove(); };
+  const onKey = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') { ev.stopPropagation(); remove(); } };
+  setTimeout(() => { document.addEventListener('mousedown', onDoc, true); document.addEventListener('keydown', onKey, true); }, 0);
 }
