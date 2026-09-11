@@ -150,6 +150,15 @@ export function renderPhaseGantt(root: HTMLElement, p: Project): void {
       if (k) window.location.hash = `#/gantt/${p.id}/${k}`;
     });
   });
+
+  // 初始滚动到今天，之前的可拖动查看
+  const scroller = root.querySelector<HTMLElement>('.overflow-x-auto');
+  const today = todayISO();
+  if (scroller && ax.start <= today && today <= ax.end) {
+    const todayIdx = diffDays(today, ax.start);
+    const target = todayIdx * DAY_W - scroller.clientWidth * 0.35;
+    scroller.scrollLeft = Math.max(0, target);
+  }
 }
 
 export function renderDetailGantt(root: HTMLElement, p: Project, phaseKey?: string): void {
@@ -253,6 +262,15 @@ export function renderDetailGantt(root: HTMLElement, p: Project, phaseKey?: stri
       window.location.hash = k ? `#/gantt/${p.id}/${k}` : `#/gantt/${p.id}`;
     });
   });
+
+  // 初始滚动到今天，之前的可拖动查看
+  const scroller = root.querySelector<HTMLElement>('.overflow-x-auto');
+  const today = todayISO();
+  if (scroller && ax.start <= today && today <= ax.end) {
+    const todayIdx = diffDays(today, ax.start);
+    const target = todayIdx * DAY_W - scroller.clientWidth * 0.35;
+    scroller.scrollLeft = Math.max(0, target);
+  }
 }
 
 export { ROW_H as GANTT_ROW_H };
