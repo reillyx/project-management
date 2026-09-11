@@ -85,29 +85,31 @@ async function persist(): Promise<void> {
   }
 }
 
-/** 启动时从后端恢复上一次保存的数据；后端为空则把本地种子写入，作为初始库 */
+/** 启动时从后端恢复上一次保存的数据；后端无有效数据则回退本地种子并写回，避免空库覆盖本地基线 */
 async function boot(): Promise<void> {
   try {
     const s = await api.fetchSync();
-    const wasSeeded = Boolean(s && s.settings && s.settings.seeded === true) || (Array.isArray(s.projects) && s.projects.length > 0);
-    if (!wasSeeded) {
+    // 以后端「是否存在真实项目」作为已初始化判据；projects 为空（未初始化或被误清空）时
+    // 绝不覆盖本地种子，直接以本地种子为基线写回，防止“数据闪一下就没了”。
+    const hasProjects = Array.isArray(s.projects) && s.projects.length > 0;
+    if (!hasProjects) {
       seeded = true;
       await persist();
       render();
       return;
     }
     seeded = true;
-    setProjects(Array.isArray(s.projects) ? s.projects : []);
-    if (Array.isArray(s.team)) setTeam(s.team);
-    // 模板：若后端已是富文本结构（≥10 套且含 contentHTML）则恢复（含用户编辑/上传），
+    setProjects(s.projects);
+    if (Array.isArray(s.team) && s.team.length > 0) setTeam(s.team);
+    // 模板：若后端已是富文本结构（≥内置套数且内置项均含 contentHTML）则恢复（含用户编辑/上传），
     // 否则以本地内置富文本模板为准并将新模板写回后端完成升级。
     const hasRichTemplates = Array.isArray(s.templates) && s.templates.length >= getTemplates().length &&
       s.templates.filter((t: { builtin?: boolean }) => t.builtin).every((t: { contentHTML?: string }) => t.contentHTML);
     if (Array.isArray(s.templates) && hasRichTemplates) {
       setTemplates(s.templates);
     }
-    if (Array.isArray(s.signatures)) setSignatures(s.signatures);
-    if (Array.isArray(s.hours)) setHours(s.hours);
+    if (Array.isArray(s.signatures) && s.signatures.length > 0) setSignatures(s.signatures);
+    if (Array.isArray(s.hours) && s.hours.length > 0) setHours(s.hours);
     await persist();
     render();
   } catch {
