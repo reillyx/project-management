@@ -45,7 +45,7 @@ const TITLES: Record<string, string> = {
   files: '文件管理',
   templates: '文档模板',
   plugins: '插件中心',
-  team: '团队成员',
+  team: '资源明细',
   settings: '系统设置',
   export: '数据导出',
   logs: '操作日志',

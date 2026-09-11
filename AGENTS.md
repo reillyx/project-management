@@ -24,11 +24,12 @@
 │   ├── auth.ts         # 本地鉴权（localStorage，admin/123456）
 │   ├── ui.ts           # 图标库 / esc / toast / 徽章
 │   ├── lib.ts          # 日期 / 下载 / Excel / 预置草书签名等工具
-│   ├── data/           # 类型与种子数据（types.ts / mock.ts）
+│   ├── data/           # 类型与种子数据（types.ts / mock.ts / resourceConfig.ts 产品系统参数配置）
 │   └── views/
 │       ├── layout.ts          # 外壳骨架 + 顶栏/侧栏 + 登录层
 │       ├── login.ts / profile.ts（含电子签名管理）
 │       ├── signature.ts       # 手写签名画布 + 签名管理 + 签名转 <img>
+│       ├── team.ts            # 资源明细：团队成员库 + 产品/系统参数维护
 │       ├── templates.ts       # 模板中心列表 / 上传 / 预览
 │       ├── template-editor.ts # 富文本编辑器（工具栏 + 字段占位符）
 │       ├── template-gen.ts    # 生成文档：选项目/模板 → 填充 → 预览 → 导出 Word

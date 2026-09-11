@@ -33,6 +33,7 @@ import { openGenModal } from './template-gen';
 import { isOn } from '../plugins/registry';
 import { mountHours } from '../plugins/hours';
 import { autoNotifyOnStage, genNotifyDoc, type NotifyType } from '../plugins/notify';
+import { getProductCatalog, getProductIntegrates, getProductSystems } from '../data/resourceConfig';
 
 export function renderProjectDetail(root: HTMLElement, id: string): void {
   const p = getProject(id);
@@ -114,7 +115,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           </span>
         </div>
         <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-faint">
-          ${item.system ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-brand"></span>系统：${esc(item.system)}</span>` : ''}
+          ${item.system ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-brand"></span>对接：${esc(item.system)}</span>` : ''}
           ${item.integrate ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-[#70AD47]"></span>集成：${esc(item.integrate)}</span>` : ''}
           ${!item.system && !item.integrate ? '<span>未填写系统 / 集成信息</span>' : ''}
         </div>
@@ -1057,30 +1058,23 @@ interface ProductForm {
   integrate: string;
 }
 
-// 常用产品目录：选择下拉自动带出配套信息
-const PRODUCT_CATALOG: { name: string; spec: string; qty: string; system: string; integrate: string }[] = [
-  { name: '智能印章一体机', spec: 'YYZ-01', qty: '1 台', system: '内置固件（Windows 10）', integrate: 'OA 系统' },
-  { name: '门禁控制器', spec: 'MJ-2200', qty: '1 套', system: 'Linux（门禁专用固件）', integrate: '门禁管理平台' },
-  { name: '人脸识别终端', spec: 'RS-990', qty: '1 台', system: 'Android 10', integrate: '门禁平台 / OA' },
-  { name: 'OA 办公系统', spec: 'OA v4.2', qty: '1 套', system: 'Windows Server / 麒麟', integrate: '企业微信 / 钉钉' },
-  { name: '高拍仪', spec: 'GPY-500', qty: '1 台', system: 'Windows 10', integrate: 'OA 系统' },
-  { name: '访客一体机', spec: 'FK-80', qty: '1 台', system: 'Android 11', integrate: '门禁平台' },
-  { name: '高清摄像头', spec: 'CAM-4K', qty: '1 台', system: 'Windows / Linux', integrate: '安防平台' },
-  { name: '智慧门锁', spec: 'LOCK-Z1', qty: '1 套', system: '嵌入式固件', integrate: '门禁管理平台' },
-];
-const PRODUCT_SYSTEMS = ['Windows 10', 'Windows Server', 'Linux', 'Android 10', 'Android 11', 'iOS', '麒麟 / 统信UOS', '内置固件'];
-const PRODUCT_INTEGRATES = ['OA 系统', '企业微信', '钉钉', '门禁管理平台', '安防平台', '高拍仪对接', 'ERP 系统'];
+// 常用产品目录等参数在「资源明细」页维护，见 src/data/resourceConfig.ts
 
-function openProductModal(root: HTMLElement, opts: {
+export function openProductModal(root: HTMLElement, opts: {
   title: string;
   defaults: ProductForm;
   onSave: (f: ProductForm) => void;
 }): void {
   const d = opts.defaults;
+  const catalog = getProductCatalog();
+  const sysOpts = getProductSystems();
+  const intOpts = getProductIntegrates();
+  const sysSel = d.system ? d.system.split('/').map(s => s.trim()).filter(Boolean) : [];
+  const intSel = d.integrate ? d.integrate.split('/').map(s => s.trim()).filter(Boolean) : [];
   const bg = document.createElement('div');
   bg.className = 'modal-mask';
   bg.innerHTML = `
-    <div class="modal" style="max-width:560px">
+    <div class="modal" style="max-width:600px">
       <div class="px-4 py-3 border-b border-line flex items-center justify-between">
         <span class="text-[15px] font-semibold text-ink">${icon('box', 16)} ${opts.title}</span>
         <button class="text-ink-faint hover:text-ink" data-pm-close>${icon('x', 18)}</button>
@@ -1089,12 +1083,12 @@ function openProductModal(root: HTMLElement, opts: {
         <label class="block"><span class="text-[12px] text-ink-soft">产品/设备名称 <span class="text-[#E36C0A]">*</span></span>
           <select id="pm-name" class="input w-full mt-1">
             <option value="">— 请选择产品 —</option>
-            ${PRODUCT_CATALOG.map((p) => `<option value="${esc(p.name)}" ${d.name === p.name ? 'selected' : ''}>${esc(p.name)}（${esc(p.spec)}）</option>`).join('')}
-            <option value="__custom__" ${d.name && !PRODUCT_CATALOG.some((p) => p.name === d.name) ? 'selected' : ''}>＋ 自定义…</option>
+            ${catalog.map((p) => `<option value="${esc(p.name)}" ${d.name === p.name ? 'selected' : ''}>${esc(p.name)}（${esc(p.spec)}）</option>`).join('')}
+            <option value="__custom__" ${d.name && !catalog.some((p) => p.name === d.name) ? 'selected' : ''}>＋ 自定义…</option>
           </select>
         </label>
-        <label id="pm-custom-wrap" class="block ${d.name && !PRODUCT_CATALOG.some((p) => p.name === d.name) ? '' : 'hidden'}"><span class="text-[12px] text-ink-soft">自定义名称</span>
-          <input id="pm-custom" class="input w-full mt-1" placeholder="输入产品/设备名称" value="${d.name && !PRODUCT_CATALOG.some((p) => p.name === d.name) ? esc(d.name) : ''}" />
+        <label id="pm-custom-wrap" class="block ${d.name && !catalog.some((p) => p.name === d.name) ? '' : 'hidden'}"><span class="text-[12px] text-ink-soft">自定义名称</span>
+          <input id="pm-custom" class="input w-full mt-1" placeholder="输入产品/设备名称" value="${d.name && !catalog.some((p) => p.name === d.name) ? esc(d.name) : ''}" />
         </label>
         <div class="grid grid-cols-2 gap-3">
           <label class="block"><span class="text-[12px] text-ink-soft">规格/型号</span>
@@ -1104,14 +1098,20 @@ function openProductModal(root: HTMLElement, opts: {
             <input id="pm-qty" class="input w-full mt-1" placeholder="如：5 台 / 1 套" value="${esc(d.qty)}" />
           </label>
         </div>
-        <label class="block"><span class="text-[12px] text-ink-soft">所用系统（操作系统 / 运行平台）</span>
-          <input id="pm-system" class="input w-full mt-1" list="pm-sys-list" placeholder="选择或输入…" value="${esc(d.system)}" />
-          <datalist id="pm-sys-list">${PRODUCT_SYSTEMS.map((s) => `<option value="${esc(s)}">`).join('')}</datalist>
-        </label>
-        <label class="block"><span class="text-[12px] text-ink-soft">集成 / 对接系统</span>
-          <input id="pm-integrate" class="input w-full mt-1" list="pm-int-list" placeholder="选择或输入…" value="${esc(d.integrate)}" />
-          <datalist id="pm-int-list">${PRODUCT_INTEGRATES.map((s) => `<option value="${esc(s)}">`).join('')}</datalist>
-        </label>
+        <div class="block">
+          <span class="text-[12px] text-ink-soft">对接系统（可多选）</span>
+          <div id="pm-sys-opts" class="mt-1.5 flex flex-wrap gap-1.5">
+            ${sysOpts.map((s) => `<button type="button" data-sys="${esc(s)}" class="pm-chip px-2.5 py-1 rounded-md text-[12px] border transition-colors ${sysSel.includes(s) ? 'bg-brand text-white border-brand' : 'bg-white text-ink-soft border-line hover:border-brand'}">${esc(s)}</button>`).join('')}
+            <input id="pm-sys-custom" class="input w-28 h-7 text-[12px] px-2" placeholder="自定义…" value="${sysSel.filter(s => !sysOpts.includes(s)).join(' / ')}" />
+          </div>
+        </div>
+        <div class="block">
+          <span class="text-[12px] text-ink-soft">集成系统（可多选）</span>
+          <div id="pm-int-opts" class="mt-1.5 flex flex-wrap gap-1.5">
+            ${intOpts.map((s) => `<button type="button" data-int="${esc(s)}" class="pm-chip px-2.5 py-1 rounded-md text-[12px] border transition-colors ${intSel.includes(s) ? 'bg-brand text-white border-brand' : 'bg-white text-ink-soft border-line hover:border-brand'}">${esc(s)}</button>`).join('')}
+            <input id="pm-int-custom" class="input w-28 h-7 text-[12px] px-2" placeholder="自定义…" value="${intSel.filter(s => !intOpts.includes(s)).join(' / ')}" />
+          </div>
+        </div>
       </div>
       <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
         <button class="btn" data-pm-cancel>取消</button>
@@ -1127,31 +1127,62 @@ function openProductModal(root: HTMLElement, opts: {
   const $customWrap = bg.querySelector('#pm-custom-wrap') as HTMLElement;
   const $spec = bg.querySelector('#pm-spec') as HTMLInputElement;
   const $qty = bg.querySelector('#pm-qty') as HTMLInputElement;
-  const $sys = bg.querySelector('#pm-system') as HTMLInputElement;
-  const $int = bg.querySelector('#pm-integrate') as HTMLInputElement;
+  const $sysOpts = bg.querySelector('#pm-sys-opts') as HTMLElement;
+  const $intOpts = bg.querySelector('#pm-int-opts') as HTMLElement;
+  const $sysCustom = bg.querySelector('#pm-sys-custom') as HTMLInputElement;
+  const $intCustom = bg.querySelector('#pm-int-custom') as HTMLInputElement;
+  // 多选 chip 点击切换
+  const toggleChip = (btn: HTMLElement, customInput: HTMLInputElement): void => {
+    const on = btn.classList.contains('bg-brand');
+    btn.classList.toggle('bg-brand', !on);
+    btn.classList.toggle('text-white', !on);
+    btn.classList.toggle('border-brand', !on);
+    btn.classList.toggle('text-ink-soft', on);
+    btn.classList.toggle('border-line', on);
+    customInput.value = '';
+  };
+  bg.querySelectorAll<HTMLElement>('#pm-sys-opts .pm-chip').forEach(btn => {
+    btn.addEventListener('click', () => toggleChip(btn, $sysCustom));
+  });
+  bg.querySelectorAll<HTMLElement>('#pm-int-opts .pm-chip').forEach(btn => {
+    btn.addEventListener('click', () => toggleChip(btn, $intCustom));
+  });
+  // 收集选中值
+  const collect = (container: HTMLElement, customInput: HTMLInputElement): string => {
+    const c = new Set<string>();
+    container.querySelectorAll<HTMLElement>('.pm-chip.bg-brand').forEach(el => {
+      const v = el.getAttribute('data-sys') ?? el.getAttribute('data-int') ?? '';
+      if (v) c.add(v.trim());
+    });
+    const custom = customInput.value.split('/').map(s => s.trim()).filter(Boolean);
+    custom.forEach(v => c.add(v));
+    return [...c].join(' / ');
+  };
   $name.addEventListener('change', () => {
-    const hit = PRODUCT_CATALOG.find((p) => p.name === $name.value);
+    const hit = catalog.find((p) => p.name === $name.value);
     $customWrap.classList.toggle('hidden', !($name.value === '__custom__'));
     if (hit) {
       if (d.spec !== hit.spec && !$spec.value) $spec.value = hit.spec;
       if (d.qty !== hit.qty && !$qty.value) $qty.value = hit.qty;
-      if (!$sys.value) $sys.value = hit.system;
-      if (!$int.value) $int.value = hit.integrate;
-      if (!$spec.value || $spec.value !== d.spec) $spec.value = hit.spec;
-      if (!$qty.value || $qty.value !== d.qty) $qty.value = hit.qty;
+      // 联动带出系统/集成：仅当当前未选中任何项时带出目录默认值
+      const needSys = !$sysOpts.querySelector('.pm-chip.bg-brand') && !$sysCustom.value.trim();
+      const needInt = !$intOpts.querySelector('.pm-chip.bg-brand') && !$intCustom.value.trim();
+      if (needSys) setChips($sysOpts, $sysCustom, hit.system ? hit.system.split('/').map(s => s.trim()) : [], sysOpts);
+      if (needInt) setChips($intOpts, $intCustom, hit.integrate ? hit.integrate.split('/').map(s => s.trim()) : [], intOpts);
+      if (!$spec.value) $spec.value = hit.spec;
+      if (!$qty.value) $qty.value = hit.qty;
     }
   });
   bg.querySelector('[data-pm-save]')?.addEventListener('click', () => {
     const picked = $name.value;
     let name = picked === '__custom__' ? $custom.value.trim() : picked.trim();
-    if (name === '') name = picked === '__custom__' ? $custom.value.trim() : '';
     if (!name) { toast(picked === '__custom__' ? '请输入自定义产品名称' : '请选择产品/设备名称', 'warn'); return; }
     opts.onSave({
       name,
       spec: $spec.value.trim(),
       qty: $qty.value.trim(),
-      system: $sys.value.trim(),
-      integrate: $int.value.trim(),
+      system: collect($sysOpts, $sysCustom),
+      integrate: collect($intOpts, $intCustom),
     });
     close();
   });
@@ -1159,6 +1190,22 @@ function openProductModal(root: HTMLElement, opts: {
   setTimeout(() => {
     if (d.name || $name.value) { $qty.focus(); } else { $name.focus(); }
   }, 0);
+}
+
+/** 根据目录默认值重置某组 chips（自动带出） */
+function setChips(container: HTMLElement, customInput: HTMLInputElement, values: string[], opts: string[]): void {
+  const exist = new Set(values.filter(v => opts.includes(v)));
+  container.querySelectorAll<HTMLElement>('.pm-chip').forEach(el => {
+    const v = el.getAttribute('data-sys') ?? el.getAttribute('data-int') ?? '';
+    const on = exist.has(v);
+    el.classList.toggle('bg-brand', on);
+    el.classList.toggle('text-white', on);
+    el.classList.toggle('border-brand', on);
+    el.classList.toggle('text-ink-soft', !on);
+    el.classList.toggle('border-line', !on);
+  });
+  const custom = values.filter(v => !opts.includes(v));
+  customInput.value = custom.join(' / ');
 }
 
 

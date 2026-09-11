@@ -11,7 +11,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { view: 'dashboard', label: '工作台', icon: 'grid' },
   { view: 'projects', label: '项目列表', icon: 'list' },
-  { view: 'team', label: '团队成员', icon: 'users' },
+  { view: 'team', label: '资源明细', icon: 'box' },
   { view: 'templates', label: '文档模板', icon: 'doc' },
   { view: 'export', label: '数据导出', icon: 'export' },
   { view: 'logs', label: '操作日志', icon: 'list' },
