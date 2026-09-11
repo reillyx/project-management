@@ -245,6 +245,21 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
 
         <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
+            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint"></span></span>
+            <div class="flex items-center gap-2">
+              <button class="btn py-1 px-2.5" data-task-add>${icon('plus', 13)} 添加任务</button>
+              <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">详细甘特 ${icon('chevron', 13)}</a>
+            </div>
+          </div>
+          <table class="w-full"><thead class="bg-canvas/50"><tr>
+            <th class="table-th">任务</th><th class="table-th">负责人</th><th class="table-th">状态</th><th class="table-th">进度</th><th class="table-th text-right">计划开始</th>
+          </tr></thead><tbody>
+            ${(taskRows + moreRow) || `<tr><td colspan="5" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
+          </tbody></table>
+        </div>
+
+        <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
           <div class="px-4 py-5 bg-canvas/40">
             <div class="relative flex items-center group/ts">
@@ -285,21 +300,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
-            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint"></span></span>
-            <div class="flex items-center gap-2">
-              <button class="btn py-1 px-2.5" data-task-add>${icon('plus', 13)} 添加任务</button>
-              <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">详细甘特 ${icon('chevron', 13)}</a>
-            </div>
-          </div>
-          <table class="w-full"><thead class="bg-canvas/50"><tr>
-            <th class="table-th">任务</th><th class="table-th">负责人</th><th class="table-th">状态</th><th class="table-th">进度</th><th class="table-th text-right">计划开始</th>
-          </tr></thead><tbody>
-            ${(taskRows + moreRow) || `<tr><td colspan="5" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
-          </tbody></table>
         </div>
 
         <div class="card overflow-hidden">
