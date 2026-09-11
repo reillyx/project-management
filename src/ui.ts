@@ -120,16 +120,13 @@ export function contactBlock(p: Project): string {
         `<span class="c-client"><i class="c-name">${esc(c.name)}</i><i class="c-tel">${esc(c.tel)}</i></span>`,
     )
     .join('');
-  // 当前成员库中仍存在的人员 id 集合；项目安排的我方成员若已从成员库删除，则置灰提示
+  // 仅展示仍存在于成员库中的我方成员；已从成员库删除的成员不再展示
   const activeIds = new Set(getTeam().map(t => t.id));
   const teamChips = mySide
+    .filter(({ m }) => activeIds.has(m.id))
     .map(
       ({ m, r }) => {
-        const gone = !activeIds.has(m.id);
         const tip = m.tel || '暂无联系方式';
-        if (gone) {
-          return `<span class="pchip pchip-gone" title="该成员已从成员库删除">${esc(m.name)}<span class="c-tel">已离职/已删除</span></span>`;
-        }
         return `<span class="pchip" tabindex="0" style="--c:${ROLE_META[r].color}">${esc(m.name)}<span class="c-tel">${esc(tip)}</span></span>`;
       },
     )

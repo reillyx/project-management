@@ -212,10 +212,13 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             ${overview('计划开始', fmtDate(p.planStart), { key: 'planStart', raw: p.planStart })}
             ${overview('计划交付', fmtDate(p.planEnd), { key: 'planEnd', raw: p.planEnd })}
             <div class="px-4 py-3">
-              <div class="text-[11px] text-ink-faint">总体进度</div>
+              <div class="flex items-center justify-between">
+                <div class="text-[11px] text-ink-faint">总体进度</div>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded" style="color:${projState(p.progress).color};background:${projState(p.progress).bg}">${projState(p.progress).label}</span>
+              </div>
               <div class="mt-1.5 flex items-center gap-2">
-                ${progressBar(p.progress, activeStage ? PHASE_META[activeStage.key].color : '#70AD47')}
-                <span class="text-[13px] font-semibold text-ink">${p.progress}%</span>
+                <input id="projProgress" type="range" min="0" max="100" step="1" value="${p.progress}" class="proj-progress flex-1" style="--v:${p.progress}%" title="拖动调节项目进度/状态">
+                <span id="projProgressVal" class="text-[13px] font-semibold text-ink w-[38px] text-right">${p.progress}%</span>
               </div>
             </div>
             ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}<span class="pencil-hint">${icon('edit', 11)}</span></div></div>` : ''}
@@ -592,25 +595,55 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     });
   });
 
-  // 添加任务（落到当前阶段）
+  // 添加任务：弹出填写表单（名称/负责人/状态/进度/计划开始/计划交付）
   root.querySelector('[data-task-add]')?.addEventListener('click', () => {
     const proj = cur();
     if (!proj) return;
     const ai = activeStageIndex(proj);
-    const phase = proj.stages[ai]?.key ?? 'dev';
-    const newTask: ProjectTask = {
-      id: `task_${Date.now()}`,
-      name: '新任务',
-      phase,
-      owner: proj.manager,
-      start: proj.stages[ai]?.planStart ?? '',
-      end: proj.stages[ai]?.planEnd ?? '',
-      status: 'todo',
-      progress: 0,
-    };
-    updateProject(proj.id, { tasks: [...proj.tasks, newTask] });
-    toast('已添加任务');
+    openTaskModal(root, {
+      title: '添加任务',
+      phaseHint: `将添加到当前阶段（${STAGE_STATUS[proj.stages[ai]?.status || 'pending']}）`,
+      defaults: {
+        name: '', owner: proj.manager, status: 'todo', progress: 0,
+        start: proj.stages[ai]?.planStart ?? '', end: proj.stages[ai]?.planEnd ?? '',
+      },
+      onSave: (f) => {
+        const newTask: ProjectTask = {
+          id: `task_${Date.now()}`, name: f.name, phase: proj.stages[ai]?.key ?? 'dev',
+          owner: f.owner, start: f.start, end: f.end, status: f.status, progress: f.progress,
+        };
+        updateProject(proj.id, { tasks: [...proj.tasks, newTask] });
+        addLog({ action: 'create', target: 'task', projectId: proj.id, detail: `新增「${proj.name}」任务「${f.name}」` });
+        toast(`已添加任务「${f.name}」`);
+      },
+    });
   });
+
+  // 总体进度滑杆：拖动改变项目进度并联动项目状态（待开始/进行中/已完成）
+  const projProgress = root.querySelector<HTMLInputElement>('#projProgress');
+  const projProgressVal = root.querySelector('#projProgressVal');
+  if (projProgress) {
+    projProgress.addEventListener('input', () => {
+      if (projProgressVal) projProgressVal.textContent = `${projProgress.value}%`;
+      projProgress.style.setProperty('--v', `${projProgress.value}%`);
+    });
+    projProgress.addEventListener('pointerup', () => {
+      const proj = cur();
+      if (!proj) return;
+      const v = Number(projProgress.value) || 0;
+      updateProject(proj.id, { progress: v });
+      addLog({ action: 'progress', target: 'project', projectId: proj.id, detail: `调整「${proj.name}」进度 → ${v}%（${projState(v).label}）` });
+      toast(`已更新进度：${projState(v).label} ${v}%`);
+    });
+    projProgress.addEventListener('keyup', () => {
+      const proj = cur();
+      if (!proj) return;
+      const v = Number(projProgress.value) || 0;
+      updateProject(proj.id, { progress: v });
+      addLog({ action: 'progress', target: 'project', projectId: proj.id, detail: `调整「${proj.name}」进度 → ${v}%（${projState(v).label}）` });
+      toast(`已更新进度：${projState(v).label} ${v}%`);
+    });
+  }
 
   const baseContract = (): NonNullable<Project['contract']> => ({ no: '', name: '', amount: '', signDate: '', payment: '' });
   const editableFields: Record<string, { type: 'text' | 'date' | 'textarea'; set: (v: string) => void }> = {
@@ -779,3 +812,102 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
 const STAGE_STATUS: Record<StageStatus, string> = { pending: '未开始', active: '进行中', done: '已完成' };
 const TASK_STATUS: Record<TaskStatus, string> = { todo: '未开始', doing: '进行中', done: '已完成' };
+
+/** 项目状态（由总体进度推导）：0 待开始 / 0<x<100 进行中 / 100 已完成 */
+function projState(progress: number): { label: string; color: string; bg: string } {
+  const p = Math.max(0, Math.min(100, Number(progress) || 0));
+  if (p <= 0) return { label: '待开始', color: '#6B7A90', bg: '#EEF2F7' };
+  if (p >= 100) return { label: '已完成', color: '#70AD47', bg: '#EAF3E2' };
+  return { label: '进行中', color: '#5B9BD5', bg: '#EAF3FB' };
+}
+
+interface TaskForm {
+  name: string; owner: string; status: TaskStatus; progress: number; start: string; end: string;
+}
+interface TaskModalOpts {
+  title: string; phaseHint: string;
+  defaults: TaskForm;
+  onSave: (f: TaskForm) => void;
+}
+function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `
+    <div class="modal" style="max-width:460px">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-line">
+        <div class="text-[15px] font-semibold text-ink">${opts.title}</div>
+        <button class="text-ink-faint hover:text-ink" data-task-modal-close title="关闭">${icon('x', 16)}</button>
+      </div>
+      <div class="px-4 py-3 space-y-3">
+        <div class="text-[11px] text-brand-deep">${opts.phaseHint}</div>
+        <label class="block"><span class="text-[12px] text-ink-soft">任务名称 <b class="text-[#C00000]">*</b></span>
+          <input id="tm-name" class="input w-full mt-1" value="${esc(opts.defaults.name)}" placeholder="请输入任务名称" />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-[12px] text-ink-soft">负责人</span>
+            <select id="tm-owner" class="input w-full mt-1"></select>
+          </label>
+          <label class="block"><span class="text-[12px] text-ink-soft">状态</span>
+            <select id="tm-status" class="input w-full mt-1"></select>
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-[12px] text-ink-soft">进度（%）</span>
+            <input id="tm-progress" type="number" min="0" max="100" class="input w-full mt-1" value="${opts.defaults.progress}" />
+          </label>
+          <div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-[12px] text-ink-soft">计划开始</span>
+            <input id="tm-start" type="date" class="input w-full mt-1" value="${opts.defaults.start}" />
+          </label>
+          <label class="block"><span class="text-[12px] text-ink-soft">计划交付</span>
+            <input id="tm-end" type="date" class="input w-full mt-1" value="${opts.defaults.end}" />
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
+        <button class="btn" data-task-modal-cancel>取消</button>
+        <button class="btn-primary" data-task-modal-save>保存</button>
+      </div>
+    </div>`;
+  const ownerSel = bg.querySelector<HTMLSelectElement>('#tm-owner');
+  const curId = (window.location.hash.match(/\/project\/([\w-]+)/) || [])[1] || '';
+  const proj = getProject(curId);
+  if (ownerSel) {
+    const candidates: string[] = [];
+    if (proj?.manager) candidates.push(proj.manager);
+    (proj?.teamOf ? Object.values(proj.teamOf).flat() : []).forEach(m => {
+      if (m?.name && !candidates.includes(m.name)) candidates.push(m.name);
+    });
+    if (!candidates.length) candidates.push(opts.defaults.owner || '');
+    ownerSel.innerHTML = candidates.map(n => `<option value="${esc(n)}" ${n === opts.defaults.owner ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  const statusSel = bg.querySelector<HTMLSelectElement>('#tm-status');
+  if (statusSel) {
+    statusSel.innerHTML = (Object.keys(TASK_STATUS) as TaskStatus[])
+      .map(s => `<option value="${s}" ${s === opts.defaults.status ? 'selected' : ''}>${TASK_STATUS[s]}</option>`).join('');
+  }
+  bg.addEventListener('click', (ev: MouseEvent) => {
+    if (ev.target === bg) close();
+  });
+  bg.querySelector('[data-task-modal-close]')?.addEventListener('click', close);
+  bg.querySelector('[data-task-modal-cancel]')?.addEventListener('click', close);
+  bg.querySelector('[data-task-modal-save]')?.addEventListener('click', () => {
+    const name = (bg.querySelector('#tm-name') as HTMLInputElement).value.trim();
+    if (!name) { toast('请填写任务名称', 'warn'); return; }
+    const progress = Math.max(0, Math.min(100, Number((bg.querySelector('#tm-progress') as HTMLInputElement).value) || 0));
+    opts.onSave({
+      name,
+      owner: (bg.querySelector('#tm-owner') as HTMLSelectElement).value || '',
+      status: (bg.querySelector('#tm-status') as HTMLSelectElement).value as TaskStatus,
+      progress,
+      start: (bg.querySelector('#tm-start') as HTMLInputElement).value,
+      end: (bg.querySelector('#tm-end') as HTMLInputElement).value,
+    });
+    close();
+  });
+  root.appendChild(bg);
+  function close(): void { bg.remove(); }
+  setTimeout(() => (bg.querySelector('#tm-name') as HTMLInputElement)?.focus(), 0);
+}

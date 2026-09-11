@@ -412,3 +412,31 @@ body {
   padding: 12px 16px;
   border-top: 1px solid var(--line);
 }
+
+/* 总体进度滑杆 */
+.proj-progress {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--brand, #5B9BD5) var(--v, 0%), #e6ecf3 var(--v, 0%));
+  outline: none;
+  cursor: pointer;
+}
+.proj-progress::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--brand, #5B9BD5);
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+}
+.proj-progress::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--brand, #5B9BD5);
+}
