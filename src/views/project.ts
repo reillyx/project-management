@@ -116,7 +116,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <span class="text-[16px] font-semibold text-ink editable" data-edit="name" data-evalue="${esc(p.name)}">${esc(p.name)}</span>
           ${priorityBadge(p.priority)}
         </div>
-        <div class="text-[12px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)} · ${esc(p.category)}</div>
+        <div class="text-[12px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
       </div>
       <a href="#/gantt/${p.id}" class="btn">${icon('calendar', 14)} 阶段甘特</a>
       <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="btn">${icon('list', 14)} 详细甘特</a>
@@ -134,9 +134,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 项目概览</div>
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
             ${overview('客户单位', p.customer, { key: 'customer', raw: p.customer })}
-            ${overview('业务类别', p.category, { key: 'category', raw: p.category })}
-            ${overview('项目负责人', p.manager, { key: 'manager', raw: p.manager })}
-            ${overview('预算', p.budget, { key: 'budget', raw: p.budget })}
             ${overview('计划开始', fmtDate(p.planStart), { key: 'planStart', raw: p.planStart })}
             ${overview('计划交付', fmtDate(p.planEnd), { key: 'planEnd', raw: p.planEnd })}
             <div class="px-4 py-3">
@@ -407,9 +404,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   const editableFields: Record<string, { type: 'text' | 'date' | 'textarea'; set: (v: string) => void }> = {
     name: { type: 'text', set: v => updateProject(p.id, { name: v }) },
     customer: { type: 'text', set: v => updateProject(p.id, { customer: v }) },
-    category: { type: 'text', set: v => updateProject(p.id, { category: v }) },
-    manager: { type: 'text', set: v => updateProject(p.id, { manager: v }) },
-    budget: { type: 'text', set: v => updateProject(p.id, { budget: v }) },
     planStart: { type: 'date', set: v => updateProject(p.id, { planStart: v }) },
     planEnd: { type: 'date', set: v => updateProject(p.id, { planEnd: v }) },
     remark: { type: 'textarea', set: v => updateProject(p.id, { remark: v }) },
