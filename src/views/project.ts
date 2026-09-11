@@ -19,7 +19,6 @@ import {
   icon,
   priorityBadge,
   progressBar,
-  stageStatusBadge,
   taskStatusBadge,
   toast,
 } from '../ui';
@@ -50,24 +49,21 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"` : ''}>${esc(value)}</div>
     </div>`;
 
-  const stageCard = p.stages
+  const timelineNodes = p.stages
     .map(st => {
       const m = PHASE_META[st.key];
-      return `<div class="rounded-lg border border-hair bg-white p-3 ${st.status === 'active' ? 'ring-2 ring-brand/30' : ''}">
-        <div class="flex items-center gap-3">
-          <div class="flex flex-col items-center gap-1">
-            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-[13px] font-bold text-white stage-status-click cursor-pointer" data-stage-status="${st.key}" style="background:${st.status === 'pending' ? '#C5CEDA' : m.color}">${st.status === 'done' ? '✓' : m.code}</div>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[13px] font-semibold text-ink">${m.name}</span>
-              <span class="stage-status-click cursor-pointer" data-stage-status="${st.key}">${stageStatusBadge(st.status)}</span>
-            </div>
-            <div class="text-[11px] text-ink-faint mt-0.5 flex items-center gap-1 flex-wrap">
-              <input type="date" class="inline-edit-date" data-stage-start="${st.key}" value="${st.planStart}">
-              <span>—</span>
-              <input type="date" class="inline-edit-date" data-stage-end="${st.key}" value="${st.planEnd}">
-            </div>
+      const color = st.status === 'pending' ? '#C5CEDA' : st.status === 'done' ? '#70AD47' : '#5B9BD5';
+      const active = st.status === 'active';
+      return `<div class="flex flex-col items-center relative shrink-0 cursor-pointer" data-stage-node="${st.key}" style="width:168px">
+        <div class="relative flex items-center justify-center" style="height:22px">
+          <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white cursor-pointer ${active ? 'ring-4 ring-brand/25' : 'ring-2 ring-white'}" data-stage-status="${st.key}" style="background:${color}">${st.status === 'done' ? '✓' : ''}</div>
+        </div>
+        <div class="mt-2 text-center">
+          <div class="text-[12.5px] ${active ? 'text-brand-deep font-bold' : 'font-semibold text-ink'}">${m.name}</div>
+          <div class="flex items-center justify-center gap-1 mt-1.5" onclick="event.stopPropagation()">
+            <input type="date" class="inline-edit-date sp-date text-[10px]" data-stage-start="${st.key}" value="${st.planStart}">
+            <span class="text-[10px] text-ink-faint">—</span>
+            <input type="date" class="inline-edit-date sp-date text-[10px]" data-stage-end="${st.key}" value="${st.planEnd}">
           </div>
         </div>
       </div>`;
@@ -180,9 +176,18 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
 
         <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段看板 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段）</span></div>
-          <div class="p-4 bg-canvas/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">${stageCard}</div>
+          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
+          <div class="px-4 py-5 bg-canvas/40">
+            <div class="overflow-x-auto pb-1">
+              <div class="relative flex items-start min-w-max" id="phaseTimeline">
+                <div class="absolute h-[2px] bg-[#DFE7EF]" style="top:11px;left:82px;right:82px"></div>
+                ${timelineNodes}
+              </div>
+            </div>
+          </div>
         </div>
+
+        <div id="stagePanel" class="fixed top-0 right-0 bottom-0 w-[340px] max-w-[86vw] bg-white shadow-2xl border-l border-line z-40 transition-transform duration-200 translate-x-full"></div>
       </div>
 
       <div class="space-y-4">
@@ -300,6 +305,67 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   };
   bindStageDate('start');
   bindStageDate('end');
+
+  // 阶段时间轴：点击节点 → 右侧滑出阶段任务面板；点击空白/关闭按钮收起
+  const getStagePanel = (): HTMLElement | null => root.querySelector<HTMLElement>('#stagePanel');
+  const closeStagePanel = (): void => {
+    const pt = getStagePanel();
+    if (!pt) return;
+    pt.classList.add('translate-x-full');
+    pt.classList.remove('translate-x-0');
+  };
+  const openStagePanel = (key: PhaseKey): void => {
+    const pt = getStagePanel();
+    if (!pt) return;
+    const proj = getProject(p.id);
+    const st = proj?.stages.find(s => s.key === key);
+    const tasks = proj ? proj.tasks.filter(t => t.phase === key) : [];
+    const col = st ? (st.status === 'pending' ? '#C5CEDA' : st.status === 'done' ? '#70AD47' : '#5B9BD5') : '#5B9BD5';
+    const rows = tasks.length
+      ? tasks
+          .map(
+            t => `<div class="flex items-center justify-between gap-2 py-2.5 border-b border-hair">
+            <div class="min-w-0">
+              <div class="text-[13px] text-ink truncate">${esc(t.name)}</div>
+              <div class="text-[11px] text-ink-faint mt-0.5 truncate">${esc(t.owner || '未指派')}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${taskStatusBadge(t.status)}
+              <span class="text-[12px] text-ink-soft min-w-[34px] text-right">${t.progress}%</span>
+            </div>
+          </div>`
+          )
+          .join('')
+      : `<div class="py-10 text-center text-ink-faint text-[12px]">该阶段暂无任务</div>`;
+    pt.innerHTML = `<div class="flex items-center justify-between px-4 h-12 border-b border-hair">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col}"></span>
+          <span class="text-[14px] font-bold text-ink truncate">${PHASE_META[key].name}</span>
+          <span class="text-[11px] text-ink-faint shrink-0">计划 ${st ? fmtDate(st.planStart) : ''} ~ ${st ? fmtDate(st.planEnd) : ''}</span>
+        </div>
+        <button data-panel-close class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-canvas text-ink-faint shrink-0">${icon('x', 15)}</button>
+      </div>
+      <div class="px-4" data-panel-body>${rows}</div>`;
+    pt.classList.remove('translate-x-full');
+    pt.classList.add('translate-x-0');
+  };
+
+  root.querySelectorAll<HTMLElement>('[data-stage-node]').forEach(node => {
+    node.addEventListener('click', (ev: MouseEvent) => {
+      const t = ev.target as HTMLElement;
+      if (t.closest('input, [data-stage-status]')) return;
+      openStagePanel(node.dataset.stageNode as PhaseKey);
+    });
+  });
+
+  root.addEventListener('click', (ev: MouseEvent) => {
+    if ((ev.target as HTMLElement).closest('[data-panel-close]')) closeStagePanel();
+  });
+  document.addEventListener('click', (ev: MouseEvent) => {
+    const t = ev.target as HTMLElement;
+    if (getStagePanel()?.classList.contains('translate-x-full')) return;
+    if (!t.closest('#stagePanel') && !t.closest('[data-stage-node],[data-stage-status],input')) closeStagePanel();
+  });
 
   // 任务单元格：点击进入编辑（文本 / 下拉状态 / 数字进度）
   root.querySelectorAll<HTMLElement>('[data-task-field]').forEach(cell => {
