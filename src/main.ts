@@ -8,7 +8,7 @@ import {
   setTeam,
   setTemplates,
 } from './store';
-import { renderShell, renderNav, setViewTitle, updateBell } from './views/layout';
+import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser } from './views/layout';
 import { renderDashboard } from './views/dashboard';
 import { renderReminders } from './views/reminders';
 import { renderProjects, openNewModal } from './views/projects';
@@ -20,6 +20,9 @@ import { renderPlugins } from './views/plugins';
 import { renderTeam } from './views/team';
 import { renderSettings } from './views/settings';
 import { renderExport, exportExcel, exportReport } from './views/export';
+import { renderLogin } from './views/login';
+import { renderProfile } from './views/profile';
+import { isLoggedIn, logout, getProfile, currentUser } from './auth';
 import { api } from './api';
 import { icon, toast } from './ui';
 
@@ -35,6 +38,7 @@ const TITLES: Record<string, string> = {
   team: '团队成员',
   settings: '系统设置',
   export: '数据导出',
+  profile: '个人中心',
 };
 
 export function initApp(): void {
@@ -102,6 +106,26 @@ async function boot(): Promise<void> {
 
 function render(): void {
   const route = parseRoute(window.location.hash);
+
+  // 登录页/未登录守卫：未登录访问任何路由都落到登录页
+  if (route.view === 'login' || !isLoggedIn()) {
+    if (isLoggedIn()) {
+      // 已登录还访问登录页 → 直接进工作台
+      window.location.hash = '#/dashboard';
+      return;
+    }
+    setAuthenticated(false);
+    const layer = document.getElementById('loginLayer');
+    if (layer) {
+      renderLogin(layer);
+    }
+    return;
+  }
+
+  setAuthenticated(true);
+  const profile = getProfile();
+  updateHeaderUser(profile.name || currentUser(), profile.avatar || '');
+
   const root = document.getElementById('viewRoot');
   if (!root) return;
   setViewTitle(TITLES[route.view] ?? '工作台');
@@ -141,6 +165,9 @@ function render(): void {
       break;
     case 'export':
       renderExport(root);
+      break;
+    case 'profile':
+      renderProfile(root);
       break;
     default:
       renderDashboard(root, route);
@@ -185,6 +212,23 @@ function wireHeader(): void {
       const root = document.getElementById('viewRoot');
       if (root) openNewModal(root);
     }, 60);
+  });
+
+  const profileBtn = document.getElementById('headerProfile');
+  profileBtn?.addEventListener('click', () => {
+    window.location.hash = '#/profile';
+  });
+
+  const logoutBtn = document.getElementById('headerLogout');
+  logoutBtn?.addEventListener('click', () => {
+    logout();
+    render();
+  });
+
+  // 个人中心保存资料后刷新顶栏头像/姓名
+  window.addEventListener('profile:changed', () => {
+    const p = getProfile();
+    updateHeaderUser(p.name || currentUser(), p.avatar || '');
   });
 }
 

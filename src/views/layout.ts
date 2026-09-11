@@ -21,7 +21,7 @@ const NAV: NavItem[] = [
 /** 构建外壳骨架到 #app（只执行一次） */
 export function renderShell(app: HTMLElement): void {
   app.innerHTML = `
-  <div class="flex h-screen overflow-hidden bg-canvas text-ink">
+  <div id="appShell" class="flex h-screen overflow-hidden bg-canvas text-ink">
     <aside class="w-56 shrink-0 border-r border-line bg-white flex flex-col">
       <div class="flex items-center gap-2.5 px-4 h-14 border-b border-hair">
         <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-sm" style="background:linear-gradient(135deg,#5B9BD5,#3D74A8)">
@@ -56,11 +56,39 @@ export function renderShell(app: HTMLElement): void {
           </button>
           <button id="headerExport" class="btn">${icon('export', 14)} 导出</button>
           <button id="headerNew" class="btn-primary">${icon('plus', 14)} 新建项目</button>
+          <div class="w-px h-6 bg-line mx-0.5"></div>
+          <button id="headerProfile" class="btn flex items-center gap-2" title="个人中心">
+            <span id="headerAvatar" class="w-6 h-6 rounded-full bg-brand-light text-brand-deep text-[11px] font-semibold flex items-center justify-center overflow-hidden"></span>
+            <span id="headerUserName" class="text-[13px]"></span>
+            ${icon('chevron', 13)}
+          </button>
+          <button id="headerLogout" class="btn-ghost px-2.5 text-ink-soft" title="退出登录">${icon('logout', 15)} <span class="text-[13px]">退出</span></button>
         </div>
       </header>
       <main id="viewRoot" class="flex-1 overflow-auto p-4"></main>
     </div>
-  </div>`;
+  </div>
+  <div id="loginLayer" class="fixed inset-0 z-50 overflow-auto hidden"></div>`;
+}
+
+/** 控制外壳与登录层的显隐：logged=false 时全屏显示登录页 */
+export function setAuthenticated(logged: boolean): void {
+  const shell = document.getElementById('appShell');
+  const layer = document.getElementById('loginLayer');
+  if (shell) shell.classList.toggle('hidden', !logged);
+  if (layer) layer.classList.toggle('hidden', logged);
+}
+
+/** 顶栏显示当前用户头像/姓名 */
+export function updateHeaderUser(name: string, avatar: string): void {
+  const nameEl = document.getElementById('headerUserName');
+  const avatarEl = document.getElementById('headerAvatar');
+  if (nameEl) nameEl.textContent = name;
+  if (avatarEl) {
+    avatarEl.innerHTML = avatar
+      ? `<img src="${avatar}" alt="" class="w-full h-full object-cover" />`
+      : `<span>${(name || '管').slice(0, 1)}</span>`;
+  }
 }
 
 export function renderNav(activeView: string): void {
