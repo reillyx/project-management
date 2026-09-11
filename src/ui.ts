@@ -20,7 +20,7 @@ const paths: Record<string, string> = {
   list: 'M3 5h18M3 12h18M3 19h18',
   file: 'M6 2h8l4 4v16H6zM14 2v5h5',
   doc: 'M6 2h8l4 4v16H6zM14 2v5h5M9 13h6M9 17h6',
-  bell: 'M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19h4',
+  bell: 'M12 6a6 6 0 0 1 6 6v5h2v2H4v-2h2v-5a6 6 0 0 1 6-6zM10 21a2 2 0 0 0 4 0',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4-4',
   plus: 'M12 5v14M5 12h14',
   download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16',

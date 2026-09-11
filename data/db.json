@@ -1713,17 +1713,6 @@
       "email": "wangyang@corp.com",
       "dept": "研发部",
       "note": "二开与接口开发"
-    },
-    {
-      "id": "t5",
-      "name": "张启凡",
-      "roles": [
-        "pm"
-      ],
-      "tel": "13900000005",
-      "email": "pm.zhang@corp.com",
-      "dept": "项目管理部",
-      "note": "项目经理（本机用户）"
     }
   ],
   "templates": [
