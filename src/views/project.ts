@@ -30,7 +30,7 @@ import {
   toast,
 } from '../ui';
 import { openGenModal } from './template-gen';
-import { openPreview, downloadDataUrl } from './preview';
+import { openPreview, downloadDataUrl, dataUrlSize } from './preview';
 import { isOn } from '../plugins/registry';
 import { mountHours } from '../plugins/hours';
 import { autoNotifyOnStage, genNotifyDoc, type NotifyType } from '../plugins/notify';
@@ -73,9 +73,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
         <div class="mt-2 text-center">
           <div class="text-[12.5px] ${active ? 'text-brand-deep font-bold' : 'font-semibold text-ink'}">${m.name}</div>
-          <div class="mt-1.5 flex flex-col items-stretch gap-0.5 w-full px-0.5" onclick="event.stopPropagation()">
-            <label class="flex items-center gap-1"><span class="text-[8.5px] text-ink-faint shrink-0">始</span><input type="date" class="inline-edit-date sp-date text-[9px] min-w-0 flex-1" data-stage-start="${st.key}" value="${st.planStart || ''}"></label>
-            <label class="flex items-center gap-1"><span class="text-[8.5px] text-ink-faint shrink-0">止</span><input type="date" class="inline-edit-date sp-date text-[9px] min-w-0 flex-1" data-stage-end="${st.key}" value="${st.planEnd || ''}"></label>
+          <div class="mt-1.5 flex flex-col items-stretch gap-1 w-full px-1" onclick="event.stopPropagation()">
+            <label class="flex items-center gap-1.5"><span class="text-[11px] text-ink-faint shrink-0">始</span><input type="date" class="stage-date-input" data-stage-start="${st.key}" value="${st.planStart || ''}" title="点击编辑计划开始日期"></label>
+            <label class="flex items-center gap-1.5"><span class="text-[11px] text-ink-faint shrink-0">止</span><input type="date" class="stage-date-input" data-stage-end="${st.key}" value="${st.planEnd || ''}" title="点击编辑计划结束日期"></label>
           </div>
         </div>
       </div>`;
@@ -434,6 +434,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         name: f.name,
         ext,
         data: f.data,
+        size: f.data ? dataUrlSize(f.data) : undefined,
         onDownload: () => downloadDataUrl(f.name, f.data),
       });
     });

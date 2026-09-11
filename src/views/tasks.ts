@@ -14,11 +14,21 @@ function urgencyOf(task: import('../data/types').ProjectTask): UrgencyKey {
   if (task.status === 'done') return 'fine';
   if (!task.end) return 'fine';
   const d = daysUntil(task.end);
-  if (d <= 0) return 'urge';
-  if (d <= 1) return 'urge';
+  if (d < 0) return 'urge';      // 已逾期
+  if (d <= 1) return 'urge';     // 今日到期（d=0 今日，d=1 明日临界归紧急）
   if (d <= 3) return 'soon';
   if (d <= 7) return 'normal';
   return 'fine';
+}
+
+/** 行背景：逾期红 / 今日到期橙 / 已完成灰 */
+function rowBg(task: import('../data/types').ProjectTask): string {
+  if (task.status === 'done') return 'background:#F2F4F7;color:#9AA7B8';
+  if (!task.end) return '';
+  const d = daysUntil(task.end);
+  if (d < 0) return 'background:#FBE9E9';
+  if (d === 0) return 'background:#FCF0E2';
+  return '';
 }
 
 const URGENCY_META: Record<UrgencyKey, { label: string; dot: string; color: string; bg: string; rank: number }> = {
@@ -139,12 +149,13 @@ function renderTable(proj: string, urg: string, st: string, showDone: boolean): 
     const u = urgencyOf(r.task);
     const meta = URGENCY_META[u];
     const overdue = r.task.status !== 'done' && r.task.end && r.task.end < today;
+    const isToday = r.task.status !== 'done' && r.task.end === today;
     const link = `<a href="#/project/${encodeURIComponent(r.pid)}" class="text-[#4A8BC2] hover:underline">${esc(r.task.name)}</a>`;
     const dueCell = r.task.end
-      ? `<span class="${overdue ? 'text-[#C00000] font-semibold' : ''}">${fmtDate(r.task.end)}${overdue ? ' 逾期' : ''}</span>`
+      ? `<span class="${overdue ? 'text-[#C00000] font-semibold' : isToday ? 'text-[#C25E00] font-semibold' : ''}">${fmtDate(r.task.end)}${overdue ? ' 逾期' : isToday ? ' 今日到期' : ''}</span>`
       : '<span class="text-[#9AA7B8]">—</span>';
     return `
-      <div class="grid grid-cols-12 gap-2 items-center px-3 py-2 border-t border-[#EEF2F7] text-[13px] text-[#2B3A4A] hover:bg-[#F3F6FA]">
+      <div class="grid grid-cols-12 gap-2 items-center px-3 py-2 border-t border-[#EEF2F7] text-[13px] text-[#2B3A4A] hover:brightness-[0.98]" style="${rowBg(r.task)}">
         <div class="col-span-4 flex items-center gap-1.5 min-w-0">
           ${r.task.milestone ? '<span class="text-[#C00000]">★</span>' : ''}
           ${link}

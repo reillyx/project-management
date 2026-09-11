@@ -176,16 +176,41 @@ export function renderTeam(root: HTMLElement): void {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-mid');
       if (!id) return;
+      const member = members.find(mm => mm.id === id);
       const inProjects = getProjects().filter(pr => [pr.teamOf?.tech, pr.teamOf?.sales, pr.teamOf?.dev].some(arr => arr?.some(m => m.id === id)));
-      let msg = '确定删除该成员吗？';
-      if (inProjects.length) {
-        const names = inProjects.slice(0, 5).map(x => x.name).join('、');
-        msg = `确定删除该成员吗？该成员正在参与 ${inProjects.length} 个项目：${names}${inProjects.length > 5 ? ' 等' : ''}。删除后这些项目中的该成员将置灰显示。`;
-      }
-      if (id && window.confirm(msg)) {
+      const mName = member ? member.name : '该成员';
+      const refList = inProjects.length
+        ? `<div class="mt-2 text-[12px] text-ink-soft">以下项目正在使用该成员（共 ${inProjects.length} 个）：</div>
+           <div class="mt-1.5 max-h-36 overflow-y-auto rounded-md border border-hair bg-canvas/50 px-3 py-2 flex flex-col gap-1">
+             ${inProjects.map(x => `<div class="flex items-center gap-2 text-[12.5px] text-ink"><span class="w-1.5 h-1.5 rounded-full bg-brand shrink-0"></span>${esc(x.name)}</div>`).join('')}
+           </div>
+           <div class="mt-2 text-[11.5px] text-[#C00000]">删除后这些项目中的该成员将置灰显示。</div>`
+        : `<div class="mt-2 text-[12.5px] text-ink-soft">该成员尚未参与任何项目，可安全删除。</div>`;
+      const bg = document.createElement('div');
+      bg.className = 'modal-backdrop';
+      bg.innerHTML = `<div class="modal-card">
+        <div class="modal-header">
+          <div class="text-[15px] font-semibold text-ink flex items-center gap-2">${icon('alert', 16)} 删除成员</div>
+          <button class="modal-close btn-ghost">${icon('x', 16)}</button>
+        </div>
+        <div class="px-5 py-4">
+          <div class="text-[13.5px] text-ink">确定删除成员「<span class="font-semibold">${esc(mName)}</span>」吗？</div>
+          ${refList}
+        </div>
+        <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-hair bg-canvas/40 rounded-b-lg">
+          <button class="modal-close btn">取消</button>
+          <button id="tm-del-confirm" class="btn-primary" style="background:#C00000">确定删除</button>
+        </div>
+      </div>`;
+      document.body.appendChild(bg);
+      const close = (): void => bg.remove();
+      bg.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', close));
+      bg.addEventListener('click', e => { if (e.target === bg) close(); });
+      bg.querySelector<HTMLButtonElement>('#tm-del-confirm')?.addEventListener('click', () => {
         removeTeamMember(id);
         toast('成员已删除');
-      }
+        close();
+      });
     });
   });
 

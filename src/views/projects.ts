@@ -62,8 +62,8 @@ export function createEmptyProject(form: ProjectForm): Project {
     id: `p${Date.now()}`,
     code: form.code || nextCode(),
     name: form.name || '未命名项目',
-    customer: form.customer || '待定客户',
-    category: form.category || '待定',
+    customer: form.customer || '',
+    category: form.category || '',
     manager: '—',
     contacts: {
       a: { party: '甲方', name: aName, tel: aTel },
@@ -131,7 +131,7 @@ function renderProjectsInner(
         </td>
         <td class="table-td">
           <div class="text-[13px] font-medium text-ink editable-cell" data-no-nav data-field="name" data-type="text" data-value="${esc(p.name)}">${esc(p.name)}</div>
-          <div class="text-[11px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
+          <div class="text-[11px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer || '客户待完善')}</div>
         </td>
         <td class="table-td">${contactBlock(p)}</td>
         <td class="table-td">
@@ -405,7 +405,7 @@ export function openNewModal(root: HTMLElement): void {
           </div>
           <div>
             <label class="field-label">客户名称</label>
-            <input id="np-customer" class="input w-full" placeholder="如：XX 集团" />
+            <input id="np-customer" class="input w-full" placeholder="请输入客户名称" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">

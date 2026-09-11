@@ -44,10 +44,21 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
             .join('')}
         </div>`;
 
+  const chartEmpty = `
+    <div class="card p-10 col-span-full">
+      <div class="flex flex-col items-center justify-center text-center text-ink-faint">
+        <div class="w-16 h-16 rounded-full bg-[#F3F6FA] flex items-center justify-center text-[#B7C2D0]">${icon('pie', 30)}</div>
+        <div class="mt-3 text-[14px] font-medium text-ink-soft">暂无数据，快去创建项目吧</div>
+        <div class="mt-1 text-[12px] text-ink-faint">创建项目后，这里会展示项目状态、逾期与到期任务图表</div>
+        <a href="#/projects" class="mt-4 btn-primary text-[13px]">${icon('plus', 14)} 新建项目</a>
+      </div>
+    </div>`;
+
   root.innerHTML = `
   <div class="max-w-6xl mx-auto space-y-4 view-enter">
     ${dashOn ? renderDashboardPlugins(projects) : ''}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      ${projects.length === 0 ? chartEmpty : `
       <div class="card p-4">
         <div class="text-[14px] font-semibold text-ink mb-3">${icon('pie', 15)} 项目状态分布</div>
         ${pieChart(projects)}
@@ -59,7 +70,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
       <div class="card p-4">
         <div class="text-[14px] font-semibold text-ink mb-3">${icon('calendar', 15)} 本月到期任务</div>
         ${monthTimeline(projects)}
-      </div>
+      </div>`}
     </div>
 
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">

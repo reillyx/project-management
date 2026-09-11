@@ -361,7 +361,40 @@ body {
   outline: 2px solid #88b8e0;
   background: #fff;
 }
+/* 阶段时间轴日期输入：保证点击区域与可读性 */
+.stage-date-input {
+  @apply text-[12px] text-ink-soft rounded-md border border-transparent bg-transparent;
+  min-width: 122px;
+  width: 100%;
+  padding: 4px 6px;
+  line-height: 1.4;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.stage-date-input:hover {
+  border-color: #cdd8e4;
+  background: rgba(91, 155, 213, 0.1);
+}
+.stage-date-input:focus {
+  border-color: #5b9bd5;
+  outline: 2px solid #88b8e0;
+  background: #fff;
+}
 .stage-status-click:hover { opacity: 0.82; }
+
+/* 预览弹窗：移动端全屏 */
+@media (max-width: 640px) {
+  .pv-modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    border-radius: 0 !important;
+  }
+  .pv-mask { padding: 0 !important; }
+}
+.pv-img {
+  transition: transform 0.12s ease;
+  transform-origin: center center;
+}
 
 /* 弹窗 */
 .modal-mask,

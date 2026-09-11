@@ -43,43 +43,67 @@ export function openPreview(opts: {
   name: string;
   ext: string;
   data?: string;
+  size?: number;
   unsupportedText?: string;
   onDownload?: () => void;
 }): void {
   const ext = opts.ext.toLowerCase();
   const name = opts.name;
+  const isImg = IMG_EXTS.includes(ext);
+  const sizeLabel = opts.size ? formatSize(opts.size) : '';
 
   const bg = document.createElement('div');
-  bg.className = 'modal-mask';
+  bg.className = 'modal-mask pv-mask';
   bg.style.zIndex = '80';
   bg.innerHTML = `
-    <div class="modal flex flex-col" style="max-width:960px;width:calc(100vw - 48px);height:calc(100vh - 80px);padding:0;overflow:hidden">
-      <div class="px-4 py-3 border-b border-line flex items-center justify-between shrink-0">
+    <div class="modal pv-modal flex flex-col" style="max-width:960px;width:calc(100vw - 48px);height:calc(100vh - 80px);padding:0;overflow:hidden">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between shrink-0 gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="text-brand-deep">${icon('file', 16)}</span>
+          <span class="text-brand-deep shrink-0">${icon('file', 16)}</span>
           <span class="text-[14px] font-semibold text-ink truncate">${esc(name)}</span>
-          <span class="badge-proto text-[11px] text-ink-faint uppercase">${esc(ext)}</span>
+          <span class="badge-proto text-[11px] text-ink-faint uppercase shrink-0">${esc(ext)}</span>
+          ${sizeLabel ? `<span class="text-[11px] text-ink-faint shrink-0">${sizeLabel}</span>` : ''}
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          ${isImg ? `<div class="flex items-center gap-0.5 mr-1">
+            <button class="btn-ghost px-2 py-1 text-[16px] leading-none" data-pv-zoom-out title="缩小">−</button>
+            <span class="text-[12px] text-ink-soft w-12 text-center" data-pv-zoom-label>100%</span>
+            <button class="btn-ghost px-2 py-1 text-[16px] leading-none" data-pv-zoom-in title="放大">＋</button>
+            <button class="btn-ghost px-2 py-1 text-[12px]" data-pv-zoom-reset title="还原">重置</button>
+          </div>` : ''}
           <button class="btn py-1 px-2.5 text-[12px]" data-pv-download>${icon('download', 13)} 下载</button>
           <button class="btn-ghost px-1.5 text-ink-soft hover:text-ink" data-pv-close title="关闭">${icon('x', 18)}</button>
         </div>
       </div>
-      <div class="flex-1 min-h-0 bg-[#F3F6FA]" data-pv-body></div>
+      <div class="flex-1 min-h-0 bg-[#F3F6FA] pv-body" data-pv-body></div>
     </div>`;
 
   const body = bg.querySelector('[data-pv-body]') as HTMLElement;
   const close = (): void => { bg.remove(); document.removeEventListener('keydown', onKey, true); };
 
-  if (IMG_EXTS.includes(ext)) {
-    body.innerHTML = `<div class="h-full overflow-auto flex items-center justify-center p-4">
-      <img src="${esc(opts.data || '')}" alt="${esc(name)}" class="max-w-full max-h-full object-contain rounded shadow-sm bg-white" /></div>`;
+  if (isImg) {
+    body.innerHTML = `<div class="h-full w-full overflow-auto flex items-center justify-center p-4 pv-img-wrap">
+      <img src="${esc(opts.data || '')}" alt="${esc(name)}" class="pv-img max-w-none object-contain rounded shadow-sm bg-white" style="transform:scale(1)" /></div>`;
+    const img = body.querySelector<HTMLImageElement>('.pv-img');
+    const label = bg.querySelector('[data-pv-zoom-label]') as HTMLElement;
+    let scale = 1;
+    const apply = (): void => { if (img) img.style.transform = `scale(${scale})`; if (label) label.textContent = `${Math.round(scale * 100)}%`; };
+    bg.querySelector('[data-pv-zoom-in]')?.addEventListener('click', () => { scale = Math.min(4, +(scale + 0.2).toFixed(2)); apply(); });
+    bg.querySelector('[data-pv-zoom-out]')?.addEventListener('click', () => { scale = Math.max(0.2, +(scale - 0.2).toFixed(2)); apply(); });
+    bg.querySelector('[data-pv-zoom-reset]')?.addEventListener('click', () => { scale = 1; apply(); });
+    // 滚轮缩放（Ctrl/普通滚轮均可）
+    const wrap = body.querySelector<HTMLElement>('.pv-img-wrap');
+    wrap?.addEventListener('wheel', (ev: WheelEvent) => {
+      ev.preventDefault();
+      scale = Math.min(4, Math.max(0.2, +(scale + (ev.deltaY < 0 ? 0.1 : -0.1)).toFixed(2)));
+      apply();
+    }, { passive: false });
   } else if (PDF_EXTS.includes(ext)) {
-    body.innerHTML = `<iframe src="${esc(opts.data || '')}" class="w-full h-full" style="border:0"></iframe>`;
+    body.innerHTML = `<iframe src="${esc(opts.data || '')}" class="w-full h-full" style="border:0" title="PDF 预览"></iframe>`;
   } else if (ext in OFFICE_EXTS) {
     if (opts.data && /^https?:\/\//.test(opts.data)) {
       body.innerHTML = `
-        <div class="h-full overflow-auto bg-[#E7EBF0] relative">
+        <div class="h-full w-full overflow-auto bg-[#E7EBF0] relative">
           <iframe src="${esc(officePreviewUrl(opts.data))}" class="w-full h-full" style="border:0;min-height:480px"></iframe>
           <div class="absolute bottom-2 right-2 text-[11px] text-ink-faint bg-white/80 px-2 py-1 rounded">Microsoft Office 在线预览（${esc(opts.ext)}）</div>
         </div>`;
@@ -94,7 +118,7 @@ export function openPreview(opts: {
     body.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center p-6">
       <div class="w-12 h-12 rounded-full bg-canvas border border-line text-ink-soft flex items-center justify-center mb-3">${icon('file', 22)}</div>
       <div class="text-[14px] font-medium text-ink">该文件类型暂不支持在线预览</div>
-      <div class="text-[12px] text-ink-faint mt-1">${esc(opts.unsupportedText || '请点击下方「下载」在本地打开查看。')}</div>
+      <div class="text-[12px] text-ink-faint mt-1">${esc(opts.unsupportedText || '请点击上方「下载」在本地打开查看。')}</div>
     </div>`;
   }
 
@@ -103,10 +127,31 @@ export function openPreview(opts: {
     if (opts.onDownload) opts.onDownload();
   });
   bg.addEventListener('click', (ev) => { if (ev.target === bg) close(); });
-  const onKey = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') { ev.stopPropagation(); close(); } };
+  const onKey = (ev: KeyboardEvent): void => {
+    if (ev.key === 'Escape') { ev.stopPropagation(); close(); }
+    else if (isImg && (ev.key === '+' || ev.key === '=')) { bg.querySelector<HTMLElement>('[data-pv-zoom-in]')?.click(); }
+    else if (isImg && ev.key === '-') { bg.querySelector<HTMLElement>('[data-pv-zoom-out]')?.click(); }
+  };
   document.addEventListener('keydown', onKey, true);
 
   document.body.appendChild(bg);
+}
+
+/** 文件大小友好显示 */
+export function formatSize(bytes?: number): string {
+  if (!bytes && bytes !== 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+/** 估算 dataURL 对应文件字节数（base64 部分长度 * 3/4） */
+export function dataUrlSize(dataUrl?: string): number | undefined {
+  if (!dataUrl) return undefined;
+  const comma = dataUrl.indexOf(',');
+  const b64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+  const baseLen = b64.replace(/=+$/, '').length;
+  return Math.floor((baseLen * 3) / 4);
 }
 
 /** 便捷封装：dataURL 下载（供预览弹窗的下载按钮复用） */

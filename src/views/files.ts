@@ -4,7 +4,7 @@ import { PHASE_META, type PhaseKey, type Project } from '../data/types';
 import { USAGE_DIR_LIST } from '../data/mock';
 import { esc, icon, toast } from '../ui';
 import { fmtDate } from '../lib';
-import { openPreview } from './preview';
+import { openPreview, dataUrlSize } from './preview';
 
 const EXT_COLOR: Record<string, string> = {
   docx: '#2B6CB0',
@@ -180,6 +180,7 @@ function renderAllFiles(root: HTMLElement, projects: Project[]): void {
     name: string;
     ext: string;
     size: string;
+    bytes?: number;
     updated: string;
     data?: string;
     projectId: string;
@@ -199,6 +200,7 @@ function renderAllFiles(root: HTMLElement, projects: Project[]): void {
           name: f.name.replace(/\.[^.]+$/, ''),
           ext: f.name.match(/\.([^.]+)$/)?.[1] ?? 'bin',
           size: f.size ? fmtSize(f.size) : '—',
+          bytes: f.size,
           updated: f.uploadedAt,
           data: f.data,
           projectId: pr.id,
@@ -363,6 +365,7 @@ function renderAllFiles(root: HTMLElement, projects: Project[]): void {
           name: `${flat.name}.${flat.ext}`,
           ext: flat.ext,
           data: flat.data,
+          size: flat.bytes ?? (flat.data ? dataUrlSize(flat.data) : undefined),
           onDownload: () => void downloadFile({ id: flat.uid, name: flat.name, ext: flat.ext, size: flat.size, updated: flat.updated, data: flat.data }),
         });
       });
@@ -529,7 +532,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
         ev.stopPropagation();
         const fl = findDirFile(el.getAttribute('data-pv-file') ?? '');
         if (!fl) { toast('文件不存在或已被移除', 'warn'); return; }
-        openPreview({ name: `${fl.name}.${fl.ext}`, ext: fl.ext, data: fl.data, onDownload: () => void downloadFile(fl) });
+        openPreview({ name: `${fl.name}.${fl.ext}`, ext: fl.ext, data: fl.data, size: fl.data ? dataUrlSize(fl.data) : undefined, onDownload: () => void downloadFile(fl) });
       });
     });
     root.querySelectorAll<HTMLElement>('[data-dl-file]').forEach(el => {
@@ -555,7 +558,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
         ev.stopPropagation();
         const fl = findCtFile(el.getAttribute('data-pv-ct') ?? '');
         if (!fl) { toast('附件不存在或已被移除', 'warn'); return; }
-        openPreview({ name: `${fl.name}.${fl.ext}`, ext: fl.ext, data: fl.data, onDownload: () => void downloadFile(fl) });
+        openPreview({ name: `${fl.name}.${fl.ext}`, ext: fl.ext, data: fl.data, size: fl.data ? dataUrlSize(fl.data) : undefined, onDownload: () => void downloadFile(fl) });
       });
     });
 
