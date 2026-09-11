@@ -115,6 +115,22 @@ body {
 }
 .editable.editing::after { content: ''; }
 
+/* 列表行内编辑 */
+.editable-cell {
+  cursor: text;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+.editable-cell:hover {
+  background: rgba(91, 155, 213, 0.12);
+  outline: 1px dashed #5b9bd5;
+  color: #3d74a8;
+}
+.editable-cell .input {
+  outline: 2px solid #88b8e0;
+  background: #fff;
+}
+
 /* 弹窗 */
 .modal-mask,
 .modal-bg {

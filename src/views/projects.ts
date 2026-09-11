@@ -1,11 +1,10 @@
 // 项目列表（一级视图）
-import { activeStageIndex, addProject, collectReminders, getProjects, navigate, removeProject, updateProject, state } from '../store';
+import { activeStageIndex, addProject, collectReminders, getProjects, navigate, removeProject, updateProject } from '../store';
 import { PHASE_META, PHASE_KEYS, LEVEL_META_PROJECT, type Project, type ProjectStage, type PhaseKey } from '../data/types';
 import { addDays, fmtDate, LEVEL_META, todayISO } from '../lib';
 import { USAGE_DIRS } from '../data/mock';
 import { badge, contactBlock, esc, icon, progressBar, toast } from '../ui';
 import { exportProjectDetail } from './export';
-import { openProjectEditorModal } from './project';
 
 export interface ProjectForm {
   name: string;
@@ -103,29 +102,31 @@ function renderProjectsInner(
           <input type="checkbox" data-batch-pid="${p.id}" class="pl-chk accent-[#5B9BD5]" />
         </td>
         <td class="table-td">
-          <div class="text-[13px] font-medium text-ink">${esc(p.name)}</div>
+          <div class="text-[13px] font-medium text-ink editable-cell" data-no-nav data-field="name" data-type="text" data-value="${esc(p.name)}" title="点击编辑名称">${esc(p.name)}</div>
           <div class="text-[11px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
         </td>
         <td class="table-td">${contactBlock(p.contacts)}</td>
         <td class="table-td">
           <div class="w-36 space-y-1">
-            <div class="text-[11px] text-ink-soft flex justify-between"><span>${cur ? PHASE_META[cur.key].name : '已完成'}</span><span>${p.progress}%</span></div>
+            <div class="text-[11px] text-ink-soft flex justify-between"><span>${cur ? PHASE_META[cur.key].name : '已完成'}</span><span class="editable-cell" data-no-nav data-field="progress" data-type="number" data-value="${p.progress}" title="点击编辑进度">${p.progress}%</span></div>
             ${progressBar(p.progress, cur ? PHASE_META[cur.key].color : '#70AD47')}
           </div>
         </td>
-        <td class="table-td text-[12px] text-ink-soft">${fmtDate(p.planStart)}<br/>${fmtDate(p.planEnd)}</td>
+        <td class="table-td text-[12px] text-ink-soft">
+          <div class="editable-cell" data-no-nav data-field="planStart" data-type="date" data-value="${p.planStart}" title="点击编辑开始">${fmtDate(p.planStart)}</div>
+          <div class="editable-cell" data-no-nav data-field="planEnd" data-type="date" data-value="${p.planEnd}" title="点击编辑交付">${fmtDate(p.planEnd)}</div>
+        </td>
         <td class="table-td">${contractCell}</td>
         <td class="table-td">
-          <div class="text-[12px] text-ink font-medium">${esc(p.budget)}</div>
+          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="text" data-value="${esc(p.budget)}" title="点击编辑金额">${esc(p.budget) || '—'}</div>
           <div class="mt-0.5 inline-flex items-center gap-1">
-            ${lv ? `<span class="px-1 py-px rounded text-[10px] font-semibold" style="color:${lv.color};background:${lv.bg}">${esc(p.level ?? '')} 级</span>` : ''}
-            <span class="text-[10px] px-1 py-px rounded" style="background:${p.thirdParty === 'yes' ? '#EAF3FB' : '#EEF2F7'};color:${p.thirdParty === 'yes' ? '#3D74A8' : '#6B7A90'}">${p.thirdParty === 'yes' ? '对接三方' : '无三方'}</span>
+            ${lv ? `<span class="px-1 py-px rounded text-[10px] font-semibold editable-cell" data-no-nav data-field="level" data-type="select" data-value="${esc(p.level ?? '')}" data-options="${encodeURIComponent(JSON.stringify([['A', 'A 级'], ['B', 'B 级'], ['C', 'C 级']]))}" style="color:${lv.color};background:${lv.bg}" title="点击编辑等级">${esc(p.level ?? '')} 级</span>` : ''}
+            <span class="text-[10px] px-1 py-px rounded editable-cell" data-no-nav data-field="thirdParty" data-type="select" data-value="${p.thirdParty === 'yes' ? 'yes' : 'no'}" data-options="${encodeURIComponent(JSON.stringify([['yes', '对接三方'], ['no', '无三方']]))}" style="background:${p.thirdParty === 'yes' ? '#EAF3FB' : '#EEF2F7'};color:${p.thirdParty === 'yes' ? '#3D74A8' : '#6B7A90'}" title="点击编辑">${p.thirdParty === 'yes' ? '对接三方' : '无三方'}</span>
           </div>
         </td>
         <td class="table-td">${alertCell}</td>
         <td class="table-td" style="cursor:default" data-no-nav>
           <div class="flex items-center gap-1">
-            <button class="prj-edit btn-ghost p-1.5" data-edit="${p.id}" title="编辑项目信息">${icon('edit', 14)}</button>
             <a href="#/files/${p.id}" class="btn-ghost p-1.5" data-no-nav title="文件管理">${icon('folder', 14)}</a>
             <a href="#/project/${p.id}" class="btn-ghost p-1.5" data-no-nav title="项目详情">${icon('list', 14)}</a>
             <a href="#/gantt/${p.id}" class="btn-ghost p-1.5" data-no-nav title="阶段甘特">${icon('calendar', 14)}</a>
@@ -202,16 +203,6 @@ function renderProjectsInner(
     });
   });
 
-  // 编辑项目（复用详情页编辑弹窗）
-  root.querySelectorAll('.prj-edit').forEach(btn => {
-    btn.addEventListener('click', ev => {
-      ev.stopPropagation();
-      const pid = btn.getAttribute('data-edit');
-      const p = state.projects.find(x => x.id === pid);
-      if (p) openProjectEditorModal(p);
-    });
-  });
-
   // 删除项目
   root.querySelectorAll('.prj-del').forEach(btn => {
     btn.addEventListener('click', ev => {
@@ -239,6 +230,62 @@ function renderProjectsInner(
   root.querySelectorAll<HTMLInputElement>('.pl-chk').forEach(ch =>
     ch.addEventListener('change', updateBatch),
   );
+  // 行内编辑：点击可编辑字段 → 就地编辑，回车/失焦保存，Esc 取消
+  const clampN = (v: number, lo: number, hi: number): number =>
+    Math.max(lo, Math.min(hi, Math.round(Number.isFinite(v) ? v : 0)));
+  const commitCell = (field: string, id: string, v: string): void => {
+    switch (field) {
+      case 'name': updateProject(id, { name: v }); break;
+      case 'progress': updateProject(id, { progress: clampN(Number(v), 0, 100) }); break;
+      case 'planStart': updateProject(id, { planStart: v }); break;
+      case 'planEnd': updateProject(id, { planEnd: v }); break;
+      case 'budget': updateProject(id, { budget: v }); break;
+      case 'level': updateProject(id, { level: v as Project['level'] }); break;
+      case 'thirdParty': updateProject(id, { thirdParty: v as Project['thirdParty'] }); break;
+      default: return;
+    }
+    toast('已保存');
+  };
+  root.querySelectorAll<HTMLElement>('[data-field]').forEach((cell) => {
+    cell.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const id = cell.closest('tr[data-pid]')?.getAttribute('data-pid') ?? '';
+      if (!id) return;
+      const original = cell.innerHTML;
+      let cancelled = false;
+      const commit = (v: string): void => { if (!cancelled) commitCell(cell.dataset.field || '', id, v); };
+      let control: HTMLInputElement | HTMLSelectElement;
+      if ((cell.dataset.type ?? 'text') === 'select') {
+        control = document.createElement('select');
+        control.className = 'input';
+        let opts: [string, string][] = [];
+        try { opts = JSON.parse(decodeURIComponent(cell.dataset.options || '[]')) as [string, string][]; } catch { opts = []; }
+        opts.forEach(([v, label]) => {
+          const o = document.createElement('option');
+          o.value = v; o.textContent = label; o.selected = v === (cell.dataset.value ?? '');
+          control.appendChild(o);
+        });
+        control.addEventListener('change', () => commit(control.value));
+      } else {
+        control = document.createElement('input');
+        control.className = 'input w-28';
+        if ((cell.dataset.type ?? '') === 'date') control.type = 'date';
+        else if ((cell.dataset.type ?? '') === 'number') { control.type = 'number'; control.min = '0'; control.max = '100'; }
+        else control.type = 'text';
+        control.value = cell.dataset.value ?? '';
+        control.addEventListener('blur', () => commit(control.value));
+        control.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); control.blur(); }
+          else if (e.key === 'Escape') { cancelled = true; cell.innerHTML = original; }
+        });
+      }
+      cell.innerHTML = '';
+      cell.appendChild(control);
+      control.focus();
+      if (control instanceof HTMLInputElement) control.select();
+    });
+  });
+
   root.querySelector('#batchExport')?.addEventListener('click', () => {
     const ids = batchIds();
     if (!ids.length) return;
