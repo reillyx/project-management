@@ -1,5 +1,5 @@
 // 项目详情页（概览 / 对接人 / 阶段看板 / 任务）
-import { activeStageIndex, collectReminders, getProject, getTeam, navigate, removeProject, updateProject, updateStage } from '../store';
+import { activeStageIndex, addLog, collectReminders, getProject, getTeam, navigate, removeProject, updateProject, updateStage } from '../store';
 import {
   PHASE_KEYS,
   PHASE_META,
@@ -506,6 +506,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             return { ...t, [field]: value } as ProjectTask;
           });
           updateProject(proj.id, { tasks });
+          if (field === 'status' && value && value !== (proj.tasks.find(t => t.id === tid)?.status)) {
+            addLog({ action: 'status', target: 'task', projectId: proj.id, detail: `修改「${proj.name}」任务「${task.name}」状态 → ${TASK_STATUS[value as TaskStatus] ?? value}` });
+          }
           toast('任务已保存');
         } else {
           refresh();

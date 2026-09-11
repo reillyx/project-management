@@ -16,8 +16,11 @@ export interface SysSettings {
   remind1: boolean; // 提前1天提醒
   remindDays: number; // 提醒窗口天数（默认 7）
   confirmDelete: boolean; // 删除前二次确认
+  notifyEnabled?: boolean; // 浏览器通知开关
+  notifyHour?: number; // 每日通知推送时刻（默认 9）
 }
 const SETTINGS_KEY = 'pm_settings_v1';
+const LOGS_KEY = 'pm_logs';
 export function getSettings(): SysSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
@@ -30,10 +33,12 @@ export function getSettings(): SysSettings {
         remind1: j.remind1 !== false,
         remindDays: typeof j.remindDays === 'number' && j.remindDays > 0 ? Math.floor(j.remindDays) : 7,
         confirmDelete: j.confirmDelete !== false,
+        notifyEnabled: !!j.notifyEnabled,
+        notifyHour: typeof j.notifyHour === 'number' ? j.notifyHour : 9,
       };
     }
   } catch { /* 忽略损坏数据 */ }
-  return { brand: '#5B9BD5', fs: 13, remind3: true, remind1: true, remindDays: 7, confirmDelete: true };
+  return { brand: '#5B9BD5', fs: 13, remind3: true, remind1: true, remindDays: 7, confirmDelete: true, notifyEnabled: false, notifyHour: 9 };
 }
 export function saveSettings(p: Partial<SysSettings>): void {
   const next = { ...getSettings(), ...p };
@@ -65,17 +70,25 @@ export function getProject(id: string): Project | undefined {
 // ---------- 项目 CRUD ----------
 export function addProject(p: Project): void {
   state.projects.push(p);
+  addLog({ action: 'create', target: 'project', projectId: p.id, detail: `创建项目「${p.name}」（编号 ${p.code}）` });
   publish();
 }
 export function updateProject(id: string, patch: Partial<Project>): void {
   const i = state.projects.findIndex(p => p.id === id);
   if (i >= 0) {
-    state.projects[i] = { ...state.projects[i], ...patch, id };
+    const prev = state.projects[i];
+    state.projects[i] = { ...prev, ...patch, id };
+    // 合同信息变化单独记一笔
+    if (patch.contract) {
+      addLog({ action: 'update', target: 'contract', projectId: id, detail: `修改「${prev.name}」合同信息（合同号 ${patch.contract.no || prev.contract?.no || ''}）` });
+    }
     publish();
   }
 }
 export function removeProject(id: string): void {
-  state.projects = state.projects.filter(p => p.id !== id);
+  const p = getProject(id);
+  state.projects = state.projects.filter(x => x.id !== id);
+  if (p) addLog({ action: 'delete', target: 'project', projectId: id, detail: `删除项目「${p.name}」` });
   publish();
 }
 export function updateStage(id: string, key: string, patch: Partial<ProjectStage>): void {
@@ -84,6 +97,8 @@ export function updateStage(id: string, key: string, patch: Partial<ProjectStage
   const st = p.stages.find(s => s.key === key);
   if (!st) return;
   Object.assign(st, patch);
+  const stageName = (PHASE_META as Record<string, { name?: string }>)[key]?.name ?? key;
+  if (patch.status) addLog({ action: 'status', target: 'stage', projectId: id, detail: `修改「${p.name}」阶段「${stageName}」状态 → ${patch.status}` });
   publish();
 }
 
@@ -171,19 +186,24 @@ export function getTeam(): TeamMember[] {
 // ---------- 团队成员 CRUD ----------
 export function addTeamMember(m: TeamMember): void {
   teamState.push(m);
+  addLog({ action: 'create', target: 'team', detail: `新增团队成员「${m.name}」` });
   publish();
 }
 export function updateTeamMember(id: string, patch: Partial<TeamMember>): void {
   const i = teamState.findIndex(m => m.id === id);
   if (i >= 0) {
+    const prev = teamState[i].name;
     teamState[i] = { ...teamState[i], ...patch, id };
+    addLog({ action: 'update', target: 'team', detail: `修改团队成员「${prev}」` });
     publish();
   }
 }
 export function removeTeamMember(id: string): void {
   const i = teamState.findIndex(m => m.id === id);
   if (i >= 0) {
+    const name = teamState[i].name;
     teamState.splice(i, 1);
+    addLog({ action: 'delete', target: 'team', detail: `移除团队成员「${name}」` });
     publish();
   }
 }
@@ -289,4 +309,49 @@ export function countAlerts(): { total: number; overdue: number; urgent: number;
     urgent: items.filter(i => i.level === 'urgent').length,
     warning: items.filter(i => i.level === 'warning').length,
   };
+}
+
+// ---------- 操作日志系统 ----------
+export interface OperationLog {
+  time: string;    // ISO 时间
+  user: string;    // 操作人
+  action: string;  // 动作：create/update/delete/status
+  target: string;  // 对象类型：project/stage/task/contract/team/template/signature/settings
+  projectId?: string;
+  detail: string;  // 描述
+}
+const MAX_LOGS = 500;
+
+function loadLogs(): OperationLog[] {
+  try {
+    const raw = localStorage.getItem(LOGS_KEY);
+    return raw ? (JSON.parse(raw) as OperationLog[]) : [];
+  } catch { return []; }
+}
+function persistLogs(logs: OperationLog[]): void {
+  try {
+    localStorage.setItem(LOGS_KEY, JSON.stringify(logs.slice(0, MAX_LOGS)));
+  } catch { /* 忽略日志写入失败 */ }
+}
+
+/** 记录一条操作日志（time 自动生成，user 取当前登录人） */
+export function addLog(entry: Omit<OperationLog, 'time' | 'user'>): void {
+  const logs = loadLogs();
+  let user = '';
+  try {
+    const raw = localStorage.getItem('pm_auth_v1');
+    if (raw) {
+      const a = JSON.parse(raw) as { username?: string; loggedIn?: boolean };
+      if (a.loggedIn && a.username) user = a.username;
+    }
+  } catch { /* noop */ }
+  logs.unshift({ ...entry, time: new Date().toISOString(), user });
+  persistLogs(logs);
+}
+
+export function getLogs(): OperationLog[] {
+  return loadLogs();
+}
+export function clearLogs(): void {
+  persistLogs([]);
 }

@@ -5,6 +5,7 @@ import { daysUntil, fmtDate, LEVEL_META } from '../lib';
 import { esc, icon, priorityBadge, progressBar } from '../ui';
 import { isOn } from '../plugins/registry';
 import { renderDashboardPlugins } from '../plugins/dashboard';
+import { pieChart, barOverdue, monthTimeline } from '../charts';
 
 export function renderDashboard(root: HTMLElement, route: Route): void {
   void route;
@@ -46,6 +47,21 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
   root.innerHTML = `
   <div class="max-w-6xl mx-auto space-y-4 view-enter">
     ${dashOn ? renderDashboardPlugins(projects) : ''}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div class="card p-4">
+        <div class="text-[14px] font-semibold text-ink mb-3">${icon('pie', 15)} 项目状态分布</div>
+        ${pieChart(projects)}
+      </div>
+      <div class="card p-4">
+        <div class="text-[14px] font-semibold text-ink mb-3">${icon('chart', 15)} 逾期项目（逾期天数）</div>
+        ${barOverdue(projects)}
+      </div>
+      <div class="card p-4">
+        <div class="text-[14px] font-semibold text-ink mb-3">${icon('calendar', 15)} 本月到期任务</div>
+        ${monthTimeline(projects)}
+      </div>
+    </div>
+
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       ${stat('项目总数', String(projects.length))}
       ${stat('进行中项目', String(inProgress), '#3D74A8')}

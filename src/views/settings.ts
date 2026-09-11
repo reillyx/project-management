@@ -1,6 +1,7 @@
 import { toast, icon } from '../ui';
 import { getSettings, saveSettings } from '../store';
 import { applySysSettings, downloadText } from '../lib';
+import { notifyPermission, setNotifyEnabled } from '../notify';
 
 export function renderSettings(root: HTMLElement): void {
   const s = getSettings();
@@ -45,6 +46,14 @@ export function renderSettings(root: HTMLElement): void {
           ${row('提前 3 天黄色预警', sw('setRemind3', s.remind3), '3 天内到期的任务/阶段')}
           ${row('提前 1 天橙色预警', sw('setRemind1', s.remind1), '24 小时内到期')}
           ${row('预警窗口天数', `<div class="flex items-center gap-2"><input id="setDays" type="number" min="1" max="60" value="${s.remindDays ?? 7}" class="h-8 w-20 rounded border border-line bg-white px-2 text-[13px] text-ink">天</div>`, '拉长预警观察窗口，默认 7 天')}
+        </div>
+
+        <div class="border border-line rounded-lg bg-white p-5">
+          <div class="card-title text-[14px] font-semibold text-ink mb-1">浏览器通知</div>
+          <div class="text-[12px] text-ink-faint mb-3">页面运行期间定期检查到期任务并推送系统通知</div>
+          ${row('开启浏览器通知', sw('setNotify', !!s.notifyEnabled), '首次开启会请求浏览器通知权限')}
+          ${row('每日提醒时刻', `<div class="flex items-center gap-2"><select id="setNotifyHour" class="input h-8"><option value="8" ${s.notifyHour === 8 ? 'selected' : ''}>08:00</option><option value="9" ${s.notifyHour === 9 ? 'selected' : ''}>09:00</option><option value="10" ${s.notifyHour === 10 ? 'selected' : ''}>10:00</option></select></div>`, '到点推送当天到期 / 3 天内到期 / 已逾期任务')}
+          <div id="notifyState" class="text-[12px] mt-1"></div>
         </div>
 
         <div class="border border-line rounded-lg bg-white p-5">
@@ -112,6 +121,48 @@ export function renderSettings(root: HTMLElement): void {
       cb();
     });
   }
+
+  // 浏览器通知开关
+  const notifSw = root.querySelector<HTMLButtonElement>('#setNotify');
+  const notifState = root.querySelector<HTMLDivElement>('#notifyState');
+  const renderNotifyState = (): void => {
+    if (!notifState) return;
+    const cn = notifyPermission();
+    if (cn === 'unsupported') { notifState.textContent = '当前浏览器不支持系统通知'; notifState.style.color = '#C00000'; return; }
+    if (cn === 'granted') { notifState.textContent = '通知权限：已授权'; notifState.style.color = '#70AD47'; return; }
+    if (cn === 'denied') { notifState.textContent = '通知权限：已被浏览器拒绝，请在站点设置中允许'; notifState.style.color = '#C00000'; return; }
+    notifState.textContent = '通知权限：未授权（开启后将请求授权）'; notifState.style.color = '#6B7A90';
+  };
+  renderNotifyState();
+  notifSw?.addEventListener('click', async () => {
+    const willOn = getSettings().notifyEnabled !== true;
+    const res = await setNotifyEnabled(willOn);
+    if (res.opened) {
+      toast('浏览器通知已开启，将按设定时刻推送到期提醒', 'success');
+    } else if (res.permission === 'unsupported') {
+      toast('当前浏览器不支持系统通知');
+    } else if (res.permission === 'denied') {
+      toast('通知权限被拒绝，请在浏览器站点设置中允许后重试', 'warn');
+    } else {
+      // 未授权：回到关闭状态
+      saveSettings({ notifyEnabled: false });
+      toast('未获得通知权限，通知未开启', 'warn');
+    }
+    // 更新开关视觉
+    const on = getSettings().notifyEnabled === true;
+    notifSw.style.background = on ? (getSettings().brand) : '#C5CEDA';
+    const dot = notifSw.querySelector('span');
+    if (dot) dot.style.transform = `translateX(${on ? '17px' : '0'})`;
+    notifSw.setAttribute('aria-pressed', String(on));
+    notifSw.classList.toggle('bg-[#5B9BD5]', on);
+    renderNotifyState();
+  });
+  // 提醒时刻
+  const hourEl = root.querySelector<HTMLSelectElement>('#setNotifyHour');
+  hourEl?.addEventListener('change', () => {
+    saveSettings({ notifyHour: Number(hourEl.value) });
+    toast('每日提醒时刻已更新');
+  });
 
   // 备份
   root.querySelector('#backupBtn')?.addEventListener('click', () => {

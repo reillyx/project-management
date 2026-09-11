@@ -26,8 +26,11 @@ import { renderPlugins } from './views/plugins';
 import { renderTeam } from './views/team';
 import { renderSettings } from './views/settings';
 import { renderExport, exportExcel, exportReport } from './views/export';
+import { renderLogs } from './views/logs';
 import { renderLogin } from './views/login';
 import { renderProfile } from './views/profile';
+import { wireGlobalSearch } from './search';
+import { startNotifyScheduler } from './notify';
 import { isLoggedIn, logout, getProfile, currentUser } from './auth';
 import { api } from './api';
 import { icon, toast } from './ui';
@@ -44,6 +47,7 @@ const TITLES: Record<string, string> = {
   team: '团队成员',
   settings: '系统设置',
   export: '数据导出',
+  logs: '操作日志',
   profile: '个人中心',
 };
 
@@ -61,6 +65,7 @@ export function initApp(): void {
     if (detail) toast(detail);
   }) as EventListener);
   applySysSettings(getSettings());
+  startNotifyScheduler();
   void boot();
 }
 
@@ -187,6 +192,9 @@ function render(): void {
     case 'export':
       renderExport(root);
       break;
+    case 'logs':
+      renderLogs(root);
+      break;
     case 'profile':
       renderProfile(root);
       break;
@@ -206,20 +214,8 @@ function wireHeader(): void {
     window.location.hash = '#/reminders';
   });
 
-  const search = document.getElementById('globalSearch') as HTMLInputElement | null;
-  search?.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && search.value.trim()) {
-      window.location.hash = '#/projects';
-      // 延迟到渲染后填充搜索框
-      setTimeout(() => {
-        const proj = document.getElementById('projSearch') as HTMLInputElement | null;
-        if (proj) {
-          proj.value = search.value;
-          proj.dispatchEvent(new Event('input'));
-        }
-      }, 60);
-    }
-  });
+  // 全局搜索：常驻搜索框 + 防抖下拉（wireGlobalSearch 内部自行绑定 input）
+  wireGlobalSearch();
 
   const exportBtn = document.getElementById('headerExport');
   exportBtn?.addEventListener('click', () => {

@@ -38,6 +38,7 @@ const paths: Record<string, string> = {
   printer: 'M6 9V3h12v6M18 9H6a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2zM7 18v4h10v-4M8 12h.01',
   print: 'M6 9V3h12v6M4 9h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2v4H6v-4H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 13h8v6H8z',
   chart: 'M4 20h16M7 20V11M12 20V6M17 20v-8',
+  pie: 'M21 12a9 9 0 1 1-9-9v9zM15 3a9 9 0 0 1 6 6h-6z',
   megaphone: 'M3 11l14-6v14L3 13zM19 8v8M6 11v5',
   alert: 'M12 3l9 17H3zM12 10v4m0 3h.01',
   folder: 'M3 5h7l2 2h9v12H3z',
