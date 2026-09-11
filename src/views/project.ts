@@ -235,6 +235,24 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
     ${alertBlocks ? `<div class="card px-4 py-3 flex flex-col gap-1.5">${alertBlocks}</div>` : ''}
 
+    <div class="card overflow-hidden">
+      <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
+      <div class="px-4 py-5 bg-canvas/40">
+        <div class="relative flex items-center group/ts">
+          <button class="ts-arrow absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="-1" aria-label="向左滚动">${icon('chevron-left', 14)}</button>
+          <div class="absolute right-0 top-0 bottom-0 w-10 pointer-events-none z-[5] bg-gradient-to-l from-canvas/90 to-transparent"></div>
+          <div class="absolute left-7 top-0 bottom-0 w-10 pointer-events-none z-[5] bg-gradient-to-r from-canvas/90 to-transparent"></div>
+          <div class="overflow-x-auto pb-1 flex-1 px-8" id="stageScroll">
+            <div class="relative flex items-start min-w-max" id="phaseTimeline">
+              <div class="absolute h-[2px] bg-[#DFE7EF]" style="top:11px;left:82px;right:82px"></div>
+              ${timelineNodes}
+            </div>
+          </div>
+          <button class="ts-arrow absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="1" aria-label="向右滚动">${icon('chevron-right', 14)}</button>
+        </div>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-4">
         <div class="card overflow-hidden">
@@ -288,24 +306,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           </tr></thead><tbody>
             ${(taskRows + moreRow) || `<tr><td colspan="5" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
           </tbody></table>
-        </div>
-
-        <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
-          <div class="px-4 py-5 bg-canvas/40">
-            <div class="relative flex items-center group/ts">
-              <button class="ts-arrow absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="-1" aria-label="向左滚动">${icon('chevron-left', 14)}</button>
-              <div class="absolute right-0 top-0 bottom-0 w-10 pointer-events-none z-[5] bg-gradient-to-l from-canvas/90 to-transparent"></div>
-              <div class="absolute left-7 top-0 bottom-0 w-10 pointer-events-none z-[5] bg-gradient-to-r from-canvas/90 to-transparent"></div>
-              <div class="overflow-x-auto pb-1 flex-1 px-8" id="stageScroll">
-                <div class="relative flex items-start min-w-max" id="phaseTimeline">
-                  <div class="absolute h-[2px] bg-[#DFE7EF]" style="top:11px;left:82px;right:82px"></div>
-                  ${timelineNodes}
-                </div>
-              </div>
-              <button class="ts-arrow absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="1" aria-label="向右滚动">${icon('chevron-right', 14)}</button>
-            </div>
-          </div>
         </div>
 
         <div id="stagePanel" class="fixed top-0 right-0 bottom-0 w-[340px] max-w-[86vw] bg-white shadow-2xl border-l border-line z-40 transition-transform duration-200 translate-x-full"></div>
