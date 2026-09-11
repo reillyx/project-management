@@ -6,6 +6,7 @@ import {
   parseRoute,
   setProjects,
   setTeam,
+  setTemplates,
 } from './store';
 import { renderShell, renderNav, setViewTitle, updateBell } from './views/layout';
 import { renderDashboard } from './views/dashboard';
@@ -87,6 +88,12 @@ async function boot(): Promise<void> {
     seeded = true;
     setProjects(Array.isArray(s.projects) ? s.projects : []);
     if (Array.isArray(s.team)) setTeam(s.team);
+    // 模板：若后端已是新结构（≥10 套且含 content）则恢复（含用户编辑），
+    // 否则以本地内置模板为准并将新模板写回后端完成升级。
+    const hasNewTemplates = Array.isArray(s.templates) && s.templates.length >= getTemplates().length &&
+      s.templates.every((t: { content?: string }) => t.content);
+    if (Array.isArray(s.templates) && hasNewTemplates) setTemplates(s.templates);
+    await persist();
     render();
   } catch {
     /* 后端不可用：保持本地种子 */

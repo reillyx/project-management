@@ -106,6 +106,7 @@ export interface TemplateDoc {
   category: string;
   desc: string;
   fields: string[]; // 自动填充的字段
+  content?: string; // Word 正文（多行纯文本，含 {字段} 占位符）
 }
 
 export interface Reminder {

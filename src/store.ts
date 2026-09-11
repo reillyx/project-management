@@ -47,8 +47,16 @@ export function updateStage(id: string, key: string, patch: Partial<ProjectStage
   publish();
 }
 
+let templateState: TemplateDoc[] = TEMPLATES.map(t => ({ ...t }));
 export function getTemplates(): TemplateDoc[] {
-  return TEMPLATES;
+  return templateState;
+}
+export function setTemplates(list: TemplateDoc[]): void {
+  templateState = list.map(t => ({ ...t }));
+}
+export function updateTemplate(id: string, patch: Partial<TemplateDoc>): void {
+  templateState = templateState.map(t => (t.id === id ? { ...t, ...patch } : t));
+  publish();
 }
 
 const teamState: TeamMember[] = TEAM.slice();

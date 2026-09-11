@@ -1,5 +1,5 @@
 // 文档模板库：自动填充项目信息生成 Word
-import { getProjects, getTemplates } from '../store';
+import { getProjects, getTemplates, updateTemplate } from '../store';
 import type { Project, TemplateDoc } from '../data/types';
 import { PHASE_META } from '../data/types';
 import { downloadText, fmtISO, uid } from '../lib';
@@ -37,6 +37,7 @@ export function renderTemplates(root: HTMLElement): void {
             <div class="flex flex-wrap gap-1">${t.fields.map(f => `<span class="px-1.5 py-0.5 rounded bg-brand-light text-brand-deep text-[10px]">${esc(f)}</span>`).join('')}</div>
           </div>
           <div class="flex items-center gap-2 pt-1 border-t border-hair">
+            <button class="tpl-view px-2 py-1 rounded text-[11px] border border-hair text-ink-soft transition-colors hover:border-brand hover:text-brand-deep" data-tid="${t.id}">${icon('doc', 13)} 预览 / 编辑</button>
             <button class="tpl-gen flex-1 btn-primary justify-center" data-tid="${t.id}">${icon('download', 14)} 生成 Word</button>
           </div>
         </div>`,
@@ -69,6 +70,16 @@ export function renderTemplates(root: HTMLElement): void {
   });
 
   bindGen(root);
+  bindPreview(root);
+}
+
+function bindPreview(root: HTMLElement): void {
+  root.querySelectorAll<HTMLElement>('.tpl-view').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tid = btn.getAttribute('data-tid');
+      if (tid) openTplPreview(tid, root);
+    });
+  });
 }
 
 function bindGen(root: HTMLElement): void {
@@ -173,4 +184,77 @@ function generateWordDoc(p: Project, tpl: TemplateDoc, title: string): void {
 
   const stamp = uid('doc');
   downloadText(`${title}_${p.code}_${stamp}.doc`, html, 'application/msword');
+}
+
+/* ---------- 模板预览 / 编辑 ---------- */
+function renderTplHtml(content: string): string {
+  return content
+    .split('\n')
+    .map(line => {
+      if (!line.trim()) return '';
+      const h = esc(line).replace(/\{([^}]+)\}/g, (_m: string, g: string) => `<span class="tpl-ph">{${esc(g)}}</span>`);
+      return `<p>${h}</p>`;
+    })
+    .join('');
+}
+
+function openTplPreview(tid: string, _root?: HTMLElement): void {
+  const tpl = getTemplates().find(t => t.id === tid);
+  if (!tpl) return;
+  const content = tpl.content || tpl.fields.map(f => `{${f}}：`).join('\n');
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.style.overflow = 'auto';
+  bg.innerHTML = `
+    <div class="tpl-sheet-card bg-white rounded-lg w-[740px] max-w-[94vw] mx-auto shadow-xl border border-line flex flex-col" style="max-height:92vh">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-hair shrink-0">
+        <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('doc', 16)} ${esc(tpl.name)}
+          <span class="ml-1 text-[11px] font-normal text-ink-faint bg-canvas/70 px-2 py-0.5 rounded">${esc(tpl.category)}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="tplEditBtn" class="btn">${icon('edit', 14)} 编辑</button>
+          <button class="tpl-close btn-ghost">${icon('x', 16)}</button>
+        </div>
+      </div>
+      <div class="p-1 overflow-auto rounded-b-lg" id="tplBody">
+        <div id="tplPrev" class="tpl-sheet">${renderTplHtml(content)}</div>
+        <textarea id="tplEdit" class="hidden input w-full" style="min-height:64vh;line-height:1.8">${esc(content)}</textarea>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3 border-t border-hair bg-canvas/40 shrink-0 rounded-b-lg">
+        <button class="tpl-close btn">取消</button>
+        <button id="tplSave" class="btn-primary hidden">${icon('check', 14)} 保存</button>
+      </div>
+    </div>`;
+  document.body.appendChild(bg);
+
+  const close = () => bg.remove();
+  bg.querySelectorAll('.tpl-close').forEach(b => b.addEventListener('click', close));
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+
+  const prevEl = bg.querySelector('#tplPrev') as HTMLElement;
+  const editEl = bg.querySelector('#tplEdit') as HTMLTextAreaElement;
+  const saveEl = bg.querySelector('#tplSave') as HTMLElement;
+  const editBtn = bg.querySelector('#tplEditBtn') as HTMLElement;
+
+  let editing = false;
+  editBtn.addEventListener('click', () => {
+    editing = !editing;
+    const editingEl = bg.querySelector('#tplEdit') as HTMLTextAreaElement;
+    if (editing) {
+      editEl.value = editEl.value || tpl.content || tpl.fields.map(f => `{${f}}：`).join('\n');
+      prevEl.classList.add('hidden');
+      editingEl.classList.remove('hidden');
+      saveEl.classList.remove('hidden');
+      editBtn.innerHTML = `${icon('doc', 14)} 返回预览`;
+    } else {
+      prevEl.classList.remove('hidden');
+      editingEl.classList.add('hidden');
+      saveEl.classList.add('hidden');
+      editBtn.innerHTML = `${icon('edit', 14)} 编辑`;
+    }
+  });
+  saveEl.addEventListener('click', () => {
+    updateTemplate(tid, { content: editEl.value });
+    close();
+  });
 }

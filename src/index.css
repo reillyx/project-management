@@ -64,6 +64,28 @@ body {
   .btn-ghost:hover {
     @apply bg-brand-soft text-ink;
   }
+  .tpl-sheet {
+    font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: #2B3A4A;
+    padding: 44px 50px;
+    border: 1px solid #E1E8F0;
+    box-shadow: 0 1px 4px rgba(43, 58, 74, 0.06);
+    width: 100%;
+  }
+  .tpl-sheet .tpl-ph {
+    background: #EAF3FB;
+    color: #2E6FA8;
+    border: 1px dashed #A9C7E6;
+    border-radius: 3px;
+    padding: 0 3px;
+    font-weight: 600;
+  }
+  .tpl-sheet p {
+    font-size: 13px;
+    line-height: 1.9;
+    margin: 0 0 10px;
+  }
   .input {
     @apply rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-faint;
   }
