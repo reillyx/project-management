@@ -1057,6 +1057,20 @@ interface ProductForm {
   integrate: string;
 }
 
+// 常用产品目录：选择下拉自动带出配套信息
+const PRODUCT_CATALOG: { name: string; spec: string; qty: string; system: string; integrate: string }[] = [
+  { name: '智能印章一体机', spec: 'YYZ-01', qty: '1 台', system: '内置固件（Windows 10）', integrate: 'OA 系统' },
+  { name: '门禁控制器', spec: 'MJ-2200', qty: '1 套', system: 'Linux（门禁专用固件）', integrate: '门禁管理平台' },
+  { name: '人脸识别终端', spec: 'RS-990', qty: '1 台', system: 'Android 10', integrate: '门禁平台 / OA' },
+  { name: 'OA 办公系统', spec: 'OA v4.2', qty: '1 套', system: 'Windows Server / 麒麟', integrate: '企业微信 / 钉钉' },
+  { name: '高拍仪', spec: 'GPY-500', qty: '1 台', system: 'Windows 10', integrate: 'OA 系统' },
+  { name: '访客一体机', spec: 'FK-80', qty: '1 台', system: 'Android 11', integrate: '门禁平台' },
+  { name: '高清摄像头', spec: 'CAM-4K', qty: '1 台', system: 'Windows / Linux', integrate: '安防平台' },
+  { name: '智慧门锁', spec: 'LOCK-Z1', qty: '1 套', system: '嵌入式固件', integrate: '门禁管理平台' },
+];
+const PRODUCT_SYSTEMS = ['Windows 10', 'Windows Server', 'Linux', 'Android 10', 'Android 11', 'iOS', '麒麟 / 统信UOS', '内置固件'];
+const PRODUCT_INTEGRATES = ['OA 系统', '企业微信', '钉钉', '门禁管理平台', '安防平台', '高拍仪对接', 'ERP 系统'];
+
 function openProductModal(root: HTMLElement, opts: {
   title: string;
   defaults: ProductForm;
@@ -1073,7 +1087,14 @@ function openProductModal(root: HTMLElement, opts: {
       </div>
       <div class="p-4 space-y-3">
         <label class="block"><span class="text-[12px] text-ink-soft">产品/设备名称 <span class="text-[#E36C0A]">*</span></span>
-          <input id="pm-name" class="input w-full mt-1" placeholder="如：智能印章一体机 / 门禁控制器" value="${esc(d.name)}" />
+          <select id="pm-name" class="input w-full mt-1">
+            <option value="">— 请选择产品 —</option>
+            ${PRODUCT_CATALOG.map((p) => `<option value="${esc(p.name)}" ${d.name === p.name ? 'selected' : ''}>${esc(p.name)}（${esc(p.spec)}）</option>`).join('')}
+            <option value="__custom__" ${d.name && !PRODUCT_CATALOG.some((p) => p.name === d.name) ? 'selected' : ''}>＋ 自定义…</option>
+          </select>
+        </label>
+        <label id="pm-custom-wrap" class="block ${d.name && !PRODUCT_CATALOG.some((p) => p.name === d.name) ? '' : 'hidden'}"><span class="text-[12px] text-ink-soft">自定义名称</span>
+          <input id="pm-custom" class="input w-full mt-1" placeholder="输入产品/设备名称" value="${d.name && !PRODUCT_CATALOG.some((p) => p.name === d.name) ? esc(d.name) : ''}" />
         </label>
         <div class="grid grid-cols-2 gap-3">
           <label class="block"><span class="text-[12px] text-ink-soft">规格/型号</span>
@@ -1084,10 +1105,12 @@ function openProductModal(root: HTMLElement, opts: {
           </label>
         </div>
         <label class="block"><span class="text-[12px] text-ink-soft">所用系统（操作系统 / 运行平台）</span>
-          <input id="pm-system" class="input w-full mt-1" placeholder="如：Windows 10 专业版 / 安卓" value="${esc(d.system)}" />
+          <input id="pm-system" class="input w-full mt-1" list="pm-sys-list" placeholder="选择或输入…" value="${esc(d.system)}" />
+          <datalist id="pm-sys-list">${PRODUCT_SYSTEMS.map((s) => `<option value="${esc(s)}">`).join('')}</datalist>
         </label>
         <label class="block"><span class="text-[12px] text-ink-soft">集成 / 对接系统</span>
-          <input id="pm-integrate" class="input w-full mt-1" placeholder="如：OA 系统 / 企业微信 / 门禁平台" value="${esc(d.integrate)}" />
+          <input id="pm-integrate" class="input w-full mt-1" list="pm-int-list" placeholder="选择或输入…" value="${esc(d.integrate)}" />
+          <datalist id="pm-int-list">${PRODUCT_INTEGRATES.map((s) => `<option value="${esc(s)}">`).join('')}</datalist>
         </label>
       </div>
       <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
@@ -1099,20 +1122,43 @@ function openProductModal(root: HTMLElement, opts: {
   bg.addEventListener('click', (ev: MouseEvent) => { if (ev.target === bg) close(); });
   bg.querySelector('[data-pm-close]')?.addEventListener('click', close);
   bg.querySelector('[data-pm-cancel]')?.addEventListener('click', close);
+  const $name = bg.querySelector('#pm-name') as HTMLSelectElement;
+  const $custom = bg.querySelector('#pm-custom') as HTMLInputElement;
+  const $customWrap = bg.querySelector('#pm-custom-wrap') as HTMLElement;
+  const $spec = bg.querySelector('#pm-spec') as HTMLInputElement;
+  const $qty = bg.querySelector('#pm-qty') as HTMLInputElement;
+  const $sys = bg.querySelector('#pm-system') as HTMLInputElement;
+  const $int = bg.querySelector('#pm-integrate') as HTMLInputElement;
+  $name.addEventListener('change', () => {
+    const hit = PRODUCT_CATALOG.find((p) => p.name === $name.value);
+    $customWrap.classList.toggle('hidden', !($name.value === '__custom__'));
+    if (hit) {
+      if (d.spec !== hit.spec && !$spec.value) $spec.value = hit.spec;
+      if (d.qty !== hit.qty && !$qty.value) $qty.value = hit.qty;
+      if (!$sys.value) $sys.value = hit.system;
+      if (!$int.value) $int.value = hit.integrate;
+      if (!$spec.value || $spec.value !== d.spec) $spec.value = hit.spec;
+      if (!$qty.value || $qty.value !== d.qty) $qty.value = hit.qty;
+    }
+  });
   bg.querySelector('[data-pm-save]')?.addEventListener('click', () => {
-    const name = (bg.querySelector('#pm-name') as HTMLInputElement).value.trim();
-    if (!name) { toast('请填写产品/设备名称', 'warn'); return; }
+    const picked = $name.value;
+    let name = picked === '__custom__' ? $custom.value.trim() : picked.trim();
+    if (name === '') name = picked === '__custom__' ? $custom.value.trim() : '';
+    if (!name) { toast(picked === '__custom__' ? '请输入自定义产品名称' : '请选择产品/设备名称', 'warn'); return; }
     opts.onSave({
       name,
-      spec: (bg.querySelector('#pm-spec') as HTMLInputElement).value.trim(),
-      qty: (bg.querySelector('#pm-qty') as HTMLInputElement).value.trim(),
-      system: (bg.querySelector('#pm-system') as HTMLInputElement).value.trim(),
-      integrate: (bg.querySelector('#pm-integrate') as HTMLInputElement).value.trim(),
+      spec: $spec.value.trim(),
+      qty: $qty.value.trim(),
+      system: $sys.value.trim(),
+      integrate: $int.value.trim(),
     });
     close();
   });
   root.appendChild(bg);
-  setTimeout(() => (bg.querySelector('#pm-name') as HTMLInputElement)?.focus(), 0);
+  setTimeout(() => {
+    if (d.name || $name.value) { $qty.focus(); } else { $name.focus(); }
+  }, 0);
 }
 
 
