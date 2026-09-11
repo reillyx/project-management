@@ -18,6 +18,20 @@ export interface ProjectForm {
   teamOf?: Project['teamOf'];
 }
 
+/** 生成有规律的自动编号：IT-<年份>-<当年序号，3位补零> */
+function nextCode(): string {
+  const year = new Date().getFullYear();
+  const prefix = `IT-${year}-`;
+  let max = 0;
+  for (const x of getProjects()) {
+    if (x.code?.startsWith(prefix)) {
+      const n = parseInt(x.code.slice(prefix.length), 10);
+      if (!Number.isNaN(n) && n > max) max = n;
+    }
+  }
+  return `${prefix}${String(max + 1).padStart(3, '0')}`;
+}
+
 export function createEmptyProject(form: ProjectForm): Project {
   const base = form.planStart || todayISO();
   const stages: ProjectStage[] = PHASE_KEYS.map((k: PhaseKey, i: number) => {
@@ -45,7 +59,7 @@ export function createEmptyProject(form: ProjectForm): Project {
     : [];
   const p: Project = {
     id: `p${Date.now()}`,
-    code: form.code || `IT-${new Date().getFullYear()}-${String(Date.now()).slice(-3)}`,
+    code: form.code || nextCode(),
     name: form.name || '未命名项目',
     customer: form.customer || '待定客户',
     category: '待定',

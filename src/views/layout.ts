@@ -23,13 +23,18 @@ export function renderShell(app: HTMLElement): void {
   app.innerHTML = `
   <div class="flex h-screen overflow-hidden bg-canvas text-ink">
     <aside class="w-56 shrink-0 border-r border-line bg-white flex flex-col">
-      <div class="flex items-center gap-2 px-4 h-14 border-b border-hair">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white" style="background:linear-gradient(135deg,#5B9BD5,#3D74A8)">
-          ${icon('grid', 18)}
+      <div class="flex items-center gap-2.5 px-4 h-14 border-b border-hair">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 shadow-sm" style="background:linear-gradient(135deg,#5B9BD5,#3D74A8)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4.5" width="14" height="4" rx="1.2" fill="#FFFFFF" opacity="0.95"/>
+            <rect x="3" y="10.5" width="10" height="4" rx="1.2" fill="#FFFFFF" opacity="0.72"/>
+            <rect x="3" y="16.5" width="17" height="4" rx="1.2" fill="#FFFFFF" opacity="0.5"/>
+            <circle cx="19" cy="12.5" r="2.3" fill="#70AD47" stroke="#FFFFFF" stroke-width="1.2"/>
+          </svg>
         </div>
         <div class="leading-tight">
           <div class="text-[14px] font-semibold text-ink">项目管理系统</div>
-          <div class="text-[10px] text-ink-faint tracking-wider">IT PROJECT HUB</div>
+          <div class="text-[9.5px] text-ink-faint tracking-[0.12em]" style="color:#5B9BD5">PROJECT&nbsp;HUB&nbsp;·&nbsp;IT</div>
         </div>
       </div>
       <nav id="nav" class="flex-1 px-2.5 py-3 space-y-0.5"></nav>
