@@ -24,27 +24,18 @@ export function renderTeam(root: HTMLElement): void {
       p => p.manager === m.name || p.contacts.b.name === m.name,
     ).length;
     return `
-    <div class="card p-4" data-mid="${m.id}">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-[15px] shrink-0" style="background:#5B9BD5">${esc(
-          m.name.slice(0, 1),
-        )}</div>
-        <div class="min-w-0">
-          <div class="text-[14px] font-semibold text-ink">${esc(m.name)}</div>
-          <div class="text-[11px] text-ink-faint mt-0.5">${esc(m.dept || '—')} · ${esc(m.email || '—')}</div>
-        </div>
-        <div class="ml-auto flex gap-1 flex-wrap justify-end">${roleChips}</div>
-      </div>
-      <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-hair text-[12px]">
-        <div><div class="text-[10px] text-ink-faint">手机号</div><div class="text-ink mt-0.5">${esc(m.tel || '—')}</div></div>
-        <div><div class="text-[10px] text-ink-faint">参与项目</div><div class="text-ink mt-0.5">${used} 个</div></div>
-      </div>
-      ${m.note ? `<div class="text-[11px] text-ink-soft mt-2">${esc(m.note)}</div>` : ''}
-      <div class="flex items-center gap-2 mt-3 pt-3 border-t border-hair">
-        <button class="tm-edit btn flex-1 justify-center" data-mid="${m.id}">${icon('edit', 13)} 编辑</button>
-        <button class="tm-del btn-ghost flex-1 justify-center" data-mid="${m.id}">删除</button>
-      </div>
-    </div>`;
+    <tr class="hover:bg-canvas/60 transition-colors" data-mid="${m.id}">
+      <td class="py-2 px-3 text-[13px] font-medium text-ink whitespace-nowrap">${esc(m.name)}</td>
+      <td class="py-2 px-3"><div class="flex gap-1 flex-wrap">${roleChips}</div></td>
+      <td class="py-2 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(m.tel || '—')}</td>
+      <td class="py-2 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(m.dept || '—')}</td>
+      <td class="py-2 px-3 text-[12px] text-ink-soft whitespace-nowrap">${used} 个</td>
+      ${m.note ? `<td class="py-2 px-3 text-[11px] text-ink-faint max-w-[180px] truncate" title="${esc(m.note)}">${esc(m.note)}</td>` : '<td class="py-2 px-3"></td>'}
+      <td class="py-2 px-3 text-right whitespace-nowrap">
+        <button class="tm-edit btn-ghost px-1.5" data-mid="${m.id}" title="编辑">${icon('edit', 13)}</button>
+        <button class="tm-del btn-ghost px-1.5 text-[#C00000]" data-mid="${m.id}" title="删除">${icon('x', 14)}</button>
+      </td>
+    </tr>`;
   };
 
   // ---- 产品/系统参数 ----
@@ -52,21 +43,22 @@ export function renderTeam(root: HTMLElement): void {
   const catalogRows = cfg.catalog
     .map(
       (c, i) => `
-      <div class="flex items-center gap-2 px-3 py-2 border-b border-hair last:border-b-0" data-prod-idx="${i}">
-        <div class="min-w-0 flex-1">
-          <div class="text-[13px] font-medium text-ink">${esc(c.name)}</div>
-          <div class="text-[11px] text-ink-faint mt-0.5">${esc(c.spec || '—')} · ${esc(c.qty || '—')}</div>
-        </div>
-        <button class="prod-edit btn-ghost px-2 shrink-0" data-prod-idx="${i}" title="编辑">${icon('edit', 13)}</button>
-        <button class="prod-del btn-ghost px-2 shrink-0 text-[#C00000]" data-prod-idx="${i}" title="删除">${icon('x', 14)}</button>
-      </div>`,
+      <tr class="hover:bg-canvas/60 transition-colors" data-prod-idx="${i}">
+        <td class="py-1.5 px-3 text-[13px] font-medium text-ink">${esc(c.name)}</td>
+        <td class="py-1.5 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(c.spec || '—')}</td>
+        <td class="py-1.5 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(c.qty || '—')}</td>
+        <td class="py-1.5 px-3 text-right whitespace-nowrap">
+          <button class="prod-edit btn-ghost px-1.5" data-prod-idx="${i}" title="编辑">${icon('edit', 13)}</button>
+          <button class="prod-del btn-ghost px-1.5 text-[#C00000]" data-prod-idx="${i}" title="删除">${icon('x', 14)}</button>
+        </td>
+      </tr>`,
     )
     .join('');
 
   const sysChips = (list: string[], kind: 'sys' | 'int'): string =>
     list
       .map(
-        (s, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-line text-[12px] text-ink-soft">
+        (s, i) => `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-brand-soft text-[12px] text-ink-soft">
           ${esc(s)}
           <button class="rm-opt text-ink-faint hover:text-[#C00000]" data-kind="${kind}" data-opt-idx="${i}" title="移除">${icon('x', 12)}</button>
         </span>`,
@@ -74,30 +66,43 @@ export function renderTeam(root: HTMLElement): void {
       .join('');
 
   root.innerHTML = `
-  <div class="max-w-[1200px] mx-auto space-y-5 view-enter">
+  <div class="max-w-[1200px] mx-auto space-y-4 view-enter">
     <!-- 团队成员库 -->
     <div class="card p-4">
       <div class="flex items-center gap-3 flex-wrap">
         <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('users', 17)} 团队成员库</div>
+        <div class="flex items-center gap-1.5 text-[12px] text-ink-faint flex-wrap ml-1">
+          ${(['tech', 'sales', 'dev', 'pm'] as const)
+            .map(
+              r =>
+                `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-white" style="background:${ROLE_META[r].color}">${ROLE_META[r].label}</span>`,
+            )
+            .join('')}
+        </div>
         <div class="flex-1"></div>
-        <div class="input flex items-center gap-2 px-2.5 py-1.5 w-60">
+        <div class="input flex items-center gap-2 px-2.5 py-1.5 w-56">
           <span class="text-ink-faint">${icon('search', 14)}</span>
-          <input id="teamSearch" class="outline-none text-[13px] w-full bg-transparent" placeholder="搜索成员 / 角色 / 部门" />
+          <input id="teamSearch" class="outline-none text-[13px] w-full bg-transparent" placeholder="搜索成员" />
         </div>
         <button id="teamNew" class="btn-primary">${icon('plus', 14)} 新增成员</button>
       </div>
-      <div class="flex items-center gap-1.5 text-[12px] text-ink-faint flex-wrap mt-3">
-        <span class="font-medium text-ink-soft">角色图例：</span>
-        ${(['tech', 'sales', 'dev', 'pm'] as const)
-          .map(
-            r =>
-              `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] text-white" style="background:${ROLE_META[r].color}">${ROLE_META[r].label}</span>`,
-          )
-          .join('')}
-        <span class="ml-auto">一个成员可参与多个项目，可在项目详情中统一指派</span>
-      </div>
-      <div id="teamGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
-        ${members.map(memberCard).join('')}
+      <div class="border border-line rounded-lg overflow-x-auto mt-3">
+        <table class="w-full" style="min-width:760px">
+          <thead>
+            <tr class="text-left text-[12px] text-ink-faint border-b border-line bg-canvas/50">
+              <th class="py-1.5 px-3 font-medium">姓名</th>
+              <th class="py-1.5 px-3 font-medium">角色</th>
+              <th class="py-1.5 px-3 font-medium">手机号</th>
+              <th class="py-1.5 px-3 font-medium">部门</th>
+              <th class="py-1.5 px-3 font-medium">参与项目</th>
+              <th class="py-1.5 px-3 font-medium">备注</th>
+              <th class="py-1.5 px-3 font-medium text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody id="teamGrid">
+            ${members.map(memberCard).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无成员</td></tr>'}
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -108,20 +113,27 @@ export function renderTeam(root: HTMLElement): void {
         <span class="text-[11px] font-normal text-ink-faint">供项目「产品详情」选用，保存后全局生效</span>
       </div>
 
-      <div class="mt-4">
-        <div class="flex items-center gap-2 mb-2">
-          <div class="text-[13px] font-medium text-ink">常用产品目录</div>
-          <div class="flex-1"></div>
-          <button id="prodNew" class="btn">${icon('plus', 13)} 新增产品</button>
-        </div>
-        <div class="border border-line rounded-lg overflow-hidden">${catalogRows || '<div class="px-4 py-8 text-center text-[12px] text-ink-faint">暂无产品目录</div>'}</div>
+      <div class="mt-3 border border-line rounded-lg overflow-x-auto">
+        <table class="w-full" style="min-width:520px">
+          <thead>
+            <tr class="text-left text-[12px] text-ink-faint border-b border-line bg-canvas/50">
+              <th class="py-1.5 px-3 font-medium">产品 / 设备名称</th>
+              <th class="py-1.5 px-3 font-medium">规格 / 型号</th>
+              <th class="py-1.5 px-3 font-medium">数量</th>
+              <th class="py-1.5 px-3 font-medium text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody>${catalogRows || '<tr><td colspan="4" class="px-4 py-4 text-center text-[12px] text-ink-faint">暂无产品目录</td></tr>'}</tbody>
+        </table>
+      </div>
+      <div class="mt-2 flex">
+        <button id="prodNew" class="btn ml-auto">${icon('plus', 13)} 新增产品</button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5 pt-4 border-t border-hair">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3 pt-3 border-t border-hair">
         <div>
           <div class="flex items-center gap-2 mb-1.5">
             <span class="text-[13px] font-medium text-ink">对接系统版本</span>
-            <span class="text-[11px] text-ink-faint">可多选，仅提供这些选项</span>
             <div class="flex-1"></div>
             <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="sys">${icon('plus', 12)} 添加</button>
           </div>
@@ -130,7 +142,6 @@ export function renderTeam(root: HTMLElement): void {
         <div>
           <div class="flex items-center gap-2 mb-1.5">
             <span class="text-[13px] font-medium text-ink">集成系统</span>
-            <span class="text-[11px] text-ink-faint">可多选</span>
             <div class="flex-1"></div>
             <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="int">${icon('plus', 12)} 添加</button>
           </div>
