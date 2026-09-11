@@ -14,6 +14,7 @@ import {
   getSettings,
 } from './store';
 import { applySysSettings } from './lib';
+import { confirmLeaving, saveScroll, restoreScroll, setDirtyApp, isDirtyApp } from './guard';
 import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser } from './views/layout';
 import { renderDashboard } from './views/dashboard';
 import { renderReminders } from './views/reminders';
@@ -58,6 +59,7 @@ export function initApp(): void {
   wireHeader();
   render();
   window.addEventListener('hashchange', render);
+  window.addEventListener('popstate', render);
   window.addEventListener('state:changed', onDataChanged);
   window.addEventListener('plugin:changed', render);
   window.addEventListener('app:toast', ((e: Event) => {
@@ -66,6 +68,22 @@ export function initApp(): void {
   }) as EventListener);
   applySysSettings(getSettings());
   startNotifyScheduler();
+  // 列表页滚动位置记忆：滚动时防抖保存当前视图
+  let scrollTimer = 0;
+  window.addEventListener('scroll', () => {
+    if (scrollTimer) window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      const v = parseRoute(window.location.hash);
+      if (v.view) saveScroll(v.view);
+    }, 200);
+  });
+  // 页面关闭/刷新时若有未保存编辑则提示
+  window.addEventListener('beforeunload', (e: BeforeUnloadEvent) => {
+    if (isDirtyApp()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
   void boot();
 }
 
@@ -80,6 +98,7 @@ function onDataChanged(): void {
 }
 
 let seeded = false;
+let currentHash = window.location.hash;
 
 /** 把当前内存数据全量写入后端 data/db.json（前端是唯一写入口时用于持久化） */
 async function persist(): Promise<void> {
@@ -131,7 +150,19 @@ async function boot(): Promise<void> {
 }
 
 function render(): void {
+  const prevHash = currentHash;
+  const prevRouteView = parseRoute(prevHash).view;
   const route = parseRoute(window.location.hash);
+
+  // 表单离开守卫：已登录且真正切换视图时确认，取消则回退 hash
+  if (isLoggedIn() && prevHash && prevHash !== window.location.hash) {
+    if (!confirmLeaving(prevHash, window.location.hash)) {
+      window.location.hash = prevHash;
+      return;
+    }
+    if (prevRouteView) saveScroll(prevRouteView);
+  }
+  currentHash = window.location.hash;
 
   // 登录页/未登录守卫：未登录访问任何路由都落到登录页
   if (route.view === 'login' || !isLoggedIn()) {
@@ -201,6 +232,9 @@ function render(): void {
     default:
       renderDashboard(root, route);
   }
+
+  // 恢复该视图上次的滚动位置（列表页返回记忆）
+  restoreScroll(route.view);
 }
 
 function navViewOf(view: string): string {

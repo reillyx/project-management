@@ -13,6 +13,7 @@ import {
   type TaskStatus,
 } from '../data/types';
 import { daysUntil, fmtDate, fmtMoney, LEVEL_META } from '../lib';
+import { setDirtyApp } from '../guard';
 
 let stageTaskLimit = 8; // 当前阶段任务默认展示条数
 
@@ -54,7 +55,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   const overview = (label: string, value: string, ef?: { key: string; raw: string; num?: boolean }) => `
     <div class="px-4 py-3">
       <div class="text-[11px] text-ink-faint">${label}</div>
-      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"${ef.num ? ' data-numeric="1"' : ''}` : ''}>${esc(value)}${ef ? `<span class="inline-flex align-middle ml-1.5 text-ink-faint">${icon('edit', 11)}</span>` : ''}</div>
+      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"${ef.num ? ' data-numeric="1"' : ''}` : ''}>${esc(value)}${ef ? `<span class="pencil-hint">${icon('edit', 11)}</span>` : ''}</div>
     </div>`;
 
   const timelineNodes = p.stages
@@ -87,7 +88,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     .map(t => `
       <tr class="border-b border-hair last:border-0" data-tid="${t.id}">
         <td class="table-td">
-          <span class="editable-cell" data-task-field="name" data-tid="${t.id}">${esc(t.name)}</span>${t.milestone ? ` <span class="text-[#B8860B]">${icon('star', 12)}</span>` : ''}
+          <span class="editable-cell" data-task-field="name" data-tid="${t.id}">${esc(t.name)}<span class="pencil-hint">${icon('edit', 10)}</span></span>${t.milestone ? ` <span class="text-[#B8860B]">${icon('star', 12)}</span>` : ''}
         </td>
         <td class="table-td"><span class="editable-cell" data-task-field="owner" data-tid="${t.id}">${esc(t.owner) || '—'}</span></td>
         <td class="table-td"><span class="editable-cell" data-task-field="status" data-tid="${t.id}">${taskStatusBadge(t.status)}</span></td>
@@ -120,8 +121,8 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   const clientRows = clientList
     .map(
       c => `<div class="flex items-center gap-2 py-1.5 border-b border-hair last:border-0">
-        <span class="editable flex-1 text-[13px] text-ink" data-client-field="name" data-cid="${c.id}" data-evalue="${esc(c.name)}">${esc(c.name)}</span>
-        <span class="editable flex-1 text-[12px] text-ink-soft" data-client-field="tel" data-cid="${c.id}" data-evalue="${esc(c.tel)}">${esc(c.tel)}</span>
+        <span class="editable flex-1 text-[13px] text-ink" data-client-field="name" data-cid="${c.id}" data-evalue="${esc(c.name)}">${esc(c.name)}<span class="pencil-hint">${icon('edit', 10)}</span></span>
+        <span class="editable flex-1 text-[12px] text-ink-soft" data-client-field="tel" data-cid="${c.id}" data-evalue="${esc(c.tel)}">${esc(c.tel)}<span class="pencil-hint">${icon('edit', 10)}</span></span>
         <button class="btn-ghost text-[#C00000] text-[12px] shrink-0" data-client-del="${c.id}" title="删除该甲方联系人">${icon('x', 13)}</button>
       </div>`,
     )
@@ -186,7 +187,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <button class="btn" data-back>${icon('chevron', 12)} 返回列表</button>
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-[16px] font-semibold text-ink editable" data-edit="name" data-evalue="${esc(p.name)}">${esc(p.name)}</span>
+          <span class="text-[16px] font-semibold text-ink editable" data-edit="name" data-evalue="${esc(p.name)}">${esc(p.name)}<span class="pencil-hint">${icon('edit', 11)}</span></span>
           ${priorityBadge(p.priority)}
         </div>
         <div class="text-[12px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
@@ -217,7 +218,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                 <span class="text-[13px] font-semibold text-ink">${p.progress}%</span>
               </div>
             </div>
-            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}</div></div>` : ''}
+            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}<span class="pencil-hint">${icon('edit', 11)}</span></div></div>` : ''}
           </div>
         </div>
 
@@ -643,16 +644,19 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     el.textContent = '';
     el.appendChild(input);
     input.focus();
+    setDirtyApp(true);
     const commit = () => {
       if (cancelled) return;
       let v = input.value.trim();
       if (el.dataset.numeric === '1') v = v.replace(/[^\d]/g, '');
       cfg.set(v);
       toast('已保存');
+      setDirtyApp(false);
     };
     const cancel = () => {
       cancelled = true;
       el.textContent = el.dataset.evalue ?? '';
+      setDirtyApp(false);
     };
     input.addEventListener('blur', commit);
     input.addEventListener('keydown', (e: Event) => {
@@ -730,6 +734,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       el.textContent = '';
       el.appendChild(input);
       input.focus();
+      setDirtyApp(true);
       if (field === 'tel') (input as HTMLInputElement).type = 'tel';
       let cancelled = false;
       const commit = () => {
@@ -738,10 +743,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         const list = readClients().map(c => (c.id === cid ? { ...c, [field]: val } : c));
         saveClients(list);
         toast('甲方对接人已更新');
+        setDirtyApp(false);
       };
       const cancel = () => {
         cancelled = true;
         el.textContent = el.dataset.evalue ?? '';
+        setDirtyApp(false);
       };
       input.addEventListener('blur', commit);
       input.addEventListener('keydown', (ke) => {

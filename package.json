@@ -18,7 +18,8 @@
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "mammoth": "^1.12.2",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "xlsx-js-style": "^1.2.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",

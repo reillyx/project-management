@@ -236,6 +236,91 @@ export async function exportXlsx(filename: string, sheetTitle: string, rows: (st
   XLSX.writeFile(wb, filename);
 }
 
+/** 带样式的 .xlsx 导出（品牌色表头 + 红色逾期行），基于 xlsx-js-style */
+export function exportXlsxStyled(filename: string, sheetTitle: string, header: (string | number)[], body: (string | number)[][], opts: { redRows?: number[] } = {}): void {
+  // 同步、异步两种入口都尝试：优先走 xlsx-js-style（支持样式）
+  void (async () => {
+    let XLSX: typeof import('xlsx');
+    try {
+      XLSX = (await import('xlsx-js-style')) as unknown as typeof import('xlsx');
+    } catch {
+      XLSX = await import('xlsx');
+    }
+    const all = [header, ...body];
+    const ws = XLSX.utils.aoa_to_sheet(all);
+    const redRow = opts.redRows ?? [];
+    // 为单元格写样式：表头品牌色白字，指定行红色
+    all.forEach((row, r) => {
+      row.forEach((_, c) => {
+        const addr = XLSX.utils.encode_cell({ r, c });
+        const cell = ws[addr];
+        if (!cell) return;
+        if (r === 0) {
+          cell.s = {
+            fill: { patternType: 'solid', fgColor: { rgb: '5B9BD5' } },
+            font: { bold: true, color: { rgb: 'FFFFFF' } },
+            alignment: { horizontal: 'center', vertical: 'center' },
+          };
+        } else if (redRow.includes(r - 1)) {
+          cell.s = { font: { color: { rgb: 'C00000' }, bold: true } };
+        } else {
+          cell.s = { alignment: { vertical: 'center' } };
+        }
+      });
+    });
+    ws['!cols'] = (header as unknown[]).map(() => ({ wch: 16 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, (sheetTitle || 'Sheet1').slice(0, 31));
+    XLSX.writeFile(wb, filename);
+  })();
+}
+
+interface ReportSheet {
+  title: string;
+  header: (string | number)[];
+  body: (string | number)[][];
+  redRows?: number[];
+}
+
+/** 单工作簿多工作表导出：表头品牌色 #5B9BD5 白字，redRows 指定行红色标注 */
+export function exportXlsxReport(filename: string, sheets: ReportSheet[]): void {
+  void (async () => {
+    let XLSX: typeof import('xlsx');
+    try {
+      XLSX = (await import('xlsx-js-style')) as unknown as typeof import('xlsx');
+    } catch {
+      XLSX = await import('xlsx');
+    }
+    const wb = XLSX.utils.book_new();
+    sheets.forEach(sh => {
+      const all = [sh.header, ...sh.body];
+      const ws = XLSX.utils.aoa_to_sheet(all);
+      const red = sh.redRows ?? [];
+      all.forEach((row, r) => {
+        row.forEach((_, c) => {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          const cell = ws[addr];
+          if (!cell) return;
+          if (r === 0) {
+            cell.s = {
+              fill: { patternType: 'solid', fgColor: { rgb: '5B9BD5' } },
+              font: { bold: true, color: { rgb: 'FFFFFF' } },
+              alignment: { horizontal: 'center', vertical: 'center' },
+            };
+          } else if (red.includes(r - 1)) {
+            cell.s = { font: { color: { rgb: 'C00000' }, bold: true } };
+          } else {
+            cell.s = { alignment: { vertical: 'center' } };
+          }
+        });
+      });
+      ws['!cols'] = (sh.header as unknown[]).map(() => ({ wch: 16 }));
+      XLSX.utils.book_append_sheet(wb, ws, (sh.title || 'Sheet1').slice(0, 31));
+    });
+    XLSX.writeFile(wb, filename);
+  })();
+}
+
 /** 由主色派生同色系深浅色（供 CSS 变量使用） */
 export function themeVars(brand: string): { deep: string; soft: string } {
   const hex = brand.replace('#', '');

@@ -1,8 +1,84 @@
 // 数据导出：Excel 项目清单 + 汇总报告
-import { activeStageIndex, getProjects, getProject, getTeam } from '../store';
-import { PHASE_META, type Project } from '../data/types';
-import { downloadText, exportXlsx, fmtISO } from '../lib';
+import { activeStageIndex, collectReminders, getProjects, getProject, getTeam } from '../store';
+import { PHASE_META, type PhaseKey, type Project, type StageStatus } from '../data/types';
+import { downloadText, exportXlsx, exportXlsxReport, fmtISO } from '../lib';
 import { esc, icon, toast } from '../ui';
+
+/** 生成「项目汇总报告」Excel：单工作簿 3 工作表（总览 + 逾期红标 + 近7天到期） */
+export function exportSummaryReport(): void {
+  const projects = getProjects();
+  const today = new Date();
+  const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
+  const fmtD = (d?: string): string => (d ? fmtISO(d) : '');
+
+  const stageName = (s?: { key?: string; status?: StageStatus }): string =>
+    s && s.key && PHASE_META[s.key as PhaseKey] ? PHASE_META[s.key as PhaseKey].name : '';
+
+  // 逾期项目：计划结束已过（取最后一个未完成阶段）
+  const overdue = projects
+    .map(p => {
+      const active = p.stages.find(s => s.status !== 'done');
+      const ref = active && active.planEnd ? active : p.stages[p.stages.length - 1];
+      if (!ref?.planEnd) return null;
+      const days = Math.ceil((new Date(ref.planEnd).getTime() - today.getTime()) / 86400000);
+      return days < 0 ? { p, days: Math.abs(days), ref } : null;
+    })
+    .filter((x): x is { p: Project; days: number; ref: Project['stages'][number] } => !!x)
+    .sort((a, b) => b.days - a.days);
+
+  // 近7天到期任务
+  const dueSoon = collectReminders()
+    .map(r => ({ ...r, days: Math.ceil((new Date(r.date).getTime() - today.getTime()) / 86400000) }))
+    .filter(r => r.days >= 0 && r.days <= 7)
+    .sort((a, b) => a.days - b.days);
+
+  exportXlsxReport(`项目汇总报告_${stamp}.xlsx`, [
+    {
+      title: '项目总览',
+      header: ['项目编号', '项目名称', '客户', '当前阶段', '进度%', '计划开始', '计划结束', '优先级'],
+      body: projects.map(p => {
+        const ai = activeStageIndex(p);
+        const cur = p.stages[ai];
+        return [
+          p.code,
+          p.name,
+          p.customer,
+          cur && cur.status !== 'done' ? stageName(cur) : '已完成',
+          p.progress,
+          fmtD(p.planStart),
+          fmtD(p.planEnd),
+          p.priority === 'urgent' ? '紧急' : p.priority === 'high' ? '重要' : '普通',
+        ];
+      }),
+    },
+    {
+      title: '逾期项目',
+      header: ['项目编号', '项目名称', '客户', '进行中阶段', '计划结束', '逾期天数'],
+      body: overdue.map(o => [
+        o.p.code,
+        o.p.name,
+        o.p.customer,
+        o.p.stages.filter(s => s.status === 'active').map(stageName).filter(Boolean).join('、') || '—',
+        fmtD(o.ref.planEnd),
+        o.days,
+      ]),
+      redRows: overdue.map((_, i) => i),
+    },
+    {
+      title: '近7天到期任务',
+      header: ['项目编号', '项目名称', '任务/阶段', '级别', '日期', '剩余天数'],
+      body: dueSoon.map(r => [
+        r.code,
+        r.projectName,
+        r.title,
+        r.level === 'overdue' ? '已逾期' : r.level === 'urgent' ? '紧急' : '预警',
+        fmtD(r.date),
+        r.days,
+      ]),
+    },
+  ]);
+  toast('已导出项目汇总报告（Excel）');
+}
 
 function label(c: string): string {
   return c === 'tech' ? '技术支持' : c === 'dev' ? '开发' : c === 'sales' ? '销售' : '';
@@ -211,12 +287,12 @@ export function renderExport(root: HTMLElement): void {
       </div>
 
       <div class="space-y-4">
-        ${['项目清单(Excel)', '单项目明细(Excel)', '团队成员表(Excel)', '汇总报告(HTML)']
+        ${['项目清单(Excel)', '单项目明细(Excel)', '团队成员表(Excel)', '汇总报告(HTML)', '项目汇总报告(Excel)']
           .map(
             (t, i) => `
           <button class="card w-full text-left p-4 hover:shadow-md transition-shadow" data-ex-type="${i}">
             <div class="flex items-center gap-2 text-[13px] font-semibold text-ink">${icon(
-              i === 3 ? 'doc' : 'export',
+              i === 3 || i === 4 ? 'doc' : 'export',
               15,
             )} ${t}</div>
             <div class="text-[11px] text-ink-faint mt-1">${
@@ -226,7 +302,9 @@ export function renderExport(root: HTMLElement): void {
                   ? '勾选项目的阶段 + 任务明细'
                   : i === 2
                     ? '团队成员基本信息表'
-                    : '项目数量/阶段分布/逾期与汇总'
+                    : i === 3
+                      ? '项目数量/阶段分布/逾期与汇总'
+                      : '总览 + 逾期清单(红标) + 近7天到期任务'
             }</div>
           </button>`,
           )
@@ -275,7 +353,8 @@ export function renderExport(root: HTMLElement): void {
         }
         ids.forEach(exportProjectDetail);
       } else if (t === 2) exportTeamExcel();
-      else exportReport();
+      else if (t === 3) exportReport();
+      else exportSummaryReport();
     });
   });
 }

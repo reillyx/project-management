@@ -213,6 +213,25 @@ body {
   outline: 1px dashed #5b9bd5;
   color: #3d74a8;
 }
+
+/* 编辑发现性：pencil 提示默认隐藏，宿主悬停显示，点击可编辑 */
+.pencil-hint {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 5px;
+  color: #9aa7b8;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  cursor: pointer;
+  flex: none;
+  line-height: 1;
+  user-select: none;
+}
+.pencil-hint:hover { color: #3d74a8; }
+.editable:hover > .pencil-hint,
+.editable-cell:hover > .pencil-hint,
+[data-client-field]:hover > .pencil-hint { opacity: 1; }
 .c-badge {
   display: inline-flex;
   align-items: center;
