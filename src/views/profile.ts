@@ -1,6 +1,7 @@
-// 个人中心：基本资料、头像、修改密码、系统设置预留
+// 个人中心：基本资料、头像、修改密码、电子签名、系统设置预留
 import { changePassword, getAuthData, saveProfile, type Profile } from '../auth';
 import { icon, toast } from '../ui';
+import { renderSignatureManager } from './signature';
 
 export function renderProfile(root: HTMLElement): void {
   const p: Profile = getAuthData().profile;
@@ -64,6 +65,11 @@ export function renderProfile(root: HTMLElement): void {
     </div>
 
     <div class="card">
+      <div class="card-title flex items-center gap-2">${icon('edit', 16)} 电子签名</div>
+      <div id="sigManage"></div>
+    </div>
+
+    <div class="card">
       <div class="card-title flex items-center gap-2">${icon('settings', 16)} 系统设置</div>
       <div class="grid grid-cols-2 gap-4">
         <label class="block">
@@ -84,6 +90,9 @@ export function renderProfile(root: HTMLElement): void {
   </div>`;
 
   const val = (id: string): string => (root.querySelector(id) as HTMLInputElement | null)?.value.trim() ?? '';
+
+  const sigWrap = root.querySelector('#sigManage') as HTMLElement | null;
+  if (sigWrap) renderSignatureManager(sigWrap);
 
   const avatarInput = root.querySelector('#avatarInput') as HTMLInputElement | null;
   let avatar = p.avatar;

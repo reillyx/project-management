@@ -1,8 +1,8 @@
 // 全局状态与 hash 路由
 import { PROJECTS, TEMPLATES, TEAM } from './data/mock';
-import type { Project, ProjectStage, TemplateDoc, TeamMember } from './data/types';
+import type { Project, ProjectStage, Signature, TemplateDoc, TeamMember } from './data/types';
 import { PHASE_META } from './data/types';
-import { diffDays, remindLevel, todayISO } from './lib';
+import { diffDays, remindLevel, todayISO, presetSignature } from './lib';
 
 // 可编辑状态：支持项目 / 成员 的增删改查
 export const state = {
@@ -69,6 +69,38 @@ export function removeTemplate(id: string): void {
 /** 设为默认：同一时间仅一个默认模板 */
 export function setDefaultTemplate(id: string): void {
   templateState = templateState.map(t => ({ ...t, isDefault: t.id === id }));
+  publish();
+}
+
+// ---------- 电子签名 ----------
+let sigState: Signature[] = [{
+  id: 'sig_preset',
+  name: '张启凡',
+  dataURL: presetSignature('张启凡'),
+  createdAt: new Date().toISOString().slice(0, 10),
+  isDefault: true,
+}];
+export function getSignatures(): Signature[] {
+  return sigState;
+}
+export function setSignatures(list: Signature[]): void {
+  sigState = list.length ? list.map(s => ({ ...s })) : sigState;
+}
+export function addSignature(s: Signature): void {
+  if (sigState.length === 0) s.isDefault = true;
+  sigState.push(s);
+  publish();
+}
+export function setDefaultSignature(id: string): void {
+  sigState = sigState.map(s => ({ ...s, isDefault: s.id === id }));
+  publish();
+}
+export function removeSignature(id: string): void {
+  const idx = sigState.findIndex(s => s.id === id);
+  if (idx < 0) return;
+  const wasDefault = sigState[idx].isDefault === true;
+  sigState = sigState.filter(s => s.id !== id);
+  if (wasDefault && sigState.length) sigState[0].isDefault = true;
   publish();
 }
 

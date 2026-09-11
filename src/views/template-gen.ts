@@ -1,7 +1,7 @@
 // 生成文档：选择模板与项目 → 字段自动填充 → 预览 → 导出 Word
 import { getProjects, getTemplates, getProject } from '../store';
 import type { Project, TemplateDoc } from '../data/types';
-import { fillTemplateHTML, exportWordDoc } from './template-doc';
+import { fillTemplateHTML, exportWordDoc, setSignatureHeight } from './template-doc';
 import { textToHtml } from './template-editor';
 import { icon } from '../ui';
 
@@ -36,8 +36,18 @@ export function openGenModal(tid?: string, projectId?: string): void {
       <div id="genPreview" class="tpl-sheet"></div>
     </div>
     <div class="flex items-center justify-between px-5 py-3 border-t border-hair bg-canvas/40 shrink-0 rounded-b-lg">
-      <span id="genFields" class="text-[11px] text-ink-faint"></span>
-      <div class="flex gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="genFields" class="text-[11px] text-ink-faint truncate"></span>
+        <label class="flex items-center gap-1.5 text-[11px] text-ink-soft shrink-0 ml-2">
+          ${icon('edit', 12)} 签名大小
+          <select id="genSig" class="input !w-[74px] !py-1 !text-[11px]">
+            <option value="28">小</option>
+            <option value="40" selected>中</option>
+            <option value="56">大</option>
+          </select>
+        </label>
+      </div>
+      <div class="flex gap-2 shrink-0">
         <button class="g-close btn">关闭</button>
         <button id="genExport" class="btn-primary">${icon('download', 14)} 导出 Word</button>
       </div>
@@ -68,6 +78,10 @@ export function openGenModal(tid?: string, projectId?: string): void {
   };
   pSel.addEventListener('change', renderPreview);
   tSel.addEventListener('change', renderPreview);
+  bg.querySelector('#genSig')?.addEventListener('change', e => {
+    setSignatureHeight(Number((e.target as HTMLSelectElement).value));
+    renderPreview();
+  });
   renderPreview();
 
   bg.querySelector('#genExport')?.addEventListener('click', () => {

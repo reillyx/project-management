@@ -1,6 +1,7 @@
 // 模板字段、占位符、Word 导出与 docx 解析的共享逻辑
 import type { Project } from '../data/types';
 import { fmtDate, todayISO } from '../lib';
+import { currentSignature, signatureImg } from './signature';
 
 /** 可插入的动态字段（系统自动维护） */
 export interface FieldDef {
@@ -26,6 +27,7 @@ export const FIELD_DEFS: FieldDef[] = [
   { name: '开发', label: '开发', group: '人员', builtin: true },
   { name: '甲方联系人', label: '甲方联系人', group: '人员', builtin: true },
   { name: '项目进度', label: '总体进度', group: '基本信息', builtin: true },
+  { name: '签名', label: '我的电子签名', group: '人员', builtin: true },
 ];
 
 /** 模板类型（上传/新建时可选） */
@@ -88,19 +90,35 @@ export function fillTemplateHTML(html: string, p: Project): string {
   const replaced = html.replace(
     /<span[^>]*class="tpl-ph"[^>]*data-field="([^"]+)"[^>]*>[\s\S]*?<\/span>/g,
     (_m, name: string) => {
-      const v = values[name];
-      return v != null && v !== '' ? escHtml(v) : `<span style="color:#C00000">【${name}待补充】</span>`;
+      const n = name.trim();
+      if (n === '签名') {
+        const sig = currentSignature();
+        return sig ? signatureImg(sig, sigH) : `<span style="color:#C00000">【请先到个人中心设置电子签名】</span>`;
+      }
+      const v = values[n];
+      return v != null && v !== '' ? escHtml(v) : `<span style="color:#C00000">【${n}待补充】</span>`;
     },
   );
   // 兼容纯文本 {字段} 写法
   return replaced.replace(/\{([^}]+)\}/g, (_m, name: string) => {
-    const v = values[name.trim()];
-    return v != null && v !== '' ? escHtml(v) : `【${name.trim()}待补充】`;
+    const n = name.trim();
+    if (n === '签名') {
+      const sig = currentSignature();
+      return sig ? signatureImg(sig, sigH) : `【请先到个人中心设置电子签名】`;
+    }
+    const v = values[n];
+    return v != null && v !== '' ? escHtml(v) : `【${n}待补充】`;
   });
 }
 
 function escHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+let sigH = 40;
+/** 设置生成文档中电子签名的高度（等比缩放），默认 40px */
+export function setSignatureHeight(px: number): void {
+  sigH = Math.max(16, Math.min(80, Math.round(px)));
 }
 
 /** 导出为 Word(.doc)：以 HTML 包裹，保留富文本格式 */

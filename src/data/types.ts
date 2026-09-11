@@ -113,6 +113,15 @@ export interface TemplateDoc {
   builtin?: boolean; // 是否预置模板（不可删除）
 }
 
+/** 电子签名 */
+export interface Signature {
+  id: string;
+  name: string; // 签名名称，如「张启凡」
+  dataURL: string; // PNG / SVG data URL（透明底）
+  createdAt: string;
+  isDefault?: boolean;
+}
+
 export interface Reminder {
   targetName: string;
   projectId: string;

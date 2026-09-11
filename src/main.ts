@@ -3,10 +3,12 @@ import {
   getProjects,
   getTeam,
   getTemplates,
+  getSignatures,
   parseRoute,
   setProjects,
   setTeam,
   setTemplates,
+  setSignatures,
 } from './store';
 import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser } from './views/layout';
 import { renderDashboard } from './views/dashboard';
@@ -71,6 +73,7 @@ async function persist(): Promise<void> {
       projects: getProjects(),
       team: getTeam(),
       templates: getTemplates(),
+      signatures: getSignatures(),
       settings: { seeded },
     });
   } catch {
@@ -99,6 +102,7 @@ async function boot(): Promise<void> {
     if (Array.isArray(s.templates) && hasRichTemplates) {
       setTemplates(s.templates);
     }
+    if (Array.isArray(s.signatures)) setSignatures(s.signatures);
     await persist();
     render();
   } catch {

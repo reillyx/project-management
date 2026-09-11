@@ -192,3 +192,28 @@ export function escapeHtml(s: string): string {
 
 export { Project };
 export type { Project as ProjectType } from './data/types';
+
+/** 预置草书「张启凡」签名：手写感连续笔触，透明底 SVG dataURL */
+export function presetSignature(name = '张启凡'): string {
+  const w = 420;
+  const h = 130;
+  const n = Math.max(2, name.length);
+  const step = w / (n * 2.2);
+  let path = '';
+  let x = 26;
+  let up = true;
+  for (let i = 0; i < n * 2; i++) {
+    const nx = x + step;
+    const peak = up ? 20 + (i % 2) * 13 : h - 20 - (i % 2) * 13;
+    path += ` C${(x + step * 0.5).toFixed(1)},${up ? 12 : 106} ${(nx - step * 0.5).toFixed(1)},${up ? 118 : 16} ${nx.toFixed(1)},${peak}`;
+    x = nx;
+    up = !up;
+  }
+  const d = 'M26,70' + path;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">` +
+    `<path d="${d}" fill="none" stroke="#1F2A38" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" transform="translate(6,5)" fill="none" stroke="rgba(31,42,56,0.12)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}

@@ -777,7 +777,7 @@ const RICH_TPL: Record<string, { fields: string[]; isDefault?: boolean; html: st
 <h2>三、签字确认</h2>
 <table>
 <tr><th>甲方（客户）</th><th>乙方（承建方）</th></tr>
-<tr><td style="height:64px">签字（盖章）：<br/>日期：${ph('交付日期')}</td><td style="height:64px">签字（盖章）：<br/>日期：${ph('当前日期')}</td></tr>
+<tr><td style="height:64px">签字（盖章）：<br/>甲方签名：____________<br/>日期：${ph('交付日期')}</td><td style="height:64px">签字（盖章）：<br/>${ph('签名')}<br/>日期：${ph('当前日期')}</td></tr>
 </table>`,
   },
   t3: {
@@ -883,7 +883,7 @@ ${[1, 2, 3, 4, 5, 6].map(n => `<tr><td>${n}</td><td>&nbsp;</td><td>&nbsp;</td><t
 <ol><li>上线前完成数据核对与最终配置确认；</li><li>上线当日由 ${ph('技术支持')} 现场保障，${ph('项目经理')} 全程跟进；</li><li>切换后进入运行观察期。</li></ol>
 <h2>三、注意事项</h2>
 <p>上线期间如遇问题，请及时联系项目组，我方将第一时间响应处理。</p>
-<p style="text-align:right;margin-top:24px">项目组<br/>${ph('交付日期')}</p>`,
+<p style="text-align:right;margin-top:24px">项目组<br/>${ph('签名')}<br/><span style="color:#9AA7B8;font-size:10pt">${ph('当前日期')}</span></p>`,
   },
   t9: {
     fields: ['项目名称', '甲方名称', '当前日期', '项目经理'],
@@ -906,7 +906,7 @@ ${[1, 2, 3, 4, 5, 6].map(n => `<tr><td>${n}</td><td>&nbsp;</td><td>&nbsp;</td><t
 <h2>三、变更确认</h2>
 <table>
 <tr><th>甲方（客户）确认</th><th>乙方（承建方）确认</th></tr>
-<tr><td style="height:56px">签字（盖章）：</td><td style="height:56px">签字（盖章）：</td></tr>
+<tr><td style="height:56px">签字（盖章）：<br/>${ph('签名')}</td><td style="height:56px">签字（盖章）：<br/>日期：${ph('当前日期')}</td></tr>
 </table>`,
   },
   t10: {
