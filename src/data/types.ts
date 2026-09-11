@@ -177,4 +177,21 @@ export interface Project {
   clients?: { id: string; name: string; tel: string }[];
   /** 我方成员快照（按角色），取自团队成员库 */
   teamOf?: Record<'tech' | 'sales' | 'dev', { id: string; name: string; tel: string }[]>;
+  /** 产品/设备明细（产品详情） */
+  products?: ProductItem[];
+}
+
+/** 产品/设备明细项（产品详情） */
+export interface ProductItem {
+  id: string;
+  /** 产品/设备名称 */
+  name: string;
+  /** 规格/型号 */
+  spec: string;
+  /** 数量 */
+  qty: string;
+  /** 所用系统（操作系统/运行平台） */
+  system: string;
+  /** 与什么系统集成/对接 */
+  integrate: string;
 }

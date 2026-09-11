@@ -42,6 +42,7 @@ const paths: Record<string, string> = {
   megaphone: 'M3 11l14-6v14L3 13zM19 8v8M6 11v5',
   alert: 'M12 3l9 17H3zM12 10v4m0 3h.01',
   folder: 'M3 5h7l2 2h9v12H3z',
+  box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
   calendar: 'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
   users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 21v-2a5 5 0 0 1 7-4.6M15 5a3 3 0 1 1 0 6M15 15a5 5 0 0 1 5 5v1H10v-1a5 5 0 0 1 5-5z',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13 6l4 4',

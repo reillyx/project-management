@@ -100,6 +100,18 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       </tr>`)
     .join('');
 
+  const products = p.products ?? [];
+  const productRows = products.length
+    ? products.map(item => `<tr data-product-id="${esc(item.id)}">
+        <td class="table-td"><span class="editable-cell" data-product-field="name" data-pid="${esc(item.id)}">${esc(item.name) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
+        <td class="table-td"><span class="editable-cell" data-product-field="spec" data-pid="${esc(item.id)}">${esc(item.spec) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
+        <td class="table-td text-center"><span class="editable-cell" data-product-field="qty" data-pid="${esc(item.id)}">${esc(item.qty) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
+        <td class="table-td"><span class="editable-cell" data-product-field="system" data-pid="${esc(item.id)}">${esc(item.system) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
+        <td class="table-td"><span class="editable-cell" data-product-field="integrate" data-pid="${esc(item.id)}">${esc(item.integrate) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
+        <td class="table-td text-right whitespace-nowrap"><button class="text-brand-deep hover:underline text-[12px] mr-2" data-product-edit="${esc(item.id)}">编辑</button><button class="text-[#C00000] hover:underline text-[12px]" data-product-del="${esc(item.id)}">删除</button></td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" class="table-td text-center text-ink-faint">暂无产品/设备明细，点击右上「添加产品」录入设备、数量、所用系统与集成系统</td></tr>`;
+
   const logRows = (p.logs ?? [])
     .slice()
     .reverse()
@@ -226,25 +238,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
 
         <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
-          <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
-            ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
-            ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
-            ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
-            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
-            <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
-              <div class="text-[11px] text-ink-faint">合同附件（自动填充上传）</div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[10px] text-ink-faint">${(p.contract?.files?.length || 0)} 个</span>
-                <button id="ctUpload" class="btn py-1 px-2.5">${icon('upload', 13)} 上传附件</button>
-                <input id="ctFile" type="file" multiple class="hidden">
-              </div>
-            </div>
-            <div id="ctFiles" class="col-span-2 md:col-span-4 flex flex-col gap-1.5 px-4 pb-3">${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between bg-[#F8FAFC] border border-line rounded px-2.5 py-1.5"><span class="flex items-center gap-1.5 text-[12px] text-ink min-w-0"><span class="shrink-0">${icon('doc', 12)}</span><span class="truncate">${esc(f.name)}</span><span class="text-[10px] text-ink-faint shrink-0">${(f.size / 1024).toFixed(0)}KB</span></span><button data-del-file="${esc(f.name)}" class="text-ink-faint hover:text-[#C00000] ml-2">${icon('x', 12)}</button></div>`).join('')}</div>
-          </div>
-        </div>
-
-        <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
             <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint"></span></span>
             <div class="flex items-center gap-2">
@@ -305,6 +298,43 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 操作日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录</span></div>
           <div class="divide-y divide-hair bg-white">${logRows}</div>
+        </div>
+      </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
+          <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('box', 15)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">（设备 / 系统 / 集成清单）</span></span>
+          <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加产品</button>
+        </div>
+        <table class="w-full"><thead class="bg-canvas/50"><tr>
+          <th class="table-th text-left">产品/设备名称</th>
+          <th class="table-th text-left">规格/型号</th>
+          <th class="table-th">数量</th>
+          <th class="table-th text-left">所用系统</th>
+          <th class="table-th text-left">集成/对接系统</th>
+          <th class="table-th w-20 text-right">操作</th>
+        </tr></thead><tbody id="productRows">
+          ${productRows}
+        </tbody></table>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
+        <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
+          ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
+          ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
+          ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
+          ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
+          <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
+            <div class="text-[11px] text-ink-faint">合同附件（自动填充上传）</div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[10px] text-ink-faint">${(p.contract?.files?.length || 0)} 个</span>
+              <button id="ctUpload" class="btn py-1 px-2.5">${icon('upload', 13)} 上传附件</button>
+              <input id="ctFile" type="file" multiple class="hidden">
+            </div>
+          </div>
+          <div id="ctFiles" class="col-span-2 md:col-span-4 flex flex-col gap-1.5 px-4 pb-3">${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between bg-[#F8FAFC] border border-line rounded px-2.5 py-1.5"><span class="flex items-center gap-1.5 text-[12px] text-ink min-w-0"><span class="shrink-0">${icon('doc', 12)}</span><span class="truncate">${esc(f.name)}</span><span class="text-[10px] text-ink-faint shrink-0">${(f.size / 1024).toFixed(0)}KB</span></span><button data-del-file="${esc(f.name)}" class="text-ink-faint hover:text-[#C00000] ml-2">${icon('x', 12)}</button></div>`).join('')}</div>
         </div>
       </div>
     </div>
@@ -625,6 +655,74 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     });
   });
 
+  // ===== 产品详情：新增 / 编辑 / 删除 =====
+  root.querySelector('[data-product-add]')?.addEventListener('click', () => {
+    const proj = cur();
+    if (!proj) return;
+    openProductModal(root, {
+      title: '添加产品/设备',
+      defaults: { name: '', spec: '', qty: '', system: '', integrate: '' },
+      onSave: f => {
+        const item = { id: `prod_${Date.now()}`, ...f };
+        updateProject(proj.id, { products: [...(proj.products ?? []), item] });
+        addLog({ action: 'create', target: 'product', projectId: proj.id, detail: `「${proj.name}」新增产品「${f.name}」` });
+        toast(`已添加产品「${f.name}」`);
+      },
+    });
+  });
+  root.querySelectorAll<HTMLElement>('[data-product-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const proj = cur();
+      if (!proj) return;
+      const item = (proj.products ?? []).find(x => x.id === btn.dataset.productEdit);
+      if (!item) return;
+      openProductModal(root, {
+        title: '编辑产品/设备',
+        defaults: { name: item.name, spec: item.spec, qty: item.qty, system: item.system, integrate: item.integrate },
+        onSave: f => {
+          updateProject(proj.id, { products: (proj.products ?? []).map(x => (x.id === item.id ? { ...x, ...f } : x)) });
+          addLog({ action: 'update', target: 'product', projectId: proj.id, detail: `「${proj.name}」修改产品「${item.name}」` });
+          toast('产品信息已保存');
+        },
+      });
+    });
+  });
+  root.querySelectorAll<HTMLElement>('[data-product-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const proj = cur();
+      if (!proj) return;
+      const item = (proj.products ?? []).find(x => x.id === btn.dataset.productDel);
+      if (!item) return;
+      confirmPopover(btn, {
+        title: `确认删除产品「${esc(item.name)}」？删除后不可恢复。`,
+        onConfirm: () => {
+          updateProject(proj.id, { products: (proj.products ?? []).filter(x => x.id !== item.id) });
+          addLog({ action: 'delete', target: 'product', projectId: proj.id, detail: `「${proj.name}」删除产品「${item.name}」` });
+          toast('产品已删除');
+        },
+      });
+    });
+  });
+  // 行内字段（名称/规格/数量/系统/集成）快速编辑 → 复用弹框
+  root.querySelectorAll<HTMLElement>('[data-product-field]').forEach(cell => {
+    cell.addEventListener('click', (ev: MouseEvent) => {
+      ev.stopPropagation();
+      const proj = cur();
+      if (!proj) return;
+      const pid = cell.dataset.pid || '';
+      const item = (proj.products ?? []).find(x => x.id === pid);
+      if (!item) return;
+      openProductModal(root, {
+        title: '编辑产品/设备',
+        defaults: { name: item.name, spec: item.spec, qty: item.qty, system: item.system, integrate: item.integrate },
+        onSave: f => {
+          updateProject(proj.id, { products: (proj.products ?? []).map(x => (x.id === pid ? { ...x, ...f } : x)) });
+          toast('产品信息已保存');
+        },
+      });
+    });
+  });
+
   // 总体进度为自动计算（由阶段状态推导），无需手动拖拽
 
   const baseContract = (): NonNullable<Project['contract']> => ({ no: '', name: '', amount: '', signDate: '', payment: '' });
@@ -916,6 +1014,74 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
   function close(): void { bg.remove(); }
   setTimeout(() => (bg.querySelector('#tm-name') as HTMLInputElement)?.focus(), 0);
 }
+
+// ===== 产品详情：新增/编辑弹框 =====
+interface ProductForm {
+  name: string;
+  spec: string;
+  qty: string;
+  system: string;
+  integrate: string;
+}
+
+function openProductModal(root: HTMLElement, opts: {
+  title: string;
+  defaults: ProductForm;
+  onSave: (f: ProductForm) => void;
+}): void {
+  const d = opts.defaults;
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `
+    <div class="modal" style="max-width:560px">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+        <span class="text-[15px] font-semibold text-ink">${icon('box', 16)} ${opts.title}</span>
+        <button class="text-ink-faint hover:text-ink" data-pm-close>${icon('x', 18)}</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <label class="block"><span class="text-[12px] text-ink-soft">产品/设备名称 <span class="text-[#E36C0A]">*</span></span>
+          <input id="pm-name" class="input w-full mt-1" placeholder="如：智能印章一体机 / 门禁控制器" value="${esc(d.name)}" />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block"><span class="text-[12px] text-ink-soft">规格/型号</span>
+            <input id="pm-spec" class="input w-full mt-1" placeholder="如：YYZ-01" value="${esc(d.spec)}" />
+          </label>
+          <label class="block"><span class="text-[12px] text-ink-soft">数量</span>
+            <input id="pm-qty" class="input w-full mt-1" placeholder="如：5 台 / 1 套" value="${esc(d.qty)}" />
+          </label>
+        </div>
+        <label class="block"><span class="text-[12px] text-ink-soft">所用系统（操作系统 / 运行平台）</span>
+          <input id="pm-system" class="input w-full mt-1" placeholder="如：Windows 10 专业版 / 安卓" value="${esc(d.system)}" />
+        </label>
+        <label class="block"><span class="text-[12px] text-ink-soft">集成 / 对接系统</span>
+          <input id="pm-integrate" class="input w-full mt-1" placeholder="如：OA 系统 / 企业微信 / 门禁平台" value="${esc(d.integrate)}" />
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
+        <button class="btn" data-pm-cancel>取消</button>
+        <button class="btn-primary" data-pm-save>保存</button>
+      </div>
+    </div>`;
+  const close = (): void => bg.remove();
+  bg.addEventListener('click', (ev: MouseEvent) => { if (ev.target === bg) close(); });
+  bg.querySelector('[data-pm-close]')?.addEventListener('click', close);
+  bg.querySelector('[data-pm-cancel]')?.addEventListener('click', close);
+  bg.querySelector('[data-pm-save]')?.addEventListener('click', () => {
+    const name = (bg.querySelector('#pm-name') as HTMLInputElement).value.trim();
+    if (!name) { toast('请填写产品/设备名称', 'warn'); return; }
+    opts.onSave({
+      name,
+      spec: (bg.querySelector('#pm-spec') as HTMLInputElement).value.trim(),
+      qty: (bg.querySelector('#pm-qty') as HTMLInputElement).value.trim(),
+      system: (bg.querySelector('#pm-system') as HTMLInputElement).value.trim(),
+      integrate: (bg.querySelector('#pm-integrate') as HTMLInputElement).value.trim(),
+    });
+    close();
+  });
+  root.appendChild(bg);
+  setTimeout(() => (bg.querySelector('#pm-name') as HTMLInputElement)?.focus(), 0);
+}
+
 
 // 靠近触发元素的内联确认浮层（替代浏览器原生 confirm）
 function confirmPopover(anchor: HTMLElement, opts: { title: string; confirmText?: string; onConfirm: () => void }): void {
