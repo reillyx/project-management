@@ -112,38 +112,44 @@ export function renderTeam(root: HTMLElement): void {
         <span class="text-[11px] font-normal text-ink-faint">供项目「产品详情」选用，保存后全局生效</span>
       </div>
 
-      <div class="mt-3 border border-line rounded-lg overflow-x-auto">
-        <table class="w-full" style="min-width:520px">
-          <thead>
-            <tr class="text-left text-[12px] text-ink-faint border-b border-line bg-canvas/50">
-              <th class="py-1.5 px-3 font-medium">产品 / 设备名称</th>
-              <th class="py-1.5 px-3 font-medium">规格 / 单位</th>
-              <th class="py-1.5 px-3 font-medium text-right">操作</th>
-            </tr>
-          </thead>
-          <tbody>${catalogRows || '<tr><td colspan="3" class="px-4 py-4 text-center text-[12px] text-ink-faint">暂无产品目录</td></tr>'}</tbody>
-        </table>
-      </div>
-      <div class="mt-2 flex">
-        <button id="prodNew" class="btn ml-auto">${icon('plus', 13)} 新增产品</button>
-      </div>
-
-      <div class="mt-3 pt-3 border-t border-hair space-y-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-[13px] font-medium text-ink">对接系统版本</span>
-            <div class="flex-1"></div>
-            <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="sys">${icon('plus', 12)} 添加</button>
+      <div class="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- 左：产品目录 -->
+        <div class="flex flex-col">
+          <div class="border border-line rounded-lg overflow-x-auto flex-1">
+            <table class="w-full">
+              <thead>
+                <tr class="text-left text-[12px] text-ink-faint border-b border-line bg-canvas/50">
+                  <th class="py-1.5 px-3 font-medium">产品 / 设备名称</th>
+                  <th class="py-1.5 px-3 font-medium">规格 / 单位</th>
+                  <th class="py-1.5 px-3 font-medium text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody>${catalogRows || '<tr><td colspan="3" class="px-4 py-4 text-center text-[12px] text-ink-faint">暂无产品目录</td></tr>'}</tbody>
+            </table>
           </div>
-          <div class="flex flex-wrap gap-1.5 mt-1.5">${sysChips(cfg.systems, 'sys') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
+          <div class="mt-2 flex">
+            <button id="prodNew" class="btn ml-auto">${icon('plus', 13)} 新增产品</button>
+          </div>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="text-[13px] font-medium text-ink">集成系统</span>
-            <div class="flex-1"></div>
-            <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="int">${icon('plus', 12)} 添加</button>
+
+        <!-- 右：系统参数 -->
+        <div class="border border-line rounded-lg p-3 flex flex-col gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[13px] font-medium text-ink">对接系统版本</span>
+              <div class="flex-1"></div>
+              <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="sys">${icon('plus', 12)} 添加</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-1.5">${sysChips(cfg.systems, 'sys') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
           </div>
-          <div class="flex flex-wrap gap-1.5 mt-1.5">${sysChips(cfg.integrates, 'int') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
+          <div class="border-t border-hair pt-3">
+            <div class="flex items-center gap-2">
+              <span class="text-[13px] font-medium text-ink">集成系统</span>
+              <div class="flex-1"></div>
+              <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="int">${icon('plus', 12)} 添加</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-1.5">${sysChips(cfg.integrates, 'int') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
+          </div>
         </div>
       </div>
     </div>
