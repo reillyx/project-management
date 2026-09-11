@@ -213,12 +213,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             ${overview('计划交付', fmtDate(p.planEnd), { key: 'planEnd', raw: p.planEnd })}
             <div class="px-4 py-3">
               <div class="flex items-center justify-between">
-                <div class="text-[11px] text-ink-faint">总体进度</div>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded" style="color:${projState(p.progress).color};background:${projState(p.progress).bg}">${projState(p.progress).label}</span>
+                <div class="text-[11px] text-ink-faint">总体进度（自动）</div>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded" style="color:${projState(autoProgress(p)).color};background:${projState(autoProgress(p)).bg}">${projState(autoProgress(p)).label}</span>
               </div>
               <div class="mt-1.5 flex items-center gap-2">
-                <input id="projProgress" type="range" min="0" max="100" step="1" value="${p.progress}" class="proj-progress flex-1" style="--v:${p.progress}%" title="拖动调节项目进度/状态">
-                <span id="projProgressVal" class="text-[13px] font-semibold text-ink w-[38px] text-right">${p.progress}%</span>
+                <div class="progress-track flex-1"><div class="progress-fill" style="width:${autoProgress(p)}%"></div></div>
+                <span class="text-[13px] font-semibold text-ink w-[38px] text-right">${autoProgress(p)}%</span>
               </div>
             </div>
             ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}<span class="pencil-hint">${icon('edit', 11)}</span></div></div>` : ''}
@@ -619,31 +619,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     });
   });
 
-  // 总体进度滑杆：拖动改变项目进度并联动项目状态（待开始/进行中/已完成）
-  const projProgress = root.querySelector<HTMLInputElement>('#projProgress');
-  const projProgressVal = root.querySelector('#projProgressVal');
-  if (projProgress) {
-    projProgress.addEventListener('input', () => {
-      if (projProgressVal) projProgressVal.textContent = `${projProgress.value}%`;
-      projProgress.style.setProperty('--v', `${projProgress.value}%`);
-    });
-    projProgress.addEventListener('pointerup', () => {
-      const proj = cur();
-      if (!proj) return;
-      const v = Number(projProgress.value) || 0;
-      updateProject(proj.id, { progress: v });
-      addLog({ action: 'progress', target: 'project', projectId: proj.id, detail: `调整「${proj.name}」进度 → ${v}%（${projState(v).label}）` });
-      toast(`已更新进度：${projState(v).label} ${v}%`);
-    });
-    projProgress.addEventListener('keyup', () => {
-      const proj = cur();
-      if (!proj) return;
-      const v = Number(projProgress.value) || 0;
-      updateProject(proj.id, { progress: v });
-      addLog({ action: 'progress', target: 'project', projectId: proj.id, detail: `调整「${proj.name}」进度 → ${v}%（${projState(v).label}）` });
-      toast(`已更新进度：${projState(v).label} ${v}%`);
-    });
-  }
+  // 总体进度为自动计算（由阶段状态推导），无需手动拖拽
 
   const baseContract = (): NonNullable<Project['contract']> => ({ no: '', name: '', amount: '', signDate: '', payment: '' });
   const editableFields: Record<string, { type: 'text' | 'date' | 'textarea'; set: (v: string) => void }> = {
@@ -819,6 +795,23 @@ function projState(progress: number): { label: string; color: string; bg: string
   if (p <= 0) return { label: '待开始', color: '#6B7A90', bg: '#EEF2F7' };
   if (p >= 100) return { label: '已完成', color: '#70AD47', bg: '#EAF3E2' };
   return { label: '进行中', color: '#5B9BD5', bg: '#EAF3FB' };
+}
+
+/** 自动计算总体进度：按阶段状态加权 —— done 阶段满分、active 阶段按其时间进度计入、pending 不计 */
+function autoProgress(p: Project): number {
+  const stages = p.stages?.length ? p.stages : [];
+  if (!stages.length) return Math.max(0, Math.min(100, Number(p.progress) || 0));
+  let total = 0;
+  for (const s of stages) {
+    if (s.status === 'done') { total += 100; continue; }
+    if (s.status !== 'active') continue;
+    const s0 = Date.parse(s.planStart + 'T00:00:00');
+    const s1 = Date.parse(s.planEnd + 'T00:00:00');
+    if (!(Number.isFinite(s0) && Number.isFinite(s1)) || s1 <= s0) { total += 50; continue; }
+    const el = (Date.now() - s0) / (s1 - s0);
+    total += Math.max(0, Math.min(100, Math.round(el * 100)));
+  }
+  return Math.min(100, Math.round(total / stages.length));
 }
 
 interface TaskForm {
