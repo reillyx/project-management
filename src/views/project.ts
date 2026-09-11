@@ -46,7 +46,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
   const overview = (label: string, value: string, ef?: { key: string; raw: string }) => `
     <div class="px-4 py-3">
-      <div class="text-[11px] text-ink-faint flex items-center justify-between">${label}${ef ? '<span class="text-[9px] text-brand/70">双击编辑</span>' : ''}</div>
+      <div class="text-[11px] text-ink-faint">${label}</div>
       <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"` : ''}>${esc(value)}</div>
     </div>`;
 
@@ -56,17 +56,17 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       return `<div class="rounded-lg border border-hair bg-white p-3 ${st.status === 'active' ? 'ring-2 ring-brand/30' : ''}">
         <div class="flex items-center gap-3">
           <div class="flex flex-col items-center gap-1">
-            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-[13px] font-bold text-white stage-status-click cursor-pointer" data-stage-status="${st.key}" title="点击切换阶段状态" style="background:${st.status === 'pending' ? '#C5CEDA' : m.color}">${st.status === 'done' ? '✓' : m.code}</div>
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-[13px] font-bold text-white stage-status-click cursor-pointer" data-stage-status="${st.key}" style="background:${st.status === 'pending' ? '#C5CEDA' : m.color}">${st.status === 'done' ? '✓' : m.code}</div>
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="text-[13px] font-semibold text-ink">${m.name}</span>
-              <span class="stage-status-click cursor-pointer" data-stage-status="${st.key}" title="点击切换阶段状态">${stageStatusBadge(st.status)}</span>
+              <span class="stage-status-click cursor-pointer" data-stage-status="${st.key}">${stageStatusBadge(st.status)}</span>
             </div>
             <div class="text-[11px] text-ink-faint mt-0.5 flex items-center gap-1 flex-wrap">
-              <input type="date" class="inline-edit-date" data-stage-start="${st.key}" value="${st.planStart}" title="点击修改计划开始">
+              <input type="date" class="inline-edit-date" data-stage-start="${st.key}" value="${st.planStart}">
               <span>—</span>
-              <input type="date" class="inline-edit-date" data-stage-end="${st.key}" value="${st.planEnd}" title="点击修改计划结束">
+              <input type="date" class="inline-edit-date" data-stage-end="${st.key}" value="${st.planEnd}">
             </div>
           </div>
         </div>
@@ -136,7 +136,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="btn">${icon('list', 14)} 详细甘特</a>
       <a href="#/files/${p.id}" class="btn">${icon('folder', 14)} 文件管理</a>
       <a href="#/templates" class="btn-primary">${icon('doc', 14)} 生成文档</a>
-      <span class="text-[11px] text-ink-faint self-center">双击任意字段就地编辑</span>
+      <span class="text-[11px] text-ink-faint self-center"></span>
       <button class="btn" data-prj-del>${icon('trash', 14)} 删除</button>
     </div>
 
@@ -157,19 +157,19 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                 <span class="text-[13px] font-semibold text-ink">${p.progress}%</span>
               </div>
             </div>
-            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint flex items-center justify-between">备注<span class="text-[9px] text-brand/70">双击编辑</span></span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}</div></div>` : ''}
+            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}</div></div>` : ''}
           </div>
         </div>
 
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
-            ${overview('合同名称', p.contract?.name || '点击编辑', { key: 'contract.name', raw: p.contract?.name ?? '' })}
-            ${overview('合同编号', p.contract?.no || '点击编辑', { key: 'contract.no', raw: p.contract?.no ?? '' })}
-            ${overview('合同金额', p.contract?.amount || p.budget || '点击编辑', { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
-            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '点击编辑', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
+            ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
+            ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
+            ${overview('合同金额', p.contract?.amount || p.budget || '—', { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
+            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3">
-              <div class="text-[11px] text-ink-faint flex items-center justify-between">付款方式<span class="text-[9px] text-brand/70">双击编辑</span></div>
+              <div class="text-[11px] text-ink-faint">付款方式</div>
               <div class="text-[13px] text-ink mt-0.5 editable" data-edit="contract.payment" data-evalue="${esc(p.contract?.payment ?? '')}">${p.contract?.payment ? esc(p.contract.payment) : '—'}</div>
             </div>
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
@@ -219,7 +219,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
             <div class="mt-4 pt-3 border-t border-hair">
               <div class="flex items-center justify-between mb-1.5">
-                <span class="text-[12px] font-semibold text-ink">甲方对接人 <span class="ml-1 font-normal text-[10px] text-brand/70">双击姓名/电话编辑</span></span>
+                <span class="text-[12px] font-semibold text-ink">甲方对接人</span>
                 <button class="btn py-1 px-2.5" data-client-add>${icon('plus', 13)} 添加甲方联系人</button>
               </div>
               <div class="rounded-lg border border-hair px-3 py-1 bg-canvas/30">
@@ -231,7 +231,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
-            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint">（点击单元格直接编辑）</span></span>
+            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint"></span></span>
             <div class="flex items-center gap-2">
               <button class="btn py-1 px-2.5" data-task-add>${icon('plus', 13)} 添加任务</button>
               <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">详细甘特 →</a>
@@ -421,7 +421,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       progress: 0,
     };
     updateProject(proj.id, { tasks: [...proj.tasks, newTask] });
-    toast('已添加任务，点击单元格修改内容');
+    toast('已添加任务');
   });
 
   const baseContract = (): NonNullable<Project['contract']> => ({ no: '', name: '', amount: '', signDate: '', payment: '' });
@@ -494,7 +494,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     toast('我方成员已更新');
   });
 
-  // ---- 甲方对接人：增 / 删 / 双击编辑（姓名、电话）----
+  // ---- 甲方对接人：增 / 删 / 就地编辑（姓名、电话）----
   const readClients = (): { id: string; name: string; tel: string }[] => {
     const cur = getProject(p.id);
     if (cur?.clients?.length) return cur.clients.map(c => ({ id: c.id, name: c.name, tel: c.tel }));
@@ -547,7 +547,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     const list = readClients();
     list.push({ id: `clt${Date.now()}`, name: '新联系人', tel: '—' });
     saveClients(list);
-    toast('已添加甲方联系人，双击编辑');
+    toast('已添加甲方联系人');
   });
 
   root.querySelectorAll<HTMLElement>('[data-client-del]').forEach((btn) => {

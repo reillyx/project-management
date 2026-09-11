@@ -96,7 +96,6 @@ body {
   }
 }
 
-/* 双击就地编辑 */
 .editable {
   cursor: text;
   border-radius: 4px;

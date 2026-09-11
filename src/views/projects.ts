@@ -113,26 +113,26 @@ function renderProjectsInner(
           <input type="checkbox" data-batch-pid="${p.id}" class="pl-chk accent-[#5B9BD5]" />
         </td>
         <td class="table-td">
-          <div class="text-[13px] font-medium text-ink editable-cell" data-no-nav data-field="name" data-type="text" data-value="${esc(p.name)}" title="点击编辑名称">${esc(p.name)}</div>
+          <div class="text-[13px] font-medium text-ink editable-cell" data-no-nav data-field="name" data-type="text" data-value="${esc(p.name)}">${esc(p.name)}</div>
           <div class="text-[11px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
         </td>
         <td class="table-td">${contactBlock(p)}</td>
         <td class="table-td">
           <div class="w-36 space-y-1">
-            <div class="text-[11px] text-ink-soft flex justify-between"><span>${cur ? PHASE_META[cur.key].name : '已完成'}</span><span class="editable-cell" data-no-nav data-field="progress" data-type="number" data-value="${p.progress}" title="点击编辑进度">${p.progress}%</span></div>
+            <div class="text-[11px] text-ink-soft flex justify-between"><span>${cur ? PHASE_META[cur.key].name : '已完成'}</span><span class="editable-cell" data-no-nav data-field="progress" data-type="number" data-value="${p.progress}">${p.progress}%</span></div>
             ${progressBar(p.progress, cur ? PHASE_META[cur.key].color : '#70AD47')}
           </div>
         </td>
         <td class="table-td text-[12px] text-ink-soft">
-          <div class="editable-cell" data-no-nav data-field="planStart" data-type="date" data-value="${p.planStart}" title="点击编辑开始">${fmtDate(p.planStart)}</div>
-          <div class="editable-cell" data-no-nav data-field="planEnd" data-type="date" data-value="${p.planEnd}" title="点击编辑交付">${fmtDate(p.planEnd)}</div>
+          <div class="editable-cell" data-no-nav data-field="planStart" data-type="date" data-value="${p.planStart}">${fmtDate(p.planStart)}</div>
+          <div class="editable-cell" data-no-nav data-field="planEnd" data-type="date" data-value="${p.planEnd}">${fmtDate(p.planEnd)}</div>
         </td>
         <td class="table-td">${contractCell}</td>
         <td class="table-td">
-          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="text" data-value="${esc(p.budget)}" title="点击编辑金额">${esc(p.budget) || '—'}</div>
+          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="text" data-value="${esc(p.budget)}">${esc(p.budget) || '—'}</div>
           <div class="mt-0.5 inline-flex items-center gap-1">
-            ${lv ? `<span class="px-1 py-px rounded text-[10px] font-semibold editable-cell" data-no-nav data-field="level" data-type="select" data-value="${esc(p.level ?? '')}" data-options="${encodeURIComponent(JSON.stringify([['A', 'A 级'], ['B', 'B 级'], ['C', 'C 级']]))}" style="color:${lv.color};background:${lv.bg}" title="点击编辑等级">${esc(p.level ?? '')} 级</span>` : ''}
-            <span class="text-[10px] px-1 py-px rounded editable-cell" data-no-nav data-field="thirdParty" data-type="select" data-value="${p.thirdParty === 'yes' ? 'yes' : 'no'}" data-options="${encodeURIComponent(JSON.stringify([['yes', '对接三方'], ['no', '无三方']]))}" style="background:${p.thirdParty === 'yes' ? '#EAF3FB' : '#EEF2F7'};color:${p.thirdParty === 'yes' ? '#3D74A8' : '#6B7A90'}" title="点击编辑">${p.thirdParty === 'yes' ? '对接三方' : '无三方'}</span>
+            ${lv ? `<span class="px-1 py-px rounded text-[10px] font-semibold editable-cell" data-no-nav data-field="level" data-type="select" data-value="${esc(p.level ?? '')}" data-options="${encodeURIComponent(JSON.stringify([['A', 'A 级'], ['B', 'B 级'], ['C', 'C 级']]))}" style="color:${lv.color};background:${lv.bg}">${esc(p.level ?? '')} 级</span>` : ''}
+            <span class="text-[10px] px-1 py-px rounded editable-cell" data-no-nav data-field="thirdParty" data-type="select" data-value="${p.thirdParty === 'yes' ? 'yes' : 'no'}" data-options="${encodeURIComponent(JSON.stringify([['yes', '对接三方'], ['no', '无三方']]))}" style="background:${p.thirdParty === 'yes' ? '#EAF3FB' : '#EEF2F7'};color:${p.thirdParty === 'yes' ? '#3D74A8' : '#6B7A90'}">${p.thirdParty === 'yes' ? '对接三方' : '无三方'}</span>
           </div>
         </td>
         <td class="table-td">${alertCell}</td>
