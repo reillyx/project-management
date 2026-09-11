@@ -58,7 +58,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const active = st.status === 'active';
       return `<div class="flex flex-col items-center relative shrink-0 cursor-pointer" data-stage-node="${st.key}" style="width:168px">
         <div class="relative flex items-center justify-center" style="height:22px">
-          <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white cursor-pointer ${active ? 'ring-4 ring-brand/25' : 'ring-2 ring-white'}" data-stage-status="${st.key}" style="background:${color}">${st.status === 'done' ? '✓' : ''}</div>
+          <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white cursor-pointer ${active ? 'ring-4 ring-brand/25' : 'ring-2 ring-white'}" data-stage-status="${st.key}" style="background:${color}">${st.status === 'done' ? icon('check', 10) : ''}</div>
         </div>
         <div class="mt-2 text-center">
           <div class="text-[12.5px] ${active ? 'text-brand-deep font-bold' : 'font-semibold text-ink'}">${m.name}</div>
@@ -85,7 +85,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <td class="table-td"><span class="editable-cell" data-task-field="progress" data-tid="${t.id}">${t.progress}%</span></td>
         <td class="table-td text-right whitespace-nowrap">
           <input type="date" class="inline-edit-date w-[124px]" data-task-start="${t.id}" value="${t.start}" title="计划开始">
-          <button class="btn-ghost text-[#C00000] ml-1" data-task-del="${t.id}" title="删除任务">✕</button>
+          <button class="btn-ghost text-[#C00000] ml-1" data-task-del="${t.id}" title="删除任务">${icon('x', 13)}</button>
         </td>
       </tr>`)
     .join('');
@@ -267,7 +267,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint"></span></span>
             <div class="flex items-center gap-2">
               <button class="btn py-1 px-2.5" data-task-add>${icon('plus', 13)} 添加任务</button>
-              <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">详细甘特 →</a>
+              <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">详细甘特 ${icon('chevron', 13)}</a>
             </div>
           </div>
           <table class="w-full"><thead class="bg-canvas/50"><tr>

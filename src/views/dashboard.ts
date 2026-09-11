@@ -52,7 +52,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
     <div class="card overflow-hidden">
       <div class="flex items-center justify-between px-4 py-3 border-b border-hair">
         <div class="flex items-center gap-2 text-[14px] font-semibold text-ink">${icon('bell', 15)} 到期提醒 <span class="text-[11px] font-normal text-ink-faint">（3 天 / 1 天 / 逾期 三级预警）</span></div>
-        <a href="#/reminders" class="text-[12px] text-brand-deep hover:underline">查看全部 →</a>
+        <a href="#/reminders" class="text-[12px] text-brand-deep hover:underline">查看全部 ${icon('chevron', 13)}</a>
       </div>
       ${reminderBlock}
     </div>
@@ -60,7 +60,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
     <div class="card overflow-hidden">
       <div class="flex items-center justify-between px-4 py-3 border-b border-hair">
         <div class="flex items-center gap-2 text-[14px] font-semibold text-ink">${icon('list', 15)} 项目列表</div>
-        <a href="#/projects" class="text-[12px] text-brand-deep hover:underline">全部项目 →</a>
+        <a href="#/projects" class="text-[12px] text-brand-deep hover:underline">全部项目 ${icon('chevron', 13)}</a>
       </div>
       <div class="divide-y divide-hair">
         ${projects

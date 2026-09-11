@@ -92,7 +92,7 @@ function todayLine(ax: Axis): string {
   if (ax.start <= todayISO() && todayISO() <= ax.end) {
     const l = pxLeft(todayISO(), ax);
     return `<div class="absolute top-0 bottom-0 w-[2px] bg-[#C00000]/70 z-10 pointer-events-none" style="left:${l}px" title="今天">
-      <div class="absolute -top-px left-0 -translate-x-1/2 text-[9px] leading-none text-[#C00000] font-semibold">▾今</div></div>`;
+      <div class="absolute -top-px left-0 -translate-x-1/2 text-[9px] leading-none text-[#C00000] font-semibold">今</div></div>`;
   }
   return '';
 }
@@ -141,7 +141,7 @@ export function renderPhaseGantt(root: HTMLElement, p: Project): void {
           : r.color;
       const border = isPending ? 'dashed 1px #CBD6E0' : '1px solid rgba(0,0,0,0.06)';
       const label =
-        w > 46 ? `<span class="px-1 text-[11px] font-medium truncate ${isPending ? 'text-ink-faint' : 'text-white'}">${PHASE_META[st.key].name}${st.status === 'active' ? ' ▸' : st.status === 'done' ? ' ✓' : ''}</span>` : '';
+        w > 46 ? `<span class="px-1 text-[11px] font-medium truncate ${isPending ? 'text-ink-faint' : 'text-white'}">${PHASE_META[st.key].name}${st.status === 'active' ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-white align-middle"></span>' : st.status === 'done' ? ' ' + icon('check', 9) : ''}</span>` : '';
       return `<div style="height:${ROW_H}px" class="relative border-b border-hair" data-phase="${st.key}">
         ${todayLine(ax)}
         <div title="${st.planEnd}" class="absolute top-1/2 -translate-y-1/2 rounded-md h-5 flex items-center overflow-hidden cursor-pointer hover:brightness-105" style="left:${l}px;width:${Math.max(w, 14)}px;background:${fill};border:${border}" data-phase="${st.key}">
