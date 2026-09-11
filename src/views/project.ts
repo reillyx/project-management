@@ -24,6 +24,7 @@ import {
   taskStatusBadge,
   toast,
 } from '../ui';
+import { openGenModal } from './template-gen';
 
 export function renderProjectDetail(root: HTMLElement, id: string): void {
   const p = getProject(id);
@@ -185,7 +186,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <a href="#/gantt/${p.id}" class="btn">${icon('calendar', 14)} 阶段甘特</a>
       <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="btn">${icon('list', 14)} 详细甘特</a>
       <a href="#/files/${p.id}" class="btn">${icon('folder', 14)} 文件管理</a>
-      <a href="#/templates" class="btn-primary">${icon('doc', 14)} 生成文档</a>
+      <button class="btn-primary" data-prj-gen="${p.id}">${icon('doc', 14)} 生成文档</button>
       <span class="text-[11px] text-ink-faint self-center"></span>
       <button class="btn" data-prj-del>${icon('trash', 14)} 删除</button>
     </div>
@@ -299,6 +300,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       toast('项目已删除');
       navigate('#/projects');
     }
+  });
+  root.querySelector('[data-prj-gen]')?.addEventListener('click', () => {
+    openGenModal(undefined, p.id);
   });
 
   // ---- 阶段 / 任务：纯行内编辑 ----

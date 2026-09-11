@@ -103,10 +103,14 @@ export interface FileEntry {
 export interface TemplateDoc {
   id: string;
   name: string;
-  category: string;
+  category: string; // 模板类型（立项类/方案类…）
   desc: string;
-  fields: string[]; // 自动填充的字段
-  content?: string; // Word 正文（多行纯文本，含 {字段} 占位符）
+  fields: string[]; // 自动填充的字段名
+  content?: string; // Word 正文（多行纯文本，含 {字段} 占位符，旧版兼容）
+  contentHTML?: string; // 富文本正文（HTML，含 <span class="tpl-ph"> 占位符）
+  updatedAt?: string; // 最后修改时间 ISO
+  isDefault?: boolean; // 是否默认模板
+  builtin?: boolean; // 是否预置模板（不可删除）
 }
 
 export interface Reminder {

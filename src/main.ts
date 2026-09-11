@@ -92,11 +92,13 @@ async function boot(): Promise<void> {
     seeded = true;
     setProjects(Array.isArray(s.projects) ? s.projects : []);
     if (Array.isArray(s.team)) setTeam(s.team);
-    // 模板：若后端已是新结构（≥10 套且含 content）则恢复（含用户编辑），
-    // 否则以本地内置模板为准并将新模板写回后端完成升级。
-    const hasNewTemplates = Array.isArray(s.templates) && s.templates.length >= getTemplates().length &&
-      s.templates.every((t: { content?: string }) => t.content);
-    if (Array.isArray(s.templates) && hasNewTemplates) setTemplates(s.templates);
+    // 模板：若后端已是富文本结构（≥10 套且含 contentHTML）则恢复（含用户编辑/上传），
+    // 否则以本地内置富文本模板为准并将新模板写回后端完成升级。
+    const hasRichTemplates = Array.isArray(s.templates) && s.templates.length >= getTemplates().length &&
+      s.templates.filter((t: { builtin?: boolean }) => t.builtin).every((t: { contentHTML?: string }) => t.contentHTML);
+    if (Array.isArray(s.templates) && hasRichTemplates) {
+      setTemplates(s.templates);
+    }
     await persist();
     render();
   } catch {

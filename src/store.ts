@@ -58,6 +58,19 @@ export function updateTemplate(id: string, patch: Partial<TemplateDoc>): void {
   templateState = templateState.map(t => (t.id === id ? { ...t, ...patch } : t));
   publish();
 }
+export function addTemplate(tpl: TemplateDoc): void {
+  templateState = [tpl, ...templateState];
+  publish();
+}
+export function removeTemplate(id: string): void {
+  templateState = templateState.filter(t => t.id !== id);
+  publish();
+}
+/** 设为默认：同一时间仅一个默认模板 */
+export function setDefaultTemplate(id: string): void {
+  templateState = templateState.map(t => ({ ...t, isDefault: t.id === id }));
+  publish();
+}
 
 const teamState: TeamMember[] = TEAM.slice();
 export function getTeam(): TeamMember[] {

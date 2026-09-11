@@ -20,7 +20,18 @@
 ├── src/                # 前端源码
 │   ├── index.css       # 全局样式
 │   ├── index.ts        # 客户端入口
-│   └── main.ts         # 主逻辑
+│   ├── main.ts         # 路由 / 视图分发 / 路由守卫（登录鉴权）
+│   ├── auth.ts         # 本地鉴权（localStorage，admin/123456）
+│   ├── ui.ts           # 图标库 / esc / toast / 徽章
+│   ├── lib.ts          # 日期 / 下载 / Excel 等工具
+│   ├── data/           # 类型与种子数据（types.ts / mock.ts）
+│   └── views/
+│       ├── layout.ts          # 外壳骨架 + 顶栏/侧栏 + 登录层
+│       ├── login.ts / profile.ts
+│       ├── templates.ts       # 模板中心列表 / 上传 / 预览
+│       ├── template-editor.ts # 富文本编辑器（工具栏 + 字段占位符）
+│       ├── template-gen.ts    # 生成文档：选项目/模板 → 填充 → 预览 → 导出 Word
+│       └── template-doc.ts    # 字段定义 / 字段填充 / Word 导出 / mammoth 解析 docx
 ├── index.html          # 入口 HTML
 ├── package.json        # 项目依赖管理
 ├── tsconfig.json       # TypeScript 配置

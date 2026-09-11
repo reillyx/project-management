@@ -86,6 +86,72 @@ body {
     line-height: 1.9;
     margin: 0 0 10px;
   }
+  .tpl-sheet h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #3D74A8;
+    text-align: center;
+    margin: 0 0 14px;
+  }
+  .tpl-sheet h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #3D74A8;
+    border-bottom: 1px solid #5B9BD5;
+    padding-bottom: 4px;
+    margin: 16px 0 8px;
+  }
+  .tpl-sheet h3 {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #2B3A4A;
+    margin: 12px 0 6px;
+  }
+  .tpl-sheet ul,
+  .tpl-sheet ol {
+    padding-left: 22px;
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.9;
+  }
+  .tpl-sheet table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 8px 0 12px;
+    font-size: 12.5px;
+  }
+  .tpl-sheet th,
+  .tpl-sheet td {
+    border: 1px solid #9DB7CF;
+    padding: 6px 9px;
+    vertical-align: top;
+  }
+  .tpl-sheet th {
+    background: #EAF3FB;
+    font-weight: 600;
+  }
+  /* 可编辑正文 */
+  .tpl-sheet[contenteditable="true"] {
+    outline: none;
+    min-height: 60vh;
+  }
+  .tpl-sheet[contenteditable="true"]:focus {
+    box-shadow: 0 0 0 2px rgba(91, 155, 213, 0.25), 0 1px 4px rgba(43, 58, 74, 0.06);
+  }
+  .tpl-sheet .tpl-ph {
+    cursor: pointer;
+    user-select: none;
+  }
+  .tpl-sheet .tpl-ph:hover {
+    background: #DCEBFA;
+  }
+  /* 编辑器工具栏按钮 */
+  .tb-btn {
+    @apply inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded text-[13px] text-ink-soft transition-colors cursor-pointer select-none border border-transparent;
+  }
+  .tb-btn:hover {
+    @apply bg-brand-soft text-brand-deep border-line;
+  }
   .input {
     @apply rounded-md border border-line bg-white px-2.5 py-1.5 text-[13px] text-ink outline-none transition-colors placeholder:text-ink-faint;
   }
