@@ -151,7 +151,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       })
       .join('');
     return `<div class="modal-mask hidden" data-tp-modal>
-      <div class="modal w-[440px] max-w-[92vw]" @click.stop>
+      <div class="modal w-[440px] max-w-[92vw]">
         <div class="modal-head">
           <span class="flex items-center gap-2">${icon('users', 16)} 安排我方成员 · ${esc(p.name)}</span>
           <button class="btn py-1 px-2 text-[12px]" data-tp-close>${icon('x', 14)} 关闭</button>

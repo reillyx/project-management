@@ -250,6 +250,7 @@ body {
   overflow-y: auto;
 }
 .modal-bg { padding-top: 40px; }
+.modal-mask.hidden { display: none !important; }
 .modal {
   background: #fff;
   border-radius: 10px;
