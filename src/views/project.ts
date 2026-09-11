@@ -1,5 +1,5 @@
 // 项目详情页（概览 / 对接人 / 阶段看板 / 任务）
-import { activeStageIndex, addLog, collectReminders, getProject, getTeam, navigate, removeProject, updateProject, updateStage } from '../store';
+import { activeStageIndex, addLog, collectReminders, getLogs, getProject, getTeam, navigate, removeProject, updateProject, updateStage } from '../store';
 import {
   PHASE_KEYS,
   PHASE_META,
@@ -16,6 +16,8 @@ import { daysUntil, fmtDate, fmtMoney, LEVEL_META } from '../lib';
 import { setDirtyApp } from '../guard';
 
 let stageTaskLimit = 8; // 当前阶段任务默认展示条数
+let stageLogLimit = 6; // 项目日志默认展示条数
+let stageLogExpanded = false; // 项目日志是否展开全部
 
 type OurRole = 'tech' | 'sales' | 'dev';
 import {
@@ -119,19 +121,30 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       </div>`).join('')
     : `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无产品/服务明细<br>点击「添加」录入设备、数量、所用系统与集成系统</div>`;
 
-  const logRows = (p.logs ?? [])
+  // 项目日志：取全局操作日志中本项目的记录，按时间倒序（随项目进行不断增加）
+  const projectLogs = getLogs()
+    .filter(l => !l.projectId || l.projectId === p.id)
     .slice()
-    .reverse()
+    .reverse();
+  const logLimit = stageLogLimit;
+  const shownLogs = stageLogExpanded ? projectLogs : projectLogs.slice(0, logLimit);
+  const logRows = shownLogs
     .map(
-      l => `<div class="flex items-start gap-2.5 px-4 py-2.5">
-        <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background:#5B9BD5"></span>
-        <div class="min-w-0">
-          <div class="text-[12px] text-ink">${esc(l.action)}</div>
-          <div class="text-[10px] text-ink-faint mt-0.5">${esc(l.time)}</div>
-        </div>
-      </div>`,
+      l => {
+        const dot = l.action === 'delete' ? '#C00000' : l.action === 'create' ? '#70AD47' : l.action === 'status' ? '#FFC000' : '#5B9BD5';
+        return `<div class="flex items-start gap-2.5 px-4 py-2.5">
+          <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background:${dot}"></span>
+          <div class="min-w-0">
+            <div class="text-[12px] text-ink leading-snug">${esc(l.detail || l.action)}</div>
+            <div class="text-[10px] text-ink-faint mt-0.5">${esc(l.time)}${l.user ? ' · ' + esc(l.user) : ''}</div>
+          </div>
+        </div>`;
+      },
     )
-    .join('') || `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无操作记录</div>`;
+    .join('') || `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无项目日志</div>`;
+  const logMoreRow = projectLogs.length > logLimit
+    ? `<button data-log-more class="w-full py-2 text-center text-[12px] text-brand-deep hover:bg-brand-soft/40 border-t border-hair">${stageLogExpanded ? '收起日志' : `查看全部 ${projectLogs.length} 条日志`}</button>`
+    : '';
 
   const clientList: { id: string; name: string; tel: string }[] =
     p.clients?.length
@@ -225,7 +238,13 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 space-y-4">
         <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 项目概览</div>
+          <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
+            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 项目概览</span>
+            <div class="flex items-center gap-2">
+              <button class="btn py-1 px-2.5" data-team-pick title="从成员清单安排我方成员">${icon('users', 13)} 安排成员</button>
+              <button class="btn py-1 px-2.5" data-client-add>${icon('plus', 13)} 添加联系人</button>
+            </div>
+          </div>
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
             ${overview('客户单位', p.customer, { key: 'customer', raw: p.customer })}
             ${overview('计划开始', fmtDate(p.planStart), { key: 'planStart', raw: p.planStart })}
@@ -240,8 +259,20 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                 <span class="text-[13px] font-semibold text-ink w-[38px] text-right">${autoProgress(p)}%</span>
               </div>
             </div>
-            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}<span class="pencil-hint">${icon('edit', 11)}</span></div></div>` : ''}
           </div>
+          <div class="border-t border-hair px-4 py-3 grid grid-cols-1 md:grid-cols-2 gap-4 bg-canvas/20">
+            <div class="min-w-0">
+              <div class="text-[11px] text-ink-faint mb-1.5">我方对接人（点彩色标签查看联系方式）</div>
+              ${contactBlock(p)}
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-ink-faint mb-1">甲方对接人</div>
+              <div class="rounded-lg border border-hair px-3 py-1 bg-white">
+                ${clientRows || `<div class="py-1.5 text-[12px] text-ink-faint">暂无甲方联系人，点右上「添加联系人」</div>`}
+              </div>
+            </div>
+          </div>
+          ${p.remark ? `<div class="border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}<span class="pencil-hint">${icon('edit', 11)}</span></div></div>` : ''}
         </div>
 
         <div class="card overflow-hidden">
@@ -282,29 +313,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
       <div class="space-y-4">
         <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('users', 15)} 项目对接人</div>
-          <div class="p-4">
-            ${contactBlock(p)}
-            <div class="flex items-center justify-between gap-2 mt-3">
-              <span class="text-[11px] text-ink-faint truncate min-w-0">我方成员从成员清单选择，点击彩色标签可看联系方式</span>
-              <button class="btn shrink-0 w-36 h-8 justify-center" data-team-pick>${icon('users', 13)} 安排成员</button>
-            </div>
-
-            <div class="mt-4 pt-3 border-t border-hair">
-              <div class="flex items-center justify-between gap-2 mb-1.5">
-                <span class="text-[12px] font-semibold text-ink">甲方对接人</span>
-                <button class="btn shrink-0 w-36 h-8 justify-center" data-client-add>${icon('plus', 13)} 添加联系人</button>
-              </div>
-              <div class="rounded-lg border border-hair px-3 py-1 bg-canvas/30">
-                ${clientRows}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 项目日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录</span></div>
+          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 项目日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录 · 共 ${projectLogs.length} 条</span></div>
           <div class="divide-y divide-hair bg-white">${logRows}</div>
+          ${logMoreRow}
         </div>
 
         <div class="card overflow-hidden">
@@ -312,28 +323,27 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('box', 15)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">设备 / 系统 / 集成</span></span>
             <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加</button>
           </div>
-          <div class="bg-white max-h-64 overflow-y-auto" id="productRows">${productRows}</div>
+          <div class="bg-white max-h-72 overflow-y-auto" id="productRows">${productRows}</div>
         </div>
-      </div>
-      </div>
 
-      <div class="card overflow-hidden">
-        <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
-        <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
-          ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
-          ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
-          ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
-          ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
-          <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
-            <div class="text-[11px] text-ink-faint">合同附件（自动填充上传）</div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-[10px] text-ink-faint">${(p.contract?.files?.length || 0)} 个</span>
-              <button id="ctUpload" class="btn py-1 px-2.5">${icon('upload', 13)} 上传附件</button>
-              <input id="ctFile" type="file" multiple class="hidden">
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
+          <div class="bg-white">
+            ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
+            ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
+            ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
+            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
+            <div class="border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
+              <div class="text-[11px] text-ink-faint">合同附件（${(p.contract?.files?.length || 0)} 个）</div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="ctUpload" class="btn py-1 px-2.5">${icon('upload', 13)} 上传附件</button>
+                <input id="ctFile" type="file" multiple class="hidden">
+              </div>
             </div>
+            <div id="ctFiles" class="flex flex-col gap-1.5 px-4 pb-3">${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between bg-[#F8FAFC] border border-line rounded px-2.5 py-1.5"><span class="flex items-center gap-1.5 text-[12px] text-ink min-w-0"><span class="shrink-0">${icon('doc', 12)}</span><span class="truncate">${esc(f.name)}</span><span class="text-[10px] text-ink-faint shrink-0">${(f.size / 1024).toFixed(0)}KB</span></span><button data-del-file="${esc(f.name)}" class="text-ink-faint hover:text-[#C00000] ml-2">${icon('x', 12)}</button></div>`).join('')}</div>
           </div>
-          <div id="ctFiles" class="col-span-2 md:col-span-4 flex flex-col gap-1.5 px-4 pb-3">${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between bg-[#F8FAFC] border border-line rounded px-2.5 py-1.5"><span class="flex items-center gap-1.5 text-[12px] text-ink min-w-0"><span class="shrink-0">${icon('doc', 12)}</span><span class="truncate">${esc(f.name)}</span><span class="text-[10px] text-ink-faint shrink-0">${(f.size / 1024).toFixed(0)}KB</span></span><button data-del-file="${esc(f.name)}" class="text-ink-faint hover:text-[#C00000] ml-2">${icon('x', 12)}</button></div>`).join('')}</div>
         </div>
+      </div>
       </div>
     </div>
   </div>
@@ -515,6 +525,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   // 当前阶段任务：显示全部 / 收起
   root.querySelector<HTMLElement>('[data-stage-more]')?.addEventListener('click', () => {
     stageTaskLimit = stageTaskLimit === 8 ? allStageTasks.length : 8;
+    refresh();
+  });
+
+  // 项目日志：展开全部 / 收起
+  root.querySelector<HTMLElement>('[data-log-more]')?.addEventListener('click', () => {
+    stageLogExpanded = !stageLogExpanded;
     refresh();
   });
 
