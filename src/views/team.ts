@@ -128,22 +128,22 @@ export function renderTeam(root: HTMLElement): void {
         <button id="prodNew" class="btn ml-auto">${icon('plus', 13)} 新增产品</button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3 pt-3 border-t border-hair">
+      <div class="mt-3 pt-3 border-t border-hair space-y-4">
         <div>
-          <div class="flex items-center gap-2 mb-1.5">
+          <div class="flex items-center gap-2">
             <span class="text-[13px] font-medium text-ink">对接系统版本</span>
             <div class="flex-1"></div>
             <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="sys">${icon('plus', 12)} 添加</button>
           </div>
-          <div class="flex flex-wrap gap-1.5">${sysChips(cfg.systems, 'sys') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">${sysChips(cfg.systems, 'sys') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
         </div>
         <div>
-          <div class="flex items-center gap-2 mb-1.5">
+          <div class="flex items-center gap-2">
             <span class="text-[13px] font-medium text-ink">集成系统</span>
             <div class="flex-1"></div>
             <button class="add-opt btn-ghost text-brand-deep text-[12px]" data-kind="int">${icon('plus', 12)} 添加</button>
           </div>
-          <div class="flex flex-wrap gap-1.5">${sysChips(cfg.integrates, 'int') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">${sysChips(cfg.integrates, 'int') || '<span class="text-[12px] text-ink-faint">暂无</span>'}</div>
         </div>
       </div>
     </div>
