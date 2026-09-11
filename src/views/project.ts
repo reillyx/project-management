@@ -609,13 +609,14 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       title: '添加任务',
       phaseHint: `将添加到当前阶段（${STAGE_STATUS[proj.stages[ai]?.status || 'pending']}）`,
       defaults: {
-        name: '', owner: proj.manager, status: 'todo', progress: 0,
+        name: '', owner: proj.manager, status: 'todo', progress: 0, milestone: false,
         start: proj.stages[ai]?.planStart ?? '', end: proj.stages[ai]?.planEnd ?? '',
       },
       onSave: (f) => {
         const newTask: ProjectTask = {
           id: `task_${Date.now()}`, name: f.name, phase: proj.stages[ai]?.key ?? 'dev',
           owner: f.owner, start: f.start, end: f.end, status: f.status, progress: f.progress,
+          milestone: f.milestone,
         };
         updateProject(proj.id, { tasks: [...proj.tasks, newTask] });
         addLog({ action: 'create', target: 'task', projectId: proj.id, detail: `新增「${proj.name}」任务「${f.name}」` });
@@ -820,7 +821,7 @@ function autoProgress(p: Project): number {
 }
 
 interface TaskForm {
-  name: string; owner: string; status: TaskStatus; progress: number; start: string; end: string;
+  name: string; owner: string; status: TaskStatus; progress: number; start: string; end: string; milestone: boolean;
 }
 interface TaskModalOpts {
   title: string; phaseHint: string;
@@ -853,7 +854,12 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
           <label class="block"><span class="text-[12px] text-ink-soft">进度（%）</span>
             <input id="tm-progress" type="number" min="0" max="100" class="input w-full mt-1" value="${opts.defaults.progress}" />
           </label>
-          <div></div>
+          <label class="block flex items-end gap-2 pb-1"><span class="text-[12px] text-ink-soft"></span>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none text-[12px] text-ink">
+              <input id="tm-milestone" type="checkbox" class="accent-[#E36C0A]" ${opts.defaults.milestone ? 'checked' : ''} />
+              关键任务
+            </label>
+          </label>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <label class="block"><span class="text-[12px] text-ink-soft">计划开始</span>
@@ -902,6 +908,7 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
       progress,
       start: (bg.querySelector('#tm-start') as HTMLInputElement).value,
       end: (bg.querySelector('#tm-end') as HTMLInputElement).value,
+      milestone: (bg.querySelector('#tm-milestone') as HTMLInputElement).checked,
     });
     close();
   });
