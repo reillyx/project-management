@@ -179,8 +179,41 @@ export interface Project {
   clients?: { id: string; name: string; tel: string }[];
   /** 我方成员快照（按角色），取自团队成员库 */
   teamOf?: Record<'tech' | 'sales' | 'dev', { id: string; name: string; tel: string }[]>;
-  /** 产品/设备明细（产品详情） */
+  /** 产品/设备明细（产品详情·仅硬件） */
   products?: ProductItem[];
+  /** 对接系统列表（产品详情） */
+  systems?: ProjectSystemItem[];
+  /** 集成平台列表（产品详情） */
+  integrates?: ProjectIntegrateItem[];
+}
+
+/** 产品/设备明细项（产品详情·仅硬件：设备名+规格+数量） */
+export interface ProductItem {
+  id: string;
+  /** 产品/设备名称 */
+  name: string;
+  /** 规格/型号与单位 */
+  spec: string;
+  /** 数量 */
+  qty: string;
+}
+
+/** 对接系统项（产品详情） */
+export interface ProjectSystemItem {
+  id: string;
+  /** 系统名称（如：印章管控平台 / 指纹一体机管理平台） */
+  name: string;
+  /** 版本号（如：2.0 / 3.01） */
+  version: string;
+}
+
+/** 集成平台项（产品详情） */
+export interface ProjectIntegrateItem {
+  id: string;
+  /** 集成平台名称（如：OA系统 / 企业微信 / 钉钉） */
+  name: string;
+  /** 对接目标（如：泛微OA） */
+  target: string;
 }
 
 /** 产品/设备明细项（产品详情） */
@@ -192,8 +225,4 @@ export interface ProductItem {
   spec: string;
   /** 数量 */
   qty: string;
-  /** 所用系统（操作系统/运行平台） */
-  system: string;
-  /** 与什么系统集成/对接 */
-  integrate: string;
 }

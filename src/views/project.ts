@@ -105,23 +105,43 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     .join('');
 
   const products = p.products ?? [];
-  const productRows = products.length
-    ? products.map(item => `<div class="px-4 py-2.5 border-b border-hair last:border-b-0 group/prod hover:bg-brand-soft/40 transition-colors" data-product-id="${esc(item.id)}">
-        <div class="flex items-center gap-2">
-          <span class="text-[13px] font-medium text-ink truncate" data-product-field="name" data-pid="${esc(item.id)}">${esc(item.name) || '<span class="text-ink-faint">未命名产品</span>'}</span>
-          <span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-brand-soft text-brand-deep">${esc(item.qty) || '—'} ${esc(item.spec) || ''}</span>
-          <span class="ml-auto flex items-center gap-2 opacity-0 group-hover/prod:opacity-100 transition-opacity shrink-0">
-            <button class="text-brand-deep hover:underline text-[12px]" data-product-edit="${esc(item.id)}">编辑</button>
-            <button class="text-[#C00000] hover:underline text-[12px]" data-product-del="${esc(item.id)}">删除</button>
-          </span>
-        </div>
-        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-faint">
-          ${item.system ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-brand"></span>对接：${esc(item.system)}</span>` : ''}
-          ${item.integrate ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-[#70AD47]"></span>集成：${esc(item.integrate)}</span>` : ''}
-          ${!item.system && !item.integrate ? '<span>未填写系统 / 集成信息</span>' : ''}
-        </div>
+  const systems = p.systems ?? [];
+  const integrates = p.integrates ?? [];
+  const devRows = products.length
+    ? products.map(item => `<div class="flex items-center gap-2 px-2 py-2 border-b border-hair last:border-b-0 group/prod hover:bg-brand-soft/40 transition-colors" data-product-id="${esc(item.id)}">
+        <span class="text-[13px] font-medium text-ink truncate">${esc(item.name) || '<span class="text-ink-faint">未命名设备</span>'}</span>
+        <span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-brand-soft text-brand-deep">${esc(item.spec) || '—'} × ${esc(item.qty) || '1'}台</span>
+        <span class="ml-auto flex items-center gap-2 opacity-0 group-hover/prod:opacity-100 transition-opacity shrink-0">
+          <button class="text-brand-deep hover:underline text-[12px]" data-product-edit="${esc(item.id)}">编辑</button>
+          <button class="text-[#C00000] hover:underline text-[12px]" data-product-del="${esc(item.id)}">删除</button>
+        </span>
       </div>`).join('')
-    : `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无产品/服务明细<br>点击「添加」录入设备、数量、所用系统与集成系统</div>`;
+    : `<div class="px-2 py-6 text-center text-[12px] text-ink-faint">暂无设备<br>点击「添加设备」</div>`;
+  const sysRows = systems.length
+    ? systems.map(s => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-brand-soft text-[12px] font-medium text-brand-deep group/sys">${esc(s.name)} <b class="text-[11px] text-brand">v${esc(s.version)}</b><button class="text-brand-deep/50 hover:text-[#C00000] transition-colors" data-system-del="${esc(s.id)}" title="删除">${icon('x', 12)}</button></span>`).join('')
+    : '<span class="text-[12px] text-ink-faint">暂无</span>';
+  const intRows = integrates.length
+    ? integrates.map(i => `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EFF6EC] text-[12px] font-medium text-[#2F6B43] group/int">${esc(i.name)}<b class="text-[11px] text-[#70AD47]">${esc(i.target) ? '@ ' + esc(i.target) : ''}</b><button class="text-[#2F6B43]/50 hover:text-[#C00000] transition-colors" data-integrate-del="${esc(i.id)}" title="删除">${icon('x', 12)}</button></span>`).join('')
+    : '<span class="text-[12px] text-ink-faint">暂无</span>';
+  const productRows = `<div class="grid grid-cols-1 md:grid-cols-2 gap-0 md:gap-px bg-hair">
+    <div class="bg-white min-w-0">
+      <div class="px-3 py-2 text-[12px] font-semibold text-ink border-b border-hair">硬件设备</div>
+      <div class="divide-y divide-hair px-0">${devRows}</div>
+    </div>
+    <div class="bg-white min-w-0 border-t md:border-t-0 md:border-l border-hair">
+      <div class="px-3 py-2 text-[12px] font-semibold text-ink border-b border-hair">系统与集成</div>
+      <div class="px-3 py-2 space-y-2">
+        <div>
+          <div class="text-[11px] text-ink-faint mb-1">对接系统</div>
+          <div class="flex flex-wrap gap-1.5">${sysRows}</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-ink-faint mb-1">集成平台</div>
+          <div class="flex flex-wrap gap-1.5">${intRows}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
 
   // 项目日志：取全局操作日志中本项目的记录，按时间倒序（随项目进行不断增加）
   const projectLogs = getLogs()
@@ -293,11 +313,15 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             </div>
           </div>
           <div class="border-t border-hair">
-            <div class="px-4 py-3 flex items-center justify-between">
+            <div class="px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
               <span class="text-[13px] font-semibold text-ink flex items-center gap-2">${icon('box', 14)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">设备 / 系统 / 集成</span></span>
-              <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加</button>
+              <span class="flex items-center gap-1.5 shrink-0">
+                <button class="btn py-1 px-2 text-[12px]" data-product-add>${icon('plus', 12)} 添加设备</button>
+                <button class="btn py-1 px-2 text-[12px]" data-system-add>${icon('plus', 12)} 添加系统</button>
+                <button class="btn py-1 px-2 text-[12px]" data-integrate-add>${icon('plus', 12)} 添加集成</button>
+              </span>
             </div>
-            <div class="bg-white max-h-56 overflow-y-auto px-2 pb-2" id="productRows">${productRows}</div>
+            <div class="bg-white max-h-64 overflow-y-auto" id="productRows">${productRows}</div>
           </div>
           <div class="border-t border-hair px-4 py-3 grid grid-cols-2 md:grid-cols-4 gap-3 bg-white">
             <div class="min-w-0">
@@ -761,18 +785,18 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     });
   });
 
-  // ===== 产品详情：新增 / 编辑 / 删除 =====
+  // ===== 产品详情：设备 / 系统 / 集成 三类独立维护 =====
   root.querySelector('[data-product-add]')?.addEventListener('click', () => {
     const proj = cur();
     if (!proj) return;
     openProductModal(root, {
-      title: '添加产品/设备',
-      defaults: { name: '', spec: '', qty: '', system: '', integrate: '' },
+      title: '添加设备',
+      defaults: { name: '', spec: '', qty: '' },
       onSave: f => {
         const item = { id: `prod_${Date.now()}`, ...f };
         updateProject(proj.id, { products: [...(proj.products ?? []), item] });
-        addLog({ action: 'create', target: 'product', projectId: proj.id, detail: `「${proj.name}」新增产品「${f.name}」` });
-        toast(`已添加产品「${f.name}」`);
+        addLog({ action: 'create', target: 'product', projectId: proj.id, detail: `「${proj.name}」新增设备「${f.name}」` });
+        toast(`已添加设备「${f.name}」`);
       },
     });
   });
@@ -783,12 +807,78 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const item = (proj.products ?? []).find(x => x.id === btn.dataset.productEdit);
       if (!item) return;
       openProductModal(root, {
-        title: '编辑产品/设备',
-        defaults: { name: item.name, spec: item.spec, qty: item.qty, system: item.system, integrate: item.integrate },
+        title: '编辑设备',
+        defaults: { name: item.name, spec: item.spec, qty: item.qty },
         onSave: f => {
           updateProject(proj.id, { products: (proj.products ?? []).map(x => (x.id === item.id ? { ...x, ...f } : x)) });
-          addLog({ action: 'update', target: 'product', projectId: proj.id, detail: `「${proj.name}」修改产品「${item.name}」` });
-          toast('产品信息已保存');
+          addLog({ action: 'update', target: 'product', projectId: proj.id, detail: `「${proj.name}」修改设备「${item.name}」` });
+          toast('设备信息已保存');
+        },
+      });
+    });
+  });
+  // 添加系统
+  root.querySelector('[data-system-add]')?.addEventListener('click', () => {
+    const proj = cur();
+    if (!proj) return;
+    openSystemModal(root, {
+      title: '添加对接系统',
+      defaults: { name: '', version: '' },
+      onSave: f => {
+        const item = { id: `sys_${Date.now()}`, ...f };
+        updateProject(proj.id, { systems: [...(proj.systems ?? []), item] });
+        addLog({ action: 'create', target: 'system', projectId: proj.id, detail: `「${proj.name}」新增对接系统「${f.name} ${f.version}」` });
+        toast(`已添加系统「${f.name}」`);
+      },
+    });
+  });
+  // 添加集成
+  root.querySelector('[data-integrate-add]')?.addEventListener('click', () => {
+    const proj = cur();
+    if (!proj) return;
+    openIntegrateModal(root, {
+      title: '添加集成平台',
+      defaults: { name: '', target: '' },
+      onSave: f => {
+        const item = { id: `int_${Date.now()}`, ...f };
+        updateProject(proj.id, { integrates: [...(proj.integrates ?? []), item] });
+        addLog({ action: 'create', target: 'integrate', projectId: proj.id, detail: `「${proj.name}」新增集成平台「${f.name}」` });
+        toast(`已添加集成「${f.name}」`);
+      },
+    });
+  });
+  // 删除系统
+  root.querySelectorAll<HTMLElement>('[data-system-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const proj = cur();
+      if (!proj) return;
+      const sid = btn.dataset.systemDel || '';
+      const s = (proj.systems ?? []).find(x => x.id === sid);
+      if (!s) return;
+      confirmPopover(btn, {
+        title: `确认删除对接系统「${esc(s.name)}」？`,
+        onConfirm: () => {
+          updateProject(proj.id, { systems: (proj.systems ?? []).filter(x => x.id !== sid) });
+          addLog({ action: 'delete', target: 'system', projectId: proj.id, detail: `「${proj.name}」删除对接系统「${s.name}」` });
+          toast('系统已删除');
+        },
+      });
+    });
+  });
+  // 删除集成
+  root.querySelectorAll<HTMLElement>('[data-integrate-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const proj = cur();
+      if (!proj) return;
+      const iid = btn.dataset.integrateDel || '';
+      const it = (proj.integrates ?? []).find(x => x.id === iid);
+      if (!it) return;
+      confirmPopover(btn, {
+        title: `确认删除集成平台「${esc(it.name)}」？`,
+        onConfirm: () => {
+          updateProject(proj.id, { integrates: (proj.integrates ?? []).filter(x => x.id !== iid) });
+          addLog({ action: 'delete', target: 'integrate', projectId: proj.id, detail: `「${proj.name}」删除集成平台「${it.name}」` });
+          toast('集成已删除');
         },
       });
     });
@@ -820,7 +910,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       if (!item) return;
       openProductModal(root, {
         title: '编辑产品/设备',
-        defaults: { name: item.name, spec: item.spec, qty: item.qty, system: item.system, integrate: item.integrate },
+        defaults: { name: item.name, spec: item.spec, qty: item.qty },
         onSave: f => {
           updateProject(proj.id, { products: (proj.products ?? []).map(x => (x.id === pid ? { ...x, ...f } : x)) });
           toast('产品信息已保存');
@@ -1122,16 +1212,24 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
 }
 
 // ===== 产品详情：新增/编辑弹框 =====
+// ===== 产品详情：新增/编辑弹框（设备 / 对接系统 / 集成平台） =====
 interface ProductForm {
   name: string;
   spec: string;
   qty: string;
-  system: string;
-  integrate: string;
+}
+interface SystemForm {
+  name: string;
+  version: string;
+}
+interface IntegrateForm {
+  name: string;
+  target: string;
 }
 
 // 常用产品目录等参数在「资源明细」页维护，见 src/data/resourceConfig.ts
 
+/** 设备弹框：仅设备名（从 catalog 选）+ 规格 + 数量 */
 export function openProductModal(root: HTMLElement, opts: {
   title: string;
   defaults: ProductForm;
@@ -1139,23 +1237,19 @@ export function openProductModal(root: HTMLElement, opts: {
 }): void {
   const d = opts.defaults;
   const catalog = getProductCatalog();
-  const sysOpts = getProductSystems();
-  const intOpts = getProductIntegrates();
-  const sysSel = d.system ? d.system.split('/').map(s => s.trim()).filter(Boolean) : [];
-  const intSel = d.integrate ? d.integrate.split('/').map(s => s.trim()).filter(Boolean) : [];
   const bg = document.createElement('div');
   bg.className = 'modal-mask';
   bg.innerHTML = `
-    <div class="modal" style="max-width:600px">
+    <div class="modal" style="max-width:460px">
       <div class="px-4 py-3 border-b border-line flex items-center justify-between">
         <span class="text-[15px] font-semibold text-ink">${icon('box', 16)} ${opts.title}</span>
-        <button class="text-ink-faint hover:text-ink" data-pm-close>${icon('x', 18)}</button>
+        <button type="button" class="text-ink-faint hover:text-ink" data-pm-close>${icon('x', 18)}</button>
       </div>
       <div class="p-4 space-y-3">
         <label class="block"><span class="text-[12px] text-ink-soft">产品/设备名称 <span class="text-[#E36C0A]">*</span></span>
           <select id="pm-name" class="input w-full mt-1">
-            <option value="">— 请选择产品 —</option>
-            ${catalog.map((p) => `<option value="${esc(p.name)}" ${d.name === p.name ? 'selected' : ''}>${esc(p.name)}（${esc(p.spec)}）</option>`).join('')}
+            <option value="">— 请选择设备 —</option>
+            ${catalog.map((p) => `<option value="${esc(p.name)}" ${d.name === p.name ? 'selected' : ''}>${esc(p.name)}${p.spec ? '（' + esc(p.spec) + '）' : ''}</option>`).join('')}
             <option value="__custom__" ${d.name && !catalog.some((p) => p.name === d.name) ? 'selected' : ''}>＋ 自定义…</option>
           </select>
         </label>
@@ -1163,26 +1257,12 @@ export function openProductModal(root: HTMLElement, opts: {
           <input id="pm-custom" class="input w-full mt-1" placeholder="输入产品/设备名称" value="${d.name && !catalog.some((p) => p.name === d.name) ? esc(d.name) : ''}" />
         </label>
         <div class="grid grid-cols-2 gap-3">
-          <label class="block"><span class="text-[12px] text-ink-soft">规格 / 单位</span>
-            <input id="pm-spec" class="input w-full mt-1" placeholder="如：台 / 套 / 个" value="${esc(d.spec)}" />
+          <label class="block"><span class="text-[12px] text-ink-soft">规格 / 型号</span>
+            <input id="pm-spec" class="input w-full mt-1" placeholder="如：标准款 / A型" value="${esc(d.spec)}" />
           </label>
-          <label class="block"><span class="text-[12px] text-ink-soft">数量</span>
-            <input id="pm-qty" class="input w-full mt-1" placeholder="如：5 台 / 1 套" value="${esc(d.qty)}" />
+          <label class="block"><span class="text-[12px] text-ink-soft">数量 <span class="text-[#E36C0A]">*</span></span>
+            <input id="pm-qty" class="input w-full mt-1" placeholder="如：3 台" value="${esc(d.qty)}" />
           </label>
-        </div>
-        <div class="block">
-          <span class="text-[12px] text-ink-soft">对接系统（可多选）</span>
-          <div id="pm-sys-opts" class="mt-1.5 flex flex-wrap gap-1.5">
-            ${sysOpts.map((s) => `<button type="button" data-sys="${esc(s)}" class="pm-chip px-2.5 py-1 rounded-md text-[12px] border transition-colors ${sysSel.includes(s) ? 'bg-brand text-white border-brand' : 'bg-white text-ink-soft border-line hover:border-brand'}">${esc(s)}</button>`).join('')}
-            <input id="pm-sys-custom" class="input w-28 h-7 text-[12px] px-2" placeholder="自定义…" value="${sysSel.filter(s => !sysOpts.includes(s)).join(' / ')}" />
-          </div>
-        </div>
-        <div class="block">
-          <span class="text-[12px] text-ink-soft">集成系统（可多选）</span>
-          <div id="pm-int-opts" class="mt-1.5 flex flex-wrap gap-1.5">
-            ${intOpts.map((s) => `<button type="button" data-int="${esc(s)}" class="pm-chip px-2.5 py-1 rounded-md text-[12px] border transition-colors ${intSel.includes(s) ? 'bg-brand text-white border-brand' : 'bg-white text-ink-soft border-line hover:border-brand'}">${esc(s)}</button>`).join('')}
-            <input id="pm-int-custom" class="input w-28 h-7 text-[12px] px-2" placeholder="自定义…" value="${intSel.filter(s => !intOpts.includes(s)).join(' / ')}" />
-          </div>
         </div>
       </div>
       <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
@@ -1199,62 +1279,131 @@ export function openProductModal(root: HTMLElement, opts: {
   const $customWrap = bg.querySelector('#pm-custom-wrap') as HTMLElement;
   const $spec = bg.querySelector('#pm-spec') as HTMLInputElement;
   const $qty = bg.querySelector('#pm-qty') as HTMLInputElement;
-  const $sysOpts = bg.querySelector('#pm-sys-opts') as HTMLElement;
-  const $intOpts = bg.querySelector('#pm-int-opts') as HTMLElement;
-  const $sysCustom = bg.querySelector('#pm-sys-custom') as HTMLInputElement;
-  const $intCustom = bg.querySelector('#pm-int-custom') as HTMLInputElement;
-  // 多选 chip 点击切换
-  const toggleChip = (btn: HTMLElement, customInput: HTMLInputElement): void => {
-    const on = btn.classList.contains('bg-brand');
-    btn.classList.toggle('bg-brand', !on);
-    btn.classList.toggle('text-white', !on);
-    btn.classList.toggle('border-brand', !on);
-    btn.classList.toggle('text-ink-soft', on);
-    btn.classList.toggle('border-line', on);
-    customInput.value = '';
-  };
-  bg.querySelectorAll<HTMLElement>('#pm-sys-opts .pm-chip').forEach(btn => {
-    btn.addEventListener('click', () => toggleChip(btn, $sysCustom));
-  });
-  bg.querySelectorAll<HTMLElement>('#pm-int-opts .pm-chip').forEach(btn => {
-    btn.addEventListener('click', () => toggleChip(btn, $intCustom));
-  });
-  // 收集选中值
-  const collect = (container: HTMLElement, customInput: HTMLInputElement): string => {
-    const c = new Set<string>();
-    container.querySelectorAll<HTMLElement>('.pm-chip.bg-brand').forEach(el => {
-      const v = el.getAttribute('data-sys') ?? el.getAttribute('data-int') ?? '';
-      if (v) c.add(v.trim());
-    });
-    const custom = customInput.value.split('/').map(s => s.trim()).filter(Boolean);
-    custom.forEach(v => c.add(v));
-    return [...c].join(' / ');
-  };
   $name.addEventListener('change', () => {
-    const hit = catalog.find((p) => p.name === $name.value);
-    $customWrap.classList.toggle('hidden', !($name.value === '__custom__'));
-    if (hit) {
-      if (d.spec !== hit.spec && !$spec.value) $spec.value = hit.spec;
-      if (!$spec.value) $spec.value = hit.spec;
+    $customWrap.classList.toggle('hidden', $name.value !== '__custom__');
+    if (!$spec.value) {
+      const hit = catalog.find((p) => p.name === $name.value);
+      if (hit && hit.spec) $spec.value = hit.spec;
     }
   });
   bg.querySelector('[data-pm-save]')?.addEventListener('click', () => {
     const picked = $name.value;
-    let name = picked === '__custom__' ? $custom.value.trim() : picked.trim();
-    if (!name) { toast(picked === '__custom__' ? '请输入自定义产品名称' : '请选择产品/设备名称', 'warn'); return; }
-    opts.onSave({
-      name,
-      spec: $spec.value.trim(),
-      qty: $qty.value.trim(),
-      system: collect($sysOpts, $sysCustom),
-      integrate: collect($intOpts, $intCustom),
-    });
+    const name = picked === '__custom__' ? $custom.value.trim() : picked.trim();
+    if (!name) { toast(picked === '__custom__' ? '请输入自定义设备名称' : '请选择产品/设备', 'warn'); return; }
+    opts.onSave({ name, spec: $spec.value.trim(), qty: $qty.value.trim() });
     close();
   });
   root.appendChild(bg);
   setTimeout(() => {
-    if (d.name || $name.value) { $qty.focus(); } else { $name.focus(); }
+    if (d.name) { $qty.focus(); } else { $name.focus(); }
   }, 0);
+}
+
+/** 对接系统弹框：系统名称 + 版本号（从资源目录选版本） */
+export function openSystemModal(root: HTMLElement, opts: {
+  title: string;
+  defaults: SystemForm;
+  onSave: (f: SystemForm) => void;
+}): void {
+  const d = opts.defaults;
+  const sysOpts = getProductSystems();
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `
+    <div class="modal" style="max-width:440px">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+        <span class="text-[15px] font-semibold text-ink">${icon('layers', 16)} ${opts.title}</span>
+        <button type="button" class="text-ink-faint hover:text-ink" data-sm-close>${icon('x', 18)}</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <label class="block"><span class="text-[12px] text-ink-soft">对接系统名称 <span class="text-[#E36C0A]">*</span></span>
+          <input id="sm-name" class="input w-full mt-1" placeholder="如：印章管控平台" value="${esc(d.name)}" />
+        </label>
+        <label class="block"><span class="text-[12px] text-ink-soft">版本号 <span class="text-[#E36C0A]">*</span></span>
+          <select id="sm-version" class="input w-full mt-1">
+            <option value="">— 选择版本 —</option>
+            ${sysOpts.map((v) => `<option value="${esc(v)}" ${d.version === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
+        <button class="btn" data-sm-cancel>取消</button>
+        <button class="btn-primary" data-sm-save>保存</button>
+      </div>
+    </div>`;
+  const close = (): void => bg.remove();
+  bg.addEventListener('click', (ev: MouseEvent) => { if (ev.target === bg) close(); });
+  bg.querySelector('[data-sm-close]')?.addEventListener('click', close);
+  bg.querySelector('[data-sm-cancel]')?.addEventListener('click', close);
+  const $name = bg.querySelector('#sm-name') as HTMLInputElement;
+  const $ver = bg.querySelector('#sm-version') as HTMLSelectElement;
+  bg.querySelector('[data-sm-save]')?.addEventListener('click', () => {
+    const name = $name.value.trim();
+    const version = $ver.value;
+    if (!name || !version) { toast('请填写系统名称并选择版本号', 'warn'); return; }
+    opts.onSave({ name, version });
+    close();
+  });
+  root.appendChild(bg);
+  setTimeout(() => $name.focus(), 0);
+}
+
+/** 集成平台弹框：集成名称 + 目标平台（从资源目录选） */
+export function openIntegrateModal(root: HTMLElement, opts: {
+  title: string;
+  defaults: IntegrateForm;
+  onSave: (f: IntegrateForm) => void;
+}): void {
+  const d = opts.defaults;
+  const intOpts = getProductIntegrates();
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `
+    <div class="modal" style="max-width:440px">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+        <span class="text-[15px] font-semibold text-ink">${icon('share', 16)} ${opts.title}</span>
+        <button type="button" class="text-ink-faint hover:text-ink" data-im-close>${icon('x', 18)}</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <label class="block"><span class="text-[12px] text-ink-soft">集成平台 <span class="text-[#E36C0A]">*</span></span>
+          <select id="im-name" class="input w-full mt-1">
+            <option value="">— 选择集成平台 —</option>
+            ${intOpts.map((s) => `<option value="${esc(s)}" ${d.name === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+            <option value="__custom__" ${d.name && !intOpts.includes(d.name) ? 'selected' : ''}>＋ 自定义…</option>
+          </select>
+        </label>
+        <label id="im-custom-wrap" class="block ${d.name && !intOpts.includes(d.name) ? '' : 'hidden'}"><span class="text-[12px] text-ink-soft">自定义平台</span>
+          <input id="im-custom" class="input w-full mt-1" placeholder="输入集成平台名称" value="${d.name && !intOpts.includes(d.name) ? esc(d.name) : ''}" />
+        </label>
+        <label class="block"><span class="text-[12px] text-ink-soft">目标系统 / 对接对象</span>
+          <input id="im-target" class="input w-full mt-1" placeholder="如：泛微OA、企业微信" value="${esc(d.target)}" />
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
+        <button class="btn" data-im-cancel>取消</button>
+        <button class="btn-primary" data-im-save>保存</button>
+      </div>
+    </div>`;
+  const close = (): void => bg.remove();
+  bg.addEventListener('click', (ev: MouseEvent) => { if (ev.target === bg) close(); });
+  bg.querySelector('[data-im-close]')?.addEventListener('click', close);
+  bg.querySelector('[data-im-cancel]')?.addEventListener('click', close);
+  const $name = bg.querySelector('#im-name') as HTMLSelectElement;
+  const $wrap = bg.querySelector('#im-custom-wrap') as HTMLElement;
+  const $custom = bg.querySelector('#im-custom') as HTMLInputElement;
+  const $target = bg.querySelector('#im-target') as HTMLInputElement;
+  $name.addEventListener('change', () => {
+    $wrap.classList.toggle('hidden', $name.value !== '__custom__');
+  });
+  bg.querySelector('[data-im-save]')?.addEventListener('click', () => {
+    const v = $name.value;
+    const name = v === '__custom__' ? $custom.value.trim() : v.trim();
+    if (!name) { toast(v === '__custom__' ? '请输入自定义平台名称' : '请选择集成平台', 'warn'); return; }
+    opts.onSave({ name, target: $target.value.trim() });
+    close();
+  });
+  root.appendChild(bg);
+  setTimeout(() => $name.focus(), 0);
 }
 
 
