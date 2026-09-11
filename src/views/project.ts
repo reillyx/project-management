@@ -107,6 +107,20 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     )
     .join('') || `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无操作记录</div>`;
 
+  const clientList: { id: string; name: string; tel: string }[] =
+    p.clients?.length
+      ? p.clients.map(c => ({ id: c.id, name: c.name, tel: c.tel }))
+      : [{ id: `clt-${p.id}-0`, name: p.contacts.a.name, tel: p.contacts.a.tel }];
+  const clientRows = clientList
+    .map(
+      c => `<div class="flex items-center gap-2 py-1.5 border-b border-hair last:border-0">
+        <span class="editable flex-1 text-[13px] text-ink" data-client-field="name" data-cid="${c.id}" data-evalue="${esc(c.name)}">${esc(c.name)}</span>
+        <span class="editable flex-1 text-[12px] text-ink-soft" data-client-field="tel" data-cid="${c.id}" data-evalue="${esc(c.tel)}">${esc(c.tel)}</span>
+        <button class="btn-ghost text-[#C00000] text-[12px] shrink-0" data-client-del="${c.id}" title="删除该甲方联系人">${icon('x', 13)}</button>
+      </div>`,
+    )
+    .join('');
+
   root.innerHTML = `
   <div class="max-w-[1200px] mx-auto space-y-4 view-enter">
     <div class="flex items-center gap-3 flex-wrap">
@@ -200,6 +214,16 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
               <div class="flex justify-end gap-2 px-3 py-2">
                 <button class="btn py-1 px-2.5" data-tp-cancel>取消</button>
                 <button class="btn-primary py-1 px-2.5" data-tp-save>保存</button>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-hair">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[12px] font-semibold text-ink">甲方对接人 <span class="ml-1 font-normal text-[10px] text-brand/70">双击姓名/电话编辑</span></span>
+                <button class="btn py-1 px-2.5" data-client-add>${icon('plus', 13)} 添加甲方联系人</button>
+              </div>
+              <div class="rounded-lg border border-hair px-3 py-1 bg-canvas/30">
+                ${clientRows}
               </div>
             </div>
           </div>
@@ -468,6 +492,71 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     updateProject(p.id, { teamOf } as Partial<Project>);
     picker?.classList.add('hidden');
     toast('我方成员已更新');
+  });
+
+  // ---- 甲方对接人：增 / 删 / 双击编辑（姓名、电话）----
+  const readClients = (): { id: string; name: string; tel: string }[] => {
+    const cur = getProject(p.id);
+    if (cur?.clients?.length) return cur.clients.map(c => ({ id: c.id, name: c.name, tel: c.tel }));
+    return [{ id: `clt-${p.id}-0`, name: cur?.contacts.a.name ?? '待定', tel: cur?.contacts.a.tel ?? '—' }];
+  };
+  const saveClients = (list: { id: string; name: string; tel: string }[]): void => {
+    const clients = list.map(c => ({ id: c.id, name: c.name.trim() || '待定', tel: c.tel.trim() || '—' }));
+    updateProject(p.id, {
+      clients,
+      contacts: { ...p.contacts, a: { ...p.contacts.a, name: clients[0]?.name ?? '待定', tel: clients[0]?.tel ?? '—' } },
+    } as Partial<Project>);
+  };
+
+  root.querySelectorAll<HTMLElement>('[data-client-field]').forEach((el) => {
+    el.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      if (el.querySelector('input')) return;
+      const field = el.dataset.clientField as 'name' | 'tel';
+      const cid = el.dataset.cid ?? '';
+      const input = document.createElement('input');
+      input.className = 'input py-0.5 px-1.5 text-[13px]';
+      input.value = el.dataset.evalue ?? '';
+      el.textContent = '';
+      el.appendChild(input);
+      input.focus();
+      if (field === 'tel') (input as HTMLInputElement).type = 'tel';
+      let cancelled = false;
+      const commit = () => {
+        if (cancelled) return;
+        const val = input.value.trim();
+        const list = readClients().map(c => (c.id === cid ? { ...c, [field]: val } : c));
+        saveClients(list);
+        toast('甲方对接人已更新');
+      };
+      const cancel = () => {
+        cancelled = true;
+        el.textContent = el.dataset.evalue ?? '';
+      };
+      input.addEventListener('blur', commit);
+      input.addEventListener('keydown', (ke) => {
+        const ek = ke as KeyboardEvent;
+        if (ek.key === 'Enter') { ek.preventDefault(); input.blur(); }
+        else if (ek.key === 'Escape') cancel();
+        ek.stopPropagation();
+      });
+    });
+  });
+
+  root.querySelector('[data-client-add]')?.addEventListener('click', () => {
+    const list = readClients();
+    list.push({ id: `clt${Date.now()}`, name: '新联系人', tel: '—' });
+    saveClients(list);
+    toast('已添加甲方联系人，双击编辑');
+  });
+
+  root.querySelectorAll<HTMLElement>('[data-client-del]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cid = btn.dataset.clientDel ?? '';
+      const list = readClients().filter(c => c.id !== cid);
+      saveClients(list);
+      toast('已删除甲方联系人');
+    });
   });
 }
 

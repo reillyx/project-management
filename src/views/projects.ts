@@ -11,10 +11,14 @@ export interface ProjectForm {
   code: string;
   customer: string;
   priority: Project['priority'];
+  clientName: string;
+  clientTel: string;
+  planStart: string;
+  planEnd: string;
 }
 
 export function createEmptyProject(form: ProjectForm): Project {
-  const base = todayISO();
+  const base = form.planStart || todayISO();
   const stages: ProjectStage[] = PHASE_KEYS.map((k: PhaseKey, i: number) => {
     const planStart = i === 0 ? base : addDays(base, i * 7);
     const s: ProjectStage = {
@@ -31,7 +35,13 @@ export function createEmptyProject(form: ProjectForm): Project {
     filesDir[k] = {};
     USAGE_DIRS[k].forEach(f => (filesDir[k][f] = []));
   });
-  const last = stages[stages.length - 1];
+  const fallbackEnd = stages[stages.length - 1].planEnd;
+  const planEnd = form.planEnd || fallbackEnd;
+  const aName = form.clientName.trim() || '待定';
+  const aTel = form.clientTel.trim() || '—';
+  const clients = aName !== '待定' || aTel !== '—'
+    ? [{ id: `clt${Date.now()}`, name: aName, tel: aTel }]
+    : [];
   const p: Project = {
     id: `p${Date.now()}`,
     code: form.code || `IT-${new Date().getFullYear()}-${String(Date.now()).slice(-3)}`,
@@ -40,14 +50,15 @@ export function createEmptyProject(form: ProjectForm): Project {
     category: '待定',
     manager: '—',
     contacts: {
-      a: { party: '甲方', name: '待定', tel: '—' },
+      a: { party: '甲方', name: aName, tel: aTel },
       b: { party: '乙方', name: '待定', tel: '—', role: 'tech' },
     },
+    ...(clients.length ? { clients } : {}),
     startDate: stages[0].planStart,
-    endDate: last.planEnd,
+    endDate: planEnd,
     progress: 0,
     planStart: stages[0].planStart,
-    planEnd: last.planEnd,
+    planEnd,
     stages,
     tasks: [],
     filesDir: filesDir as Record<string, Record<string, never[]>>,
@@ -350,6 +361,27 @@ export function openNewModal(root: HTMLElement): void {
             <input id="np-customer" class="input w-full" placeholder="如：XX 集团" />
           </div>
         </div>
+        <div class="pt-1 text-[12px] font-semibold text-ink-soft border-t border-hair pt-3">甲方对接人</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="field-label">对接人姓名</label>
+            <input id="np-client-name" class="input w-full" placeholder="如：张三" />
+          </div>
+          <div>
+            <label class="field-label">联系电话</label>
+            <input id="np-client-tel" class="input w-full" placeholder="如：138-0000-0000" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="field-label">计划开始</label>
+            <input id="np-plan-start" type="date" class="input w-full" value="${todayISO()}" />
+          </div>
+          <div>
+            <label class="field-label">计划交付</label>
+            <input id="np-plan-end" type="date" class="input w-full" />
+          </div>
+        </div>
         <div>
           <label class="field-label">优先级</label>
           <select id="np-priority" class="input w-full">
@@ -376,11 +408,15 @@ export function openNewModal(root: HTMLElement): void {
     const code = (bg.querySelector('#np-code') as HTMLInputElement).value.trim();
     const customer = (bg.querySelector('#np-customer') as HTMLInputElement).value.trim();
     const priority = (bg.querySelector('#np-priority') as HTMLSelectElement).value as Project['priority'];
+    const clientName = (bg.querySelector('#np-client-name') as HTMLInputElement).value.trim();
+    const clientTel = (bg.querySelector('#np-client-tel') as HTMLInputElement).value.trim();
+    const planStart = (bg.querySelector('#np-plan-start') as HTMLInputElement).value;
+    const planEnd = (bg.querySelector('#np-plan-end') as HTMLInputElement).value;
     if (!name) {
       alert('请输入项目名称');
       return;
     }
-    const p = createEmptyProject({ name, code, customer, priority });
+    const p = createEmptyProject({ name, code, customer, priority, clientName, clientTel, planStart, planEnd });
     addProject(p);
     close();
     navigate(`#/project/${p.id}`);
