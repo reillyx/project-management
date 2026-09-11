@@ -401,43 +401,20 @@ export function openNewModal(root: HTMLElement): void {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="field-label">项目编号</label>
-            <input id="np-code" class="input w-full" placeholder="自动生成" />
+            <input id="np-code" class="input w-full read-only" value="${nextCode()}" readonly title="自动生成的编号" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="field-label">客户名称</label>
             <input id="np-customer" class="input w-full" placeholder="如：XX 集团" />
           </div>
-          <div>
-            <label class="field-label">业务类别</label>
-            <select id="np-category" class="input w-full">
-              <option value="智能印章">智能印章</option>
-              <option value="门禁系统">门禁系统</option>
-              <option value="OA开发">OA开发</option>
-              <option value="高拍仪">高拍仪</option>
-              <option value="IT集成">IT集成</option>
-              <option value="其他">其他</option>
-            </select>
-          </div>
-        </div>
-        <div class="pt-1 text-[12px] font-semibold text-ink-soft border-t border-hair pt-3">甲方对接人</div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="field-label">对接人姓名</label>
-            <input id="np-client-name" class="input w-full" placeholder="如：张三" />
-          </div>
-          <div>
-            <label class="field-label">联系电话</label>
-            <input id="np-client-tel" class="input w-full" placeholder="如：138-0000-0000" />
-          </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="field-label">计划开始</label>
-            <input id="np-plan-start" type="date" class="input w-full" value="${todayISO()}" />
+            <label class="field-label">计划开始 *</label>
+            <input id="np-plan-start" type="date" class="input w-full" value="${todayISO()}" required />
           </div>
           <div>
-            <label class="field-label">计划交付</label>
+            <label class="field-label">计划交付 <span class="text-ink-faint font-normal">（可不填）</span></label>
             <input id="np-plan-end" type="date" class="input w-full" />
           </div>
         </div>
@@ -449,19 +426,7 @@ export function openNewModal(root: HTMLElement): void {
             <option value="urgent">紧急</option>
           </select>
         </div>
-        <div class="pt-1 text-[12px] font-semibold text-ink-soft border-t border-hair pt-3">我方对接人员 <span class="text-ink-faint font-normal">（点击勾选指定）</span></div>
-        ${(['tech', 'sales', 'dev'] as const)
-          .map(r => {
-            const members = getTeam().filter(m => m.roles.includes(r));
-            if (!members.length) return `<div class="text-[11px] text-ink-faint" style="color:${ROLE_META[r].color}">${ROLE_META[r].label}：成员库暂无，请先到「团队成员」添加</div>`;
-            return `<div style="color:${ROLE_META[r].color}" class="text-[12px] mb-1">${ROLE_META[r].label}</div>
-              <div class="flex flex-wrap gap-1.5">${members
-                .map(m => `<label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-hair text-[12px] cursor-pointer hover:border-brand/50 transition-colors">
-                    <input type="checkbox" class="accent-[#5B9BD5]" data-np-role="${r}" data-np-mid="${m.id}" />
-                    ${esc(m.name)}${m.tel ? `<span class="text-ink-faint">(${esc(m.tel)})</span>` : ''}
-                  </label>`).join('')}</div>`;
-          })
-          .join('')}
+        <div class="text-[11px] text-ink-faint bg-brand-soft/60 border border-brand/20 rounded-md px-2.5 py-2">其余信息（对接人、我方对接人员、合同、业务类别等）可在项目详情页中补充完善。</div>
       </div>
       <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-hair bg-canvas/40 rounded-b-lg">
         <button class="modal-close btn">取消</button>
@@ -479,26 +444,18 @@ export function openNewModal(root: HTMLElement): void {
     const name = (bg.querySelector('#np-name') as HTMLInputElement).value.trim();
     const code = (bg.querySelector('#np-code') as HTMLInputElement).value.trim();
     const customer = (bg.querySelector('#np-customer') as HTMLInputElement).value.trim();
-    const category = (bg.querySelector('#np-category') as HTMLSelectElement).value;
     const priority = (bg.querySelector('#np-priority') as HTMLSelectElement).value as Project['priority'];
-    const clientName = (bg.querySelector('#np-client-name') as HTMLInputElement).value.trim();
-    const clientTel = (bg.querySelector('#np-client-tel') as HTMLInputElement).value.trim();
     const planStart = (bg.querySelector('#np-plan-start') as HTMLInputElement).value;
     const planEnd = (bg.querySelector('#np-plan-end') as HTMLInputElement).value;
     if (!name) {
       alert('请输入项目名称');
       return;
     }
-    const teamOf: Project['teamOf'] = { tech: [], sales: [], dev: [] };
-    bg.querySelectorAll<HTMLInputElement>('[data-np-role]:checked').forEach(cb => {
-      const r = cb.dataset.npRole;
-      const mid = cb.dataset.npMid;
-      if (!r || !(r in teamOf)) return;
-      const m = getTeam().find(x => x.id === mid);
-      if (!m) return;
-      teamOf[r as keyof typeof teamOf].push({ id: m.id, name: m.name, tel: m.tel ?? '' });
-    });
-    const p = createEmptyProject({ name, code, customer, category, priority, clientName, clientTel, planStart, planEnd, teamOf });
+    if (!planStart) {
+      alert('请填写计划开始时间');
+      return;
+    }
+    const p = createEmptyProject({ name, code, customer, category: '', priority, clientName: '', clientTel: '', planStart, planEnd });
     addProject(p);
     close();
     navigate(`#/project/${p.id}`);
