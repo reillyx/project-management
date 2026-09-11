@@ -1,6 +1,6 @@
-// 登录页：全屏居中卡片（本地鉴权）
+// 登录页：全屏居中卡片（本地鉴权）+ 密码可见切换 + 错误提示
 import { login } from '../auth';
-import { icon } from '../ui';
+import { icon, toast } from '../ui';
 
 export function renderLogin(root: HTMLElement): void {
   root.innerHTML = `
@@ -35,7 +35,10 @@ export function renderLogin(root: HTMLElement): void {
             <span class="block text-[12px] text-ink-soft mb-1.5">密码</span>
             <div class="relative">
               <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint">${icon('lock', 15)}</span>
-              <input id="loginPwd" type="password" class="input pl-8 w-full" value="" placeholder="请输入密码" autocomplete="current-password" />
+              <input id="loginPwd" type="password" class="input pl-8 pr-9 w-full" value="" placeholder="请输入密码" autocomplete="current-password" />
+              <button type="button" id="togglePwd" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint hover:text-brand-deep transition-colors" aria-label="显示/隐藏密码" title="显示/隐藏密码">
+                <span id="eyeIcon">${icon('eye', 16)}</span>
+              </button>
             </div>
           </label>
           <div id="loginErr" class="text-[12px] text-[#C00000] min-h-[16px]"></div>
@@ -52,16 +55,59 @@ export function renderLogin(root: HTMLElement): void {
 
   const form = root.querySelector('#loginForm') as HTMLFormElement | null;
   const err = root.querySelector('#loginErr') as HTMLElement | null;
+  const pwdInput = root.querySelector('#loginPwd') as HTMLInputElement | null;
+  const eyeBtn = root.querySelector('#togglePwd') as HTMLButtonElement | null;
+  const eyeIcon = root.querySelector('#eyeIcon') as HTMLElement | null;
+
+  // 密码可见性切换
+  eyeBtn?.addEventListener('click', () => {
+    if (!pwdInput) return;
+    const show = pwdInput.type === 'password';
+    pwdInput.type = show ? 'text' : 'password';
+    if (eyeIcon) eyeIcon.innerHTML = icon(show ? 'eye-off' : 'eye', 16);
+  });
+
   form?.addEventListener('submit', e => {
     e.preventDefault();
-    const u = (root.querySelector('#loginUser') as HTMLInputElement).value.trim();
-    const p = (root.querySelector('#loginPwd') as HTMLInputElement).value;
-    if (login(u, p)) {
-      window.location.hash = '#/dashboard';
-    } else if (err) {
-      err.textContent = '用户名或密码不正确，请重试';
+    try {
+      const u = (root.querySelector('#loginUser') as HTMLInputElement).value.trim();
+      const p = (pwdInput as HTMLInputElement).value;
+      if (err) err.textContent = '';
+      if (!u) {
+        const msg = '请输入用户名';
+        if (err) err.textContent = msg;
+        toast(msg, 'warn');
+        return;
+      }
+      if (!p) {
+        const msg = '请输入密码';
+        if (err) err.textContent = msg;
+        toast(msg, 'warn');
+        return;
+      }
+      const ok = login(u, p);
+      if (ok) {
+        toast('登录成功，欢迎回来', 'success');
+        // 若地址栏已是目标 hash（被守卫弹回登录页时常见），直接赋相同值不会触发 hashchange，
+        // 因此无论如何都主动派发一次状态刷新，确保登录层关闭、进入工作台。
+        if (window.location.hash === '#/dashboard' || window.location.hash === '') {
+          window.location.hash = '#/dashboard';
+          window.dispatchEvent(new Event('state:changed'));
+        } else {
+          window.location.hash = '#/dashboard';
+        }
+      } else {
+        const msg = '用户名或密码不正确，请重试';
+        if (err) err.textContent = msg;
+        toast(msg, 'warn');
+      }
+    } catch (ex) {
+      console.error('登录异常', ex);
+      const msg = '登录失败：浏览器存储不可用，请检查是否禁用了 localStorage';
+      if (err) err.textContent = msg;
+      toast(msg, 'warn');
     }
   });
-  const pwd = root.querySelector('#loginPwd') as HTMLInputElement | null;
-  pwd?.focus();
+
+  pwdInput?.focus();
 }
