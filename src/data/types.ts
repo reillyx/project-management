@@ -90,6 +90,7 @@ export interface ProjectTask {
   status: TaskStatus;
   progress: number; // 0-100
   milestone?: boolean;
+  priority?: 'high' | 'mid' | 'low';
 }
 
 export interface FileEntry {
