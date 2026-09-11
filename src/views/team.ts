@@ -57,8 +57,6 @@ export function renderTeam(root: HTMLElement): void {
           <div class="text-[13px] font-medium text-ink">${esc(c.name)}</div>
           <div class="text-[11px] text-ink-faint mt-0.5">${esc(c.spec || '—')} · ${esc(c.qty || '—')}</div>
         </div>
-        <span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-brand-soft text-brand-deep">对接 ${esc(c.system || '—')}</span>
-        <span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-[#EAF7E9] text-[#4A8BC2] max-w-[180px] truncate">集成 ${esc(c.integrate || '—')}</span>
         <button class="prod-edit btn-ghost px-2 shrink-0" data-prod-idx="${i}" title="编辑">${icon('edit', 13)}</button>
         <button class="prod-del btn-ghost px-2 shrink-0 text-[#C00000]" data-prod-idx="${i}" title="删除">${icon('x', 14)}</button>
       </div>`,
@@ -248,14 +246,6 @@ function openProductCfgModal(root: HTMLElement, c?: CatalogProduct, onSaved?: ()
           <div><label class="field-label block">规格/型号</label><input id="rc-spec" class="input w-full" value="${c ? esc(c.spec) : ''}" placeholder="如：YYZ-01" /></div>
           <div><label class="field-label block">数量</label><input id="rc-qty" class="input w-full" value="${c ? esc(c.qty) : ''}" placeholder="如：1 台" /></div>
         </div>
-        <div>
-          <label class="field-label block">对接系统（可多值，默认带出）</label>
-          <div id="rc-sys-opts" class="flex flex-wrap gap-1.5 mt-1.5"></div>
-        </div>
-        <div>
-          <label class="field-label block">集成系统（可多值，默认带出）</label>
-          <div id="rc-int-opts" class="flex flex-wrap gap-1.5 mt-1.5"></div>
-        </div>
       </div>
       <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-hair bg-canvas/40 rounded-b-lg">
         <button class="modal-close btn">取消</button>
@@ -265,44 +255,17 @@ function openProductCfgModal(root: HTMLElement, c?: CatalogProduct, onSaved?: ()
   document.body.appendChild(bg);
   bg.querySelectorAll('.modal-close').forEach(el => el.addEventListener('click', () => bg.remove()));
 
-  const cur = getResourceConfig();
-  const sysOptsBox = bg.querySelector('#rc-sys-opts') as HTMLElement;
-  const intOptsBox = bg.querySelector('#rc-int-opts') as HTMLElement;
-  const curSys = c ? c.system.split('/').map(s => s.trim()).filter(Boolean) : [];
-  const curInt = c ? c.integrate.split('/').map(s => s.trim()).filter(Boolean) : [];
-  const renderOpts = (box: HTMLElement, opts: string[], sel: string[], dataKey: string): void => {
-    box.innerHTML = opts
-      .map(
-        (o) => `<button type="button" class="rc-chip px-2.5 py-1 rounded-md text-[12px] border transition-colors ${sel.includes(o) ? 'bg-brand text-white border-brand' : 'bg-white text-ink-soft border-line hover:border-brand'}" data-${dataKey}="${esc(o)}">${esc(o)}</button>`,
-      )
-      .join('');
-    box.querySelectorAll<HTMLElement>('.rc-chip').forEach(b => {
-      b.addEventListener('click', () => {
-        const on = b.classList.contains('bg-brand');
-        b.classList.toggle('bg-brand', !on);
-        b.classList.toggle('text-white', !on);
-        b.classList.toggle('border-brand', !on);
-        b.classList.toggle('text-ink-soft', on);
-        b.classList.toggle('border-line', on);
-      });
-    });
-  };
-  renderOpts(sysOptsBox, cur.systems, curSys, 'sys');
-  renderOpts(intOptsBox, cur.integrates, curInt, 'int');
-
   bg.querySelector('#rc-save')?.addEventListener('click', () => {
     const name = ((bg.querySelector('#rc-name') as HTMLInputElement)?.value || '').trim();
     if (!name) { toast('请填写产品名称'); return; }
     const spec = ((bg.querySelector('#rc-spec') as HTMLInputElement)?.value || '').trim();
     const qty = ((bg.querySelector('#rc-qty') as HTMLInputElement)?.value || '').trim();
-    const collect = (box: HTMLElement): string =>
-      [...new Set(Array.from(box.querySelectorAll<HTMLElement>('.rc-chip.bg-brand')).map(b => b.getAttribute('data-sys') || b.getAttribute('data-int') || '').filter(Boolean))].join(' / ');
     const cfg2 = getResourceConfig();
     if (c) {
       const i = cfg2.catalog.findIndex(x => x.name === c.name);
-      if (i >= 0) cfg2.catalog[i] = { name, spec, qty, system: collect(sysOptsBox), integrate: collect(intOptsBox) };
+      if (i >= 0) cfg2.catalog[i] = { name, spec, qty };
     } else {
-      cfg2.catalog.push({ name, spec, qty, system: collect(sysOptsBox), integrate: collect(intOptsBox) });
+      cfg2.catalog.push({ name, spec, qty });
     }
     saveResourceConfig(cfg2);
     bg.remove();

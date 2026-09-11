@@ -5,8 +5,6 @@ export interface CatalogProduct {
   name: string;      // 产品/设备名称
   spec: string;      // 规格/型号
   qty: string;       // 数量（默认带出）
-  system: string;    // 对接系统版本（2.0 / 3.01，可多值，' / ' 分隔）
-  integrate: string; // 集成系统（可多值，' / ' 分隔）
 }
 
 export interface ResourceConfig {
@@ -19,14 +17,14 @@ const KEY = 'pm_resource_v1';
 
 const DEFAULT_CONFIG: ResourceConfig = {
   catalog: [
-    { name: '智能印章一体机', spec: 'YYZ-01', qty: '1 台', system: '2.0', integrate: 'OA 系统' },
-    { name: '门禁控制器', spec: 'MJ-2200', qty: '1 套', system: '2.0', integrate: '门禁管理平台' },
-    { name: '人脸识别终端', spec: 'RS-990', qty: '1 台', system: '3.01', integrate: '门禁平台 / OA' },
-    { name: 'OA 办公系统', spec: 'OA v4.2', qty: '1 套', system: '2.0 / 3.01', integrate: '企业微信 / 钉钉' },
-    { name: '高拍仪', spec: 'GPY-500', qty: '1 台', system: '2.0', integrate: 'OA 系统' },
-    { name: '访客一体机', spec: 'FK-80', qty: '1 台', system: '3.01', integrate: '门禁平台' },
-    { name: '高清摄像头', spec: 'CAM-4K', qty: '1 台', system: '3.01', integrate: '安防平台' },
-    { name: '智慧门锁', spec: 'LOCK-Z1', qty: '1 套', system: '2.0', integrate: '门禁管理平台' },
+    { name: '智能印章一体机', spec: 'YYZ-01', qty: '1 台' },
+    { name: '门禁控制器', spec: 'MJ-2200', qty: '1 套' },
+    { name: '人脸识别终端', spec: 'RS-990', qty: '1 台' },
+    { name: 'OA 办公系统', spec: 'OA v4.2', qty: '1 套' },
+    { name: '高拍仪', spec: 'GPY-500', qty: '1 台' },
+    { name: '访客一体机', spec: 'FK-80', qty: '1 台' },
+    { name: '高清摄像头', spec: 'CAM-4K', qty: '1 台' },
+    { name: '智慧门锁', spec: 'LOCK-Z1', qty: '1 套' },
   ],
   systems: ['2.0', '3.01'],
   integrates: ['OA 系统', '企业微信', '钉钉', '门禁管理平台', '安防平台', '高拍仪对接', 'ERP 系统'],

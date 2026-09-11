@@ -1164,11 +1164,6 @@ export function openProductModal(root: HTMLElement, opts: {
     if (hit) {
       if (d.spec !== hit.spec && !$spec.value) $spec.value = hit.spec;
       if (d.qty !== hit.qty && !$qty.value) $qty.value = hit.qty;
-      // 联动带出系统/集成：仅当当前未选中任何项时带出目录默认值
-      const needSys = !$sysOpts.querySelector('.pm-chip.bg-brand') && !$sysCustom.value.trim();
-      const needInt = !$intOpts.querySelector('.pm-chip.bg-brand') && !$intCustom.value.trim();
-      if (needSys) setChips($sysOpts, $sysCustom, hit.system ? hit.system.split('/').map(s => s.trim()) : [], sysOpts);
-      if (needInt) setChips($intOpts, $intCustom, hit.integrate ? hit.integrate.split('/').map(s => s.trim()) : [], intOpts);
       if (!$spec.value) $spec.value = hit.spec;
       if (!$qty.value) $qty.value = hit.qty;
     }
@@ -1190,22 +1185,6 @@ export function openProductModal(root: HTMLElement, opts: {
   setTimeout(() => {
     if (d.name || $name.value) { $qty.focus(); } else { $name.focus(); }
   }, 0);
-}
-
-/** 根据目录默认值重置某组 chips（自动带出） */
-function setChips(container: HTMLElement, customInput: HTMLInputElement, values: string[], opts: string[]): void {
-  const exist = new Set(values.filter(v => opts.includes(v)));
-  container.querySelectorAll<HTMLElement>('.pm-chip').forEach(el => {
-    const v = el.getAttribute('data-sys') ?? el.getAttribute('data-int') ?? '';
-    const on = exist.has(v);
-    el.classList.toggle('bg-brand', on);
-    el.classList.toggle('text-white', on);
-    el.classList.toggle('border-brand', on);
-    el.classList.toggle('text-ink-soft', !on);
-    el.classList.toggle('border-line', !on);
-  });
-  const custom = values.filter(v => !opts.includes(v));
-  customInput.value = custom.join(' / ');
 }
 
 

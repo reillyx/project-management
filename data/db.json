@@ -582,17 +582,6 @@
       "email": "zheng@corp.com",
       "dept": "销售部",
       "note": "区域销售"
-    },
-    {
-      "id": "t3",
-      "name": "汪洋",
-      "roles": [
-        "dev"
-      ],
-      "tel": "13800000003",
-      "email": "wangyang@corp.com",
-      "dept": "研发部",
-      "note": "二开与接口开发"
     }
   ],
   "templates": [
