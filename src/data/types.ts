@@ -122,6 +122,18 @@ export interface Signature {
   isDefault?: boolean;
 }
 
+/** 工时记录（工时统计插件） */
+export interface TimeRecord {
+  id: string;
+  projectId: string;
+  phaseKey?: string; // 关联阶段
+  taskName: string; // 任务/事项
+  worker: string; // 人员
+  date: string; // 记录日期 YYYY-MM-DD
+  hours: number; // 投入小时
+  note?: string; // 说明
+}
+
 export interface Reminder {
   targetName: string;
   projectId: string;

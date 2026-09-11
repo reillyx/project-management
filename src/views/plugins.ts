@@ -1,109 +1,55 @@
-// 插件中心：插件化架构演示
+// 插件中心：真实启停（VS Code 风格）+ 扩展能力
 import { esc, icon, toast } from '../ui';
-
-const BUILTIN = [
-  {
-    name: '阶段推进引擎',
-    desc: '管理 8 个标准阶段的状态流转与进度核算',
-    builtin: true,
-    icon: 'calendar',
-  },
-  {
-    name: '文件树适配器',
-    desc: '将对象存储/本地目录映射为「阶段→用途」二级目录',
-    builtin: true,
-    icon: 'folder',
-  },
-  {
-    name: 'Word 生成器',
-    desc: '模板引擎，按项目信息自动填充生成 Office 文档',
-    builtin: true,
-    icon: 'doc',
-  },
-  {
-    name: '预警调度器',
-    desc: '基于到期日的 3 天 / 1 天 / 逾期三级提醒',
-    builtin: true,
-    icon: 'bell',
-  },
-  {
-    name: '数据导出器',
-    desc: '导出 Excel 清单与 HTML 汇总报告',
-    builtin: true,
-    icon: 'export',
-  },
-];
-
-const MARKET = [
-  {
-    name: '工时统计插件',
-    desc: '按任务/人员汇总投入工时，输出周报（待安装）',
-    icon: 'users',
-  },
-  {
-    name: '甘特打印插件',
-    desc: '将甘特图按 A3 纸张导出为 PDF（待安装）',
-    icon: 'document',
-  },
-  {
-    name: '客户门户同步',
-    desc: '向甲方开放只读进度分享链接（待安装）',
-    icon: 'plug',
-  },
-  {
-    name: '多级审批流',
-    desc: '为阶段变更接入多角色审批（待安装）',
-    icon: 'settings',
-  },
-];
+import { PLUGIN_DEFS, isPluginEnabled, setPluginEnabled } from '../plugins/registry';
 
 export function renderPlugins(root: HTMLElement): void {
-  const builtinCards = BUILTIN.map(
-    p => `<div class="card p-4 flex flex-col gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-brand-light text-brand-deep">${icon(p.icon, 18)}</div>
-        <div class="min-w-0"><div class="text-[13px] font-semibold text-ink">${esc(p.name)}</div></div>
+  const cards = PLUGIN_DEFS.map(p => {
+    const on = isPluginEnabled(p.id);
+    return `<div class="card p-4 flex flex-col gap-3">
+      <div class="flex items-start gap-2.5">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center ${on ? 'bg-brand-light text-brand-deep' : 'bg-canvas/60 text-ink-faint'}">${icon(p.icon, 18)}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[13px] font-semibold text-ink">${esc(p.name)}</span>
+            <span class="px-1 py-0.5 rounded bg-canvas/70 text-[10px] text-ink-faint font-mono">v${esc(p.version)}</span>
+          </div>
+          <p class="text-[12px] text-ink-soft leading-relaxed mt-1">${esc(p.desc)}</p>
+        </div>
+        <label class="shrink-0 relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" class="sr-only peer" data-plg-toggle="${p.id}" ${on ? 'checked' : ''}>
+          <div class="w-9 h-5 bg-[#CBD6E0] rounded-full peer-checked:bg-brand peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+        </label>
       </div>
-      <div class="text-[12px] text-ink-soft leading-relaxed flex-1">${esc(p.desc)}</div>
-      <div><span class="px-1.5 py-0.5 rounded bg-[#E8F3E4] text-[#4A8A3A] text-[10px] font-medium">已内置</span></div>
-    </div>`,
-  ).join('');
-
-  const marketCards = MARKET.map(
-    (p, i) => `<div class="card p-4 flex flex-col gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-brand-soft text-brand-deep">${icon(p.icon, 18)}</div>
-        <div class="min-w-0"><div class="text-[13px] font-semibold text-ink">${esc(p.name)}</div></div>
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] ${on ? 'text-[#4A8A3A] bg-[#E8F3E4]' : 'text-ink-faint bg-canvas/60'} px-1.5 py-0.5 rounded font-medium">${on ? '已启用' : '已禁用'}</span>
+        <div class="flex-1"></div>
+        <button class="btn-ghost text-[12px] !px-2" data-plg-config="${p.id}">${icon('settings', 13)} 配置</button>
       </div>
-      <div class="text-[12px] text-ink-soft leading-relaxed flex-1">${esc(p.desc)}</div>
-      <button class="plg-install btn justify-center" data-i="${i}">${icon('download', 13)} 安装</button>
-    </div>`,
-  ).join('');
+    </div>`;
+  }).join('');
 
   root.innerHTML = `
   <div class="max-w-[1000px] mx-auto space-y-4 view-enter">
     <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('plug', 17)} 插件中心</div>
     <div class="card p-4 text-[12px] text-ink-soft leading-relaxed bg-brand-light/40 border-brand/20">
-      <div class="font-semibold text-ink mb-1">插件化架构</div>
-      系统核心（项目管理内核）与能力（文件存储、文档生成、预警、导出、可视化）通过统一插件接口解耦。
-      未来迁移 PyQt6 桌面应用时，可将各插件封装为独立 Python 模块，仅替换渲染层，业务逻辑与数据模型保持复用。
+      <div class="font-semibold text-ink mb-1">启用 / 禁用（VS Code 扩展风格）</div>
+      每个插件可独立开启或关闭：<b>启用</b> = 对应功能在工作台、项目详情、甘特中可见可用；<b>禁用</b> = 对应菜单/按钮/页面完全隐藏，像没装一样。状态保存在本机 localStorage，关闭浏览器后仍然保留。
     </div>
-
-    <div class="card overflow-hidden">
-      <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink">已内置插件 <span class="text-[11px] font-normal text-ink-faint">${BUILTIN.length}</span></div>
-      <div class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${builtinCards}</div>
-    </div>
-
-    <div class="card overflow-hidden">
-      <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink">插件市场 <span class="text-[11px] font-normal text-ink-faint">可扩展</span></div>
-      <div class="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${marketCards}</div>
-    </div>
+    <div class="card p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
   </div>`;
 
-  root.querySelectorAll<HTMLElement>('.plg-install').forEach(btn => {
+  root.querySelectorAll<HTMLInputElement>('[data-plg-toggle]').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const id = chk.getAttribute('data-plg-toggle')!;
+      setPluginEnabled(id, chk.checked);
+      const def = PLUGIN_DEFS.find(d => d.id === id);
+      toast(`插件「${def?.name}」已${chk.checked ? '启用' : '禁用'}`, chk.checked ? 'success' : 'info');
+    });
+  });
+
+  root.querySelectorAll<HTMLElement>('[data-plg-config]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const i = Number(btn.getAttribute('data-i'));
-      toast(`插件「${MARKET[i]?.name ?? ''}」安装请求已登记（原型演示）`, 'success');
+      toast('该插件的配置项在功能页面内可直接使用（插件中心为便捷入口）', 'info');
     });
   });
 }

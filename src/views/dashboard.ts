@@ -2,7 +2,9 @@
 import { activeStageIndex, collectReminders, getProjects, type Route } from '../store';
 import { PHASE_META } from '../data/types';
 import { daysUntil, fmtDate, LEVEL_META } from '../lib';
-import { badge, esc, icon, priorityBadge, progressBar } from '../ui';
+import { esc, icon, priorityBadge, progressBar } from '../ui';
+import { isOn } from '../plugins/registry';
+import { renderDashboardPlugins } from '../plugins/dashboard';
 
 export function renderDashboard(root: HTMLElement, route: Route): void {
   void route;
@@ -12,6 +14,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
   const done = projects.filter(p => p.stages[p.stages.length - 1].status === 'done').length;
   const overdue = reminders.filter(r => r.level === 'overdue').length;
   const near = reminders.length;
+  const dashOn = isOn('dashboard');
 
   const stat = (label: string, value: string, color = '#2B3A4A', sub = '') => `
     <div class="card p-4 flex flex-col gap-1">
@@ -42,6 +45,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
 
   root.innerHTML = `
   <div class="max-w-6xl mx-auto space-y-4 view-enter">
+    ${dashOn ? renderDashboardPlugins(projects) : ''}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
       ${stat('项目总数', String(projects.length))}
       ${stat('进行中项目', String(inProgress), '#3D74A8')}

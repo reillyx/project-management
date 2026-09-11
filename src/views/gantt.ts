@@ -3,6 +3,8 @@ import type { Project, ProjectStage, PhaseKey } from '../data/types';
 import { PHASE_META } from '../data/types';
 import { diffDays, fmtDate, monthTicks, toISO, todayISO } from '../lib';
 import { esc, icon, stageStatusBadge, taskStatusBadge } from '../ui';
+import { isOn } from '../plugins/registry';
+import { openGanttPrint } from '../plugins/gantt-print';
 
 const DAY_W = 26;
 const ROW_H = 44;
@@ -160,6 +162,7 @@ export function renderPhaseGantt(root: HTMLElement, p: Project): void {
         <div class="text-[15px] font-semibold text-ink truncate">${esc(p.name)}</div>
         <div class="text-[11px] text-ink-faint">${esc(p.code)} · ${esc(p.customer)} · 阶段甘特（点击阶段查看详细任务）</div>
       </div>
+      ${isOn('gantt-print') ? `<button class="btn" data-print-gantt>${icon('print', 14)} 打印</button>` : ''}
       <a href="#/project/${p.id}" class="btn">${icon('doc', 14)} 项目详情</a>
       <a href="#/files/${p.id}" class="btn">${icon('folder', 14)} 文件管理</a>
     </div>
@@ -179,6 +182,9 @@ export function renderPhaseGantt(root: HTMLElement, p: Project): void {
 
   root.querySelector('[data-back]')?.addEventListener('click', () => {
     window.location.hash = '#/projects';
+  });
+  root.querySelector('[data-print-gantt]')?.addEventListener('click', () => {
+    openGanttPrint(p);
   });
 
   // 点击阶段 -> 详细甘特

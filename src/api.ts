@@ -1,11 +1,12 @@
 // 前端 API 客户端：与后端预留的扣子/AI 接口同源调用，做持久化与数据同步。
-import type { Project, Signature, TeamMember, TemplateDoc } from './data/types';
+import type { Project, Signature, TeamMember, TemplateDoc, TimeRecord } from './data/types';
 
 export interface SyncPayload {
   projects: Project[];
   team: TeamMember[];
   templates: TemplateDoc[];
   signatures: Signature[];
+  hours: TimeRecord[];
   settings: Record<string, string | number | boolean>;
 }
 

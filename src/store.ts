@@ -1,6 +1,6 @@
 // 全局状态与 hash 路由
 import { PROJECTS, TEMPLATES, TEAM } from './data/mock';
-import type { Project, ProjectStage, Signature, TemplateDoc, TeamMember } from './data/types';
+import type { Project, ProjectStage, Signature, TemplateDoc, TeamMember, TimeRecord } from './data/types';
 import { PHASE_META } from './data/types';
 import { diffDays, remindLevel, todayISO, presetSignature } from './lib';
 
@@ -102,6 +102,26 @@ export function removeSignature(id: string): void {
   sigState = sigState.filter(s => s.id !== id);
   if (wasDefault && sigState.length) sigState[0].isDefault = true;
   publish();
+}
+
+// ---------- 工时记录（工时统计插件） ----------
+let hourState: TimeRecord[] = [];
+export function getHours(): TimeRecord[] {
+  return hourState;
+}
+export function getProjectHours(projectId: string): TimeRecord[] {
+  return hourState.filter(h => h.projectId === projectId);
+}
+export function addHour(r: TimeRecord): void {
+  hourState.push(r);
+  publish();
+}
+export function removeHour(id: string): void {
+  hourState = hourState.filter(h => h.id !== id);
+  publish();
+}
+export function setHours(list: TimeRecord[]): void {
+  hourState = list.map(h => ({ ...h }));
 }
 
 const teamState: TeamMember[] = TEAM.slice();

@@ -9,6 +9,8 @@ import {
   setTeam,
   setTemplates,
   setSignatures,
+  getHours,
+  setHours,
 } from './store';
 import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser } from './views/layout';
 import { renderDashboard } from './views/dashboard';
@@ -51,6 +53,7 @@ export function initApp(): void {
   render();
   window.addEventListener('hashchange', render);
   window.addEventListener('state:changed', onDataChanged);
+  window.addEventListener('plugin:changed', render);
   void boot();
 }
 
@@ -74,6 +77,7 @@ async function persist(): Promise<void> {
       team: getTeam(),
       templates: getTemplates(),
       signatures: getSignatures(),
+      hours: getHours(),
       settings: { seeded },
     });
   } catch {
@@ -103,6 +107,7 @@ async function boot(): Promise<void> {
       setTemplates(s.templates);
     }
     if (Array.isArray(s.signatures)) setSignatures(s.signatures);
+    if (Array.isArray(s.hours)) setHours(s.hours);
     await persist();
     render();
   } catch {

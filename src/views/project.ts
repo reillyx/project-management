@@ -25,6 +25,9 @@ import {
   toast,
 } from '../ui';
 import { openGenModal } from './template-gen';
+import { isOn } from '../plugins/registry';
+import { mountHours } from '../plugins/hours';
+import { autoNotifyOnStage, genNotifyDoc, type NotifyType } from '../plugins/notify';
 
 export function renderProjectDetail(root: HTMLElement, id: string): void {
   const p = getProject(id);
@@ -187,6 +190,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="btn">${icon('list', 14)} 详细甘特</a>
       <a href="#/files/${p.id}" class="btn">${icon('folder', 14)} 文件管理</a>
       <button class="btn-primary" data-prj-gen="${p.id}">${icon('doc', 14)} 生成文档</button>
+      ${isOn('notify') ? `<select data-prj-notify title="自动通知" class="input w-auto py-1 px-2 text-[12px]"><option value="">自动通知 ▾</option>${['上线通知','变更通知','会议纪要','培训通知'].map(t => `<option value="${t}">${t}</option>`).join('')}</select>` : ''}
       <span class="text-[11px] text-ink-faint self-center"></span>
       <button class="btn" data-prj-del>${icon('trash', 14)} 删除</button>
     </div>
@@ -285,6 +289,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       </div>
     </div>
   </div>
+  ${isOn('hours') ? '<div id="hoursHost" class="mt-4"></div>' : ''}
   ${teamModal()}
 `;
 
@@ -305,6 +310,22 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     openGenModal(undefined, p.id);
   });
 
+  const hs = root.querySelector<HTMLElement>('#hoursHost');
+  if (hs) mountHours(hs, p.id);
+  const nt = root.querySelector<HTMLSelectElement>('[data-prj-notify]');
+  if (nt) {
+    nt.addEventListener('change', () => {
+      const t = nt.value as NotifyType;
+      if (!t) return;
+      const proj = getProject(p.id);
+      if (!proj) return;
+      const doc = genNotifyDoc(proj, t);
+      toast(`已生成「${t}」并存入模板中心`);
+      nt.value = '';
+      openGenModal(doc, proj.id);
+    });
+  }
+
   // ---- 阶段 / 任务：纯行内编辑 ----
   const cur = (): Project | undefined => getProject(p.id);
   const refresh = (): void => renderProjectDetail(root, p.id);
@@ -321,6 +342,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const next = order[(order.indexOf(st.status) + 1) % order.length];
       updateStage(proj.id, key, { status: next });
       toast(`「${PHASE_META[key].name}」状态已切换为：${STAGE_STATUS[next]}`);
+      if (next === 'done' && isOn('notify')) autoNotifyOnStage(getProject(proj.id)!);
     });
   });
 
