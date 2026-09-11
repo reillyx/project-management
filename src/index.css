@@ -131,6 +131,26 @@ body {
   background: #fff;
 }
 
+/* 详情页任务行内编辑控件 */
+.inline-control {
+  @apply text-[12px] px-1.5 py-1 rounded border border-brand bg-white text-ink w-full;
+  outline: 2px solid #88b8e0;
+}
+.inline-edit-date {
+  @apply text-[11px] px-1 py-0.5 rounded border border-transparent bg-transparent text-ink-soft;
+  transition: all 0.15s ease;
+}
+.inline-edit-date:hover {
+  border-color: #cdd8e4;
+  background: rgba(91, 155, 213, 0.08);
+}
+.inline-edit-date:focus {
+  border-color: #5b9bd5;
+  outline: 2px solid #88b8e0;
+  background: #fff;
+}
+.stage-status-click:hover { opacity: 0.82; }
+
 /* 弹窗 */
 .modal-mask,
 .modal-bg {
