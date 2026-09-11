@@ -14,7 +14,7 @@ const NAV: NavItem[] = [
   { view: 'team', label: '团队成员', icon: 'users' },
   { view: 'templates', label: '文档模板', icon: 'doc' },
   { view: 'export', label: '数据导出', icon: 'export' },
-  { view: 'logs', label: '项目日志', icon: 'list' },
+  { view: 'logs', label: '操作日志', icon: 'list' },
   { view: 'plugins', label: '插件中心', icon: 'plug' },
   { view: 'settings', label: '系统设置', icon: 'settings' },
 ];
