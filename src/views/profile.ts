@@ -4,74 +4,107 @@ import { icon, toast } from '../ui';
 import { renderSignatureManager } from './signature';
 
 export function renderProfile(root: HTMLElement): void {
-  const p: Profile = getAuthData().profile;
+  const a = getAuthData();
+  const p: Profile = a.profile;
+  const account = a.username || 'admin';
   root.innerHTML = `
-  <div class="max-w-2xl space-y-4">
-    <div class="card">
-      <div class="card-title flex items-center gap-2">${icon('user', 16)} 基本信息</div>
-      <div class="flex items-center gap-4 mb-5">
-        <div id="avatarWrap" class="w-16 h-16 rounded-full bg-brand-light flex items-center justify-center overflow-hidden text-brand-deep text-[22px] font-semibold shrink-0 border border-line">
-          ${p.avatar
-            ? `<img src="${p.avatar}" alt="头像" class="w-full h-full object-cover" />`
-            : `<span>${(p.name || '管').slice(0, 1)}</span>`}
+  <div class="space-y-4 max-w-4xl">
+    <!-- 顶部横幅 -->
+    <div class="rounded-lg overflow-hidden border border-line shadow-sm">
+      <div class="px-6 pt-6 pb-14 relative" style="background:linear-gradient(120deg,#5B9BD5 0%,#4A8BC2 55%,#3F7DB0 100%)">
+        <div class="absolute inset-0 opacity-[0.12]" style="background-image:radial-gradient(circle at 88% 12%,#fff 0,transparent 42%),radial-gradient(circle at 12% 90%,#fff 0,transparent 38%)"></div>
+        <div class="relative flex items-center gap-2 text-white/90 text-[13px]">
+          ${icon('user', 15)} 个人中心
+          <span class="text-white/50">/</span>
+          <span class="text-white/70">账号与偏好设置</span>
         </div>
-        <div>
-          <label class="btn-ghost cursor-pointer inline-flex items-center gap-1.5 text-[12px]">
-            ${icon('upload', 14)} 上传头像
-            <input id="avatarInput" type="file" accept="image/*" class="hidden" />
+      </div>
+      <div class="px-6 bg-white">
+        <div class="flex flex-wrap items-end gap-4 -mt-9 pb-5">
+          <div id="avatarWrap" class="w-20 h-20 rounded-full bg-brand-light flex items-center justify-center overflow-hidden text-brand-deep text-[30px] font-semibold shrink-0 border-4 border-white shadow-md ring-1 ring-line">
+            ${p.avatar
+              ? `<img src="${p.avatar}" alt="头像" class="w-full h-full object-cover" />`
+              : `<span>${(p.name || '管').slice(0, 1)}</span>`}
+          </div>
+          <div class="flex-1 min-w-[180px] pb-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[18px] font-semibold text-ink">${esc(p.name || '管理员')}</span>
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium" style="color:#588f3a;background:#e9f4df">已登录</span>
+            </div>
+            <div class="text-[12px] text-ink-faint mt-1 flex items-center gap-3">
+              <span class="inline-flex items-center gap-1">${icon('user', 12)} 账号 ${esc(account)}</span>
+              ${p.phone ? `<span class="inline-flex items-center gap-1">${icon('phone', 12)} ${esc(p.phone)}</span>` : ''}
+            </div>
+          </div>
+          <div class="pb-1">
+            <label class="btn-ghost cursor-pointer inline-flex items-center gap-1.5 text-[12px] border border-line bg-white">
+              ${icon('upload', 14)} 更换头像
+              <input id="avatarInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div class="text-[11px] text-ink-faint mt-1 text-right">图片仅保存在本机浏览器</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 基本信息 + 修改密码 -->
+    <div class="grid lg:grid-cols-3 gap-4 items-start">
+      <div class="card lg:col-span-2">
+        <div class="card-title flex items-center gap-2">${icon('user', 16)} 基本信息</div>
+        <p class="text-[12px] text-ink-faint -mt-2 mb-4">资料会同步显示在顶部导航栏与文档署名中。</p>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block">
+            <span class="block text-[12px] text-ink-soft mb-1">姓名</span>
+            <input id="pfName" class="input w-full" value="${esc(p.name)}" />
           </label>
-          <div class="text-[11px] text-ink-faint mt-1">支持本地图片，仅保存在本机浏览器</div>
+          <label class="block">
+            <span class="block text-[12px] text-ink-soft mb-1">手机号</span>
+            <input id="pfPhone" class="input w-full" value="${esc(p.phone)}" placeholder="选填" />
+          </label>
+          <label class="block sm:col-span-2">
+            <span class="block text-[12px] text-ink-soft mb-1">邮箱</span>
+            <input id="pfEmail" class="input w-full" value="${esc(p.email)}" placeholder="选填" />
+          </label>
+        </div>
+        <div class="mt-5 pt-4 border-t border-line flex justify-end">
+          <button id="pfSave" class="btn-primary inline-flex items-center gap-1.5">${icon('check', 14)} 保存资料</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <label class="block">
-          <span class="block text-[12px] text-ink-soft mb-1">姓名</span>
-          <input id="pfName" class="input w-full" value="${esc(p.name)}" />
-        </label>
-        <label class="block">
-          <span class="block text-[12px] text-ink-soft mb-1">手机号</span>
-          <input id="pfPhone" class="input w-full" value="${esc(p.phone)}" placeholder="选填" />
-        </label>
-        <label class="block col-span-2">
-          <span class="block text-[12px] text-ink-soft mb-1">邮箱</span>
-          <input id="pfEmail" class="input w-full" value="${esc(p.email)}" placeholder="选填" />
-        </label>
-      </div>
-      <div class="mt-4">
-        <button id="pfSave" class="btn-primary" style="background:#5B9BD5">${icon('check', 14)} 保存资料</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title flex items-center gap-2">${icon('lock', 16)} 修改密码</div>
-      <div class="grid grid-cols-1 gap-3 max-w-sm">
-        <label class="block">
-          <span class="block text-[12px] text-ink-soft mb-1">原密码</span>
-          <input id="oldPwd" type="password" class="input w-full" autocomplete="current-password" />
-        </label>
-        <label class="block">
-          <span class="block text-[12px] text-ink-soft mb-1">新密码</span>
-          <input id="newPwd" type="password" class="input w-full" autocomplete="new-password" placeholder="至少 6 位" />
-        </label>
-        <label class="block">
-          <span class="block text-[12px] text-ink-soft mb-1">确认新密码</span>
-          <input id="newPwd2" type="password" class="input w-full" autocomplete="new-password" />
-        </label>
-      </div>
-      <div class="mt-4">
-        <button id="pwdSave" class="btn" style="border-color:#5B9BD5;color:#5B9BD5">${icon('lock', 14)} 提交修改</button>
+      <div class="card">
+        <div class="card-title flex items-center gap-2">${icon('lock', 16)} 修改密码</div>
+        <p class="text-[12px] text-ink-faint -mt-2 mb-4">修改后下次登录生效。</p>
+        <div class="space-y-3">
+          <label class="block">
+            <span class="block text-[12px] text-ink-soft mb-1">原密码</span>
+            <input id="oldPwd" type="password" class="input w-full" autocomplete="current-password" />
+          </label>
+          <label class="block">
+            <span class="block text-[12px] text-ink-soft mb-1">新密码</span>
+            <input id="newPwd" type="password" class="input w-full" autocomplete="new-password" placeholder="至少 6 位" />
+          </label>
+          <label class="block">
+            <span class="block text-[12px] text-ink-soft mb-1">确认新密码</span>
+            <input id="newPwd2" type="password" class="input w-full" autocomplete="new-password" />
+          </label>
+        </div>
+        <div class="mt-5 pt-4 border-t border-line flex justify-end">
+          <button id="pwdSave" class="btn inline-flex items-center gap-1.5" style="border-color:#5B9BD5;color:#5B9BD5">${icon('lock', 14)} 提交修改</button>
+        </div>
       </div>
     </div>
 
+    <!-- 电子签名 -->
     <div class="card">
       <div class="card-title flex items-center gap-2">${icon('edit', 16)} 电子签名</div>
+      <p class="text-[12px] text-ink-faint -mt-2 mb-4">用于文档签署栏，生成文档时通过 <span class="px-1 py-0.5 rounded bg-brand-light text-brand-deep">{签名}</span> 占位符自动插入。</p>
       <div id="sigManage"></div>
     </div>
 
+    <!-- 系统设置 -->
     <div class="card">
       <div class="card-title flex items-center gap-2">${icon('settings', 16)} 系统设置</div>
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid sm:grid-cols-2 gap-4">
         <label class="block">
           <span class="block text-[12px] text-ink-soft mb-1">主题</span>
           <select class="input w-full" disabled>
@@ -85,7 +118,7 @@ export function renderProfile(root: HTMLElement): void {
           </select>
         </label>
       </div>
-      <div class="text-[11px] text-ink-faint mt-2">主题与语言为预留项，当前版本固定为浅色 / 简体中文。</div>
+      <div class="text-[11px] text-ink-faint mt-3 inline-flex items-center gap-1">${icon('settings', 12)} 主题与语言为预留项，当前版本固定为浅色 / 简体中文。</div>
     </div>
   </div>`;
 
