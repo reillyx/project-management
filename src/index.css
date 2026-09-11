@@ -299,6 +299,26 @@ body {
 .pchip:active .c-tel {
   opacity: 1;
 }
+/* 已从成员库删除的我方成员：整枚标签置灰，不可点击 */
+.pchip.pchip-gone {
+  color: #9aa7b8;
+  background: #f2f4f7;
+  border-color: #dde3ea;
+  border-style: dashed;
+  cursor: not-allowed;
+  text-decoration: line-through;
+  text-decoration-color: #c5cda8;
+}
+.pchip.pchip-gone::before {
+  background: #c5ceda;
+}
+.pchip.pchip-gone:hover {
+  transform: none;
+  box-shadow: none;
+}
+.pchip.pchip-gone .c-tel {
+  background: #6b7a90;
+}
 .editable-cell .input {
   outline: 2px solid #88b8e0;
   background: #fff;

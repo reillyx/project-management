@@ -2,6 +2,7 @@
 import type { Project, ProjectTask, StageStatus } from './data/types';
 import { PHASE_META, ROLE_META } from './data/types';
 import { fmtDate, LEVEL_META } from './lib';
+import { getTeam } from './store';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, c => {
@@ -114,10 +115,18 @@ export function contactBlock(p: Project): string {
         `<span class="c-client"><i class="c-name">${esc(c.name)}</i><i class="c-tel">${esc(c.tel)}</i></span>`,
     )
     .join('');
+  // 当前成员库中仍存在的人员 id 集合；项目安排的我方成员若已从成员库删除，则置灰提示
+  const activeIds = new Set(getTeam().map(t => t.id));
   const teamChips = mySide
     .map(
-      ({ m, r }) =>
-        `<span class="pchip" tabindex="0" style="--c:${ROLE_META[r].color}">${esc(m.name)}<span class="c-tel">${esc(m.tel || '暂无联系方式')}</span></span>`,
+      ({ m, r }) => {
+        const gone = !activeIds.has(m.id);
+        const tip = m.tel || '暂无联系方式';
+        if (gone) {
+          return `<span class="pchip pchip-gone" title="该成员已从成员库删除">${esc(m.name)}<span class="c-tel">已离职/已删除</span></span>`;
+        }
+        return `<span class="pchip" tabindex="0" style="--c:${ROLE_META[r].color}">${esc(m.name)}<span class="c-tel">${esc(tip)}</span></span>`;
+      },
     )
     .join('') || '<span class="text-ink-faint text-[11px]">未安排</span>';
   return `<div class="space-y-1.5 min-w-[210px]">
