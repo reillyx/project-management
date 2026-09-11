@@ -290,6 +290,43 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
               </div>
             </div>
           </div>
+          <div class="border-t border-hair">
+            <div class="px-4 py-3 flex items-center justify-between">
+              <span class="text-[13px] font-semibold text-ink flex items-center gap-2">${icon('box', 14)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">设备 / 系统 / 集成</span></span>
+              <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加</button>
+            </div>
+            <div class="bg-white max-h-56 overflow-y-auto px-2 pb-2" id="productRows">${productRows}</div>
+          </div>
+          <div class="border-t border-hair px-4 py-3 grid grid-cols-2 md:grid-cols-4 gap-3 bg-white">
+            <div class="min-w-0">
+              <div class="text-[11px] text-ink-faint mb-1 flex items-center gap-1"><span class="inline-flex items-center">${icon('edit', 11)}</span>合同名称</div>
+              <div class="text-[13px] font-medium text-ink truncate editable" data-edit="contract.name" data-evalue="${esc(p.contract ? p.contract.name : '')}">${esc(p.contract ? p.contract.name : '未填')}<span class="pencil-hint">${icon('edit', 11)}</span></div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-ink-faint mb-1">合同编号</div>
+              <div class="text-[13px] text-ink truncate editable" data-edit="contract.no" data-evalue="${esc(p.contract ? p.contract.no : '')}">${esc(p.contract ? p.contract.no : '未填')}<span class="pencil-hint">${icon('edit', 11)}</span></div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-ink-faint mb-1">合同金额</div>
+              <div class="text-[13px] text-ink truncate editable" data-edit="contract.amount" data-evalue="${p.contract ? p.contract.amount : ''}">${p.contract ? fmtMoney(p.contract.amount) : '未填'}<span class="pencil-hint">${icon('edit', 11)}</span></div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-ink-faint mb-1">签订日期</div>
+              <div class="text-[13px] text-ink truncate editable" data-edit="contract.signDate" data-evalue="${p.contract ? p.contract.signDate : ''}">${fmtDate(p.contract ? p.contract.signDate : '')}<span class="pencil-hint">${icon('edit', 11)}</span></div>
+            </div>
+            <div class="md:col-span-4">
+              <div class="flex items-center justify-between">
+                <div class="text-[11px] text-ink-faint mb-1">合同附件</div>
+                <div class="flex items-center gap-2">
+                  <button class="btn py-1 px-2.5" data-ct-upload>${icon('upload', 12)} 添加附件</button>
+                </div>
+              </div>
+              ${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between gap-2">
+                <span class="text-[12px] text-ink truncate">${icon('file', 12)} ${f.name || '附件'}</span>
+                <button class="text-ink-faint hover:text-danger text-[12px]" data-del-file="${f.name || ''}">${icon('trash', 13)}</button>
+              </div>`).join('')}
+            </div>
+          </div>
           ${p.remark ? `<div class="border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}<span class="pencil-hint">${icon('edit', 11)}</span></div></div>` : ''}
         </div>
 
@@ -317,32 +354,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="divide-y divide-hair bg-white">${logRows}</div>
           ${logMoreRow}
         </div>
-
-        <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
-            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('box', 15)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">设备 / 系统 / 集成</span></span>
-            <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加</button>
-          </div>
-          <div class="bg-white max-h-72 overflow-y-auto" id="productRows">${productRows}</div>
-        </div>
-
-        <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
-          <div class="bg-white">
-            ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
-            ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
-            ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
-            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
-            <div class="border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
-              <div class="text-[11px] text-ink-faint">合同附件（${(p.contract?.files?.length || 0)} 个）</div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button id="ctUpload" class="btn py-1 px-2.5">${icon('upload', 13)} 上传附件</button>
-                <input id="ctFile" type="file" multiple class="hidden">
-              </div>
-            </div>
-            <div id="ctFiles" class="flex flex-col gap-1.5 px-4 pb-3">${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between bg-[#F8FAFC] border border-line rounded px-2.5 py-1.5"><span class="flex items-center gap-1.5 text-[12px] text-ink min-w-0"><span class="shrink-0">${icon('doc', 12)}</span><span class="truncate">${esc(f.name)}</span><span class="text-[10px] text-ink-faint shrink-0">${(f.size / 1024).toFixed(0)}KB</span></span><button data-del-file="${esc(f.name)}" class="text-ink-faint hover:text-[#C00000] ml-2">${icon('x', 12)}</button></div>`).join('')}</div>
-          </div>
-        </div>
       </div>
       </div>
     </div>
@@ -354,11 +365,15 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   root.querySelector('[data-back]')?.addEventListener('click', () => {
     window.location.hash = '#/projects';
   });
-  root.querySelector('#ctUpload')?.addEventListener('click', () => {
-    root.querySelector<HTMLInputElement>('#ctFile')?.click();
-  });
-  const ctFile = root.querySelector<HTMLInputElement>('#ctFile');
-  if (ctFile) {
+  const ctUpload = root.querySelector('[data-ct-upload]');
+  if (ctUpload) {
+    const ctFile = document.createElement('input');
+    ctFile.type = 'file';
+    ctFile.accept = '.doc,.docx,.pdf,.xls,.xlsx,.zip';
+    ctFile.multiple = true;
+    ctFile.style.display = 'none';
+    root.appendChild(ctFile);
+    ctUpload.addEventListener('click', () => ctFile.click());
     ctFile.addEventListener('change', () => {
       const list = Array.from(ctFile.files || []);
       if (!list.length) return;

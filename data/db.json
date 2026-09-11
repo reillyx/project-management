@@ -597,6 +597,26 @@
   ],
   "templates": [
     {
+      "id": "ntf-1789115510276",
+      "name": "数据中心机房改造升级项目-undefined",
+      "category": "通知",
+      "fields": [],
+      "contentHTML": "\n    <h1>数据中心机房改造升级项目 培训通知</h1>\n        <p>致 <b>某集团信息科技部</b>：</p>\n        <p>为保障数据中心机房改造升级项目顺利投入使用，我方将组织系统使用培训：</p>\n        <ul><li>培训时间：【培训时间】</li><li>培训方式：【培训方式】</li><li>主讲人：李源（13800000001）、陈婷（13800000004）</li></ul>\n        <p>请各相关岗位人员准时参加。</p>\n    <p style=\"text-align:right\">【签名】</p>\n    <p style=\"text-align:right\">2026/09/11</p>",
+      "desc": "undefined（2026-09-11 自动生成）",
+      "updatedAt": "2026-09-11T08:31:50.276Z",
+      "builtin": false
+    },
+    {
+      "id": "ntf-1789115501784",
+      "name": "数据中心机房改造升级项目-undefined",
+      "category": "通知",
+      "fields": [],
+      "contentHTML": "\n    <h1>数据中心机房改造升级项目 培训通知</h1>\n        <p>致 <b>某集团信息科技部</b>：</p>\n        <p>为保障数据中心机房改造升级项目顺利投入使用，我方将组织系统使用培训：</p>\n        <ul><li>培训时间：【培训时间】</li><li>培训方式：【培训方式】</li><li>主讲人：李源（13800000001）、陈婷（13800000004）</li></ul>\n        <p>请各相关岗位人员准时参加。</p>\n    <p style=\"text-align:right\">【签名】</p>\n    <p style=\"text-align:right\">2026/09/11</p>",
+      "desc": "undefined（2026-09-11 自动生成）",
+      "updatedAt": "2026-09-11T08:31:41.784Z",
+      "builtin": false
+    },
+    {
       "id": "ntf-1789113121006",
       "name": "数据中心机房改造升级项目-undefined",
       "category": "通知",
