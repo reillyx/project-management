@@ -360,36 +360,6 @@
           "milestone": true
         },
         {
-          "id": "task_1789112156750",
-          "name": "新任务",
-          "phase": "dev",
-          "owner": "李强",
-          "start": "2026-09-23",
-          "end": "2026-10-22",
-          "status": "todo",
-          "progress": 0
-        },
-        {
-          "id": "task_1789112157771",
-          "name": "新任务",
-          "phase": "dev",
-          "owner": "李强",
-          "start": "2026-09-23",
-          "end": "2026-10-22",
-          "status": "todo",
-          "progress": 0
-        },
-        {
-          "id": "task_1789112158556",
-          "name": "新任务",
-          "phase": "dev",
-          "owner": "李强",
-          "start": "2026-09-23",
-          "end": "2026-10-22",
-          "status": "todo",
-          "progress": 0
-        },
-        {
           "id": "task_1789112511852",
           "name": "新任务",
           "phase": "dev",
@@ -626,6 +596,16 @@
     }
   ],
   "templates": [
+    {
+      "id": "ntf-1789113121006",
+      "name": "数据中心机房改造升级项目-undefined",
+      "category": "通知",
+      "fields": [],
+      "contentHTML": "\n    <h1>数据中心机房改造升级项目 培训通知</h1>\n        <p>致 <b>某集团信息科技部</b>：</p>\n        <p>为保障数据中心机房改造升级项目顺利投入使用，我方将组织系统使用培训：</p>\n        <ul><li>培训时间：【培训时间】</li><li>培训方式：【培训方式】</li><li>主讲人：李源（13800000001）、陈婷（13800000004）</li></ul>\n        <p>请各相关岗位人员准时参加。</p>\n    <p style=\"text-align:right\">【签名】</p>\n    <p style=\"text-align:right\">2026/09/11</p>",
+      "desc": "undefined（2026-09-11 自动生成）",
+      "updatedAt": "2026-09-11T07:52:01.006Z",
+      "builtin": false
+    },
     {
       "id": "t1",
       "name": "项目计划书",
