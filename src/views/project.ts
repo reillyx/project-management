@@ -30,6 +30,7 @@ import {
   toast,
 } from '../ui';
 import { openGenModal } from './template-gen';
+import { openPreview, downloadDataUrl } from './preview';
 import { isOn } from '../plugins/registry';
 import { mountHours } from '../plugins/hours';
 import { autoNotifyOnStage, genNotifyDoc, type NotifyType } from '../plugins/notify';
@@ -323,7 +324,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                 </div>
               </div>
               ${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between gap-2 group">
-                <span class="text-[12px] text-ink truncate">${icon('file', 12)} ${f.name || '附件'}</span>
+                <span class="text-[12px] text-ink truncate shrink-0" title="点击预览">
+                  <button class="flex items-center gap-1 group/att hover:text-brand-deep transition-colors" data-ct-preview data-ct-pv="${esc(f.name || '')}" title="预览 / 下载">${icon('file', 12)} <span class="truncate max-w-[180px]">${f.name || '附件'}</span></button>
+                </span>
                 <span class="flex items-center gap-1.5 shrink-0">
                   ${f.data ? `<a class="text-brand-deep hover:opacity-80" title="下载" data-ct-dl="${esc(f.name || '')}">${icon('download', 13)}</a>` : ''}
                   <button class="text-ink-faint hover:text-danger text-[12px]" data-del-file="${esc(f.name || '')}">${icon('trash', 13)}</button>
@@ -414,6 +417,24 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
           toast(`已删除附件 ${name}`);
         },
+      });
+    });
+  });
+  root.querySelectorAll('[data-ct-preview]').forEach((el) => {
+    (el as HTMLElement).addEventListener('click', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const name = (el as HTMLElement).getAttribute('data-ct-pv') ?? '';
+      const f = (p.contract?.files || []).find((x) => x.name === name);
+      if (!f) { toast('附件不存在或已被移除', 'warn'); return; }
+      const dot = f.name.lastIndexOf('.');
+      const base = dot > 0 ? f.name.slice(0, dot) : f.name;
+      const ext = dot > 0 ? f.name.slice(dot + 1).toLowerCase() : 'bin';
+      openPreview({
+        name: f.name,
+        ext,
+        data: f.data,
+        onDownload: () => downloadDataUrl(f.name, f.data),
       });
     });
   });

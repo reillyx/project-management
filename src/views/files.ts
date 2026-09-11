@@ -4,6 +4,7 @@ import { PHASE_META, type PhaseKey, type Project } from '../data/types';
 import { USAGE_DIR_LIST } from '../data/mock';
 import { esc, icon, toast } from '../ui';
 import { fmtDate } from '../lib';
+import { openPreview } from './preview';
 
 const EXT_COLOR: Record<string, string> = {
   docx: '#2B6CB0',
@@ -264,7 +265,7 @@ function renderAllFiles(root: HTMLElement, projects: Project[]): void {
               <div class="flex items-center gap-2.5">
                 <span class="w-7 h-8 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0" style="background:${c}">${f.ext.toUpperCase()}</span>
                 <div class="min-w-0">
-                  <div class="text-[13px] text-ink truncate max-w-[220px]">${esc(f.name)}.${esc(f.ext)}</div>
+                  <button class="text-[13px] text-ink truncate max-w-[220px] hover:text-brand-deep transition-colors" title="预览 / 下载" data-all-pv="${esc(f.uid)}">${esc(f.name)}.${esc(f.ext)}</button>
                 </div>
               </div>
             </td>
@@ -349,6 +350,20 @@ function renderAllFiles(root: HTMLElement, projects: Project[]): void {
       });
     });
 
+    // 单个预览（文件名点击）
+    root.querySelectorAll<HTMLElement>('[data-all-pv]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const flat = all.find(f => f.uid === (btn.getAttribute('data-all-pv') ?? ''));
+        if (!flat) return;
+        openPreview({
+          name: `${flat.name}.${flat.ext}`,
+          ext: flat.ext,
+          data: flat.data,
+          onDownload: () => void downloadFile({ id: flat.uid, name: flat.name, ext: flat.ext, size: flat.size, updated: flat.updated, data: flat.data }),
+        });
+      });
+    });
+
     // 批量删除（二次确认）
     root.querySelector('#allBatchDel')?.addEventListener('click', (e) => {
       const picked = Array.from(root.querySelectorAll<HTMLInputElement>('.all-sel[data-sel]:checked')).map(b => b.getAttribute('data-sel') ?? '');
@@ -405,12 +420,12 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
               const c = EXT_COLOR[fl.ext] ?? '#6B7A90';
               return `<div class="flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-brand-soft transition-colors group" data-dl="${fl.id}">
                 <span class="w-7 h-8 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0" style="background:${c}">${fl.ext.toUpperCase()}</span>
-                <div class="flex-1 min-w-0">
-                  <div class="text-[13px] text-ink truncate">${esc(fl.name)}.${esc(fl.ext)}</div>
+                <button class="flex-1 min-w-0 text-left group/pv" title="预览 / 下载" data-pv-file="${fl.id}">
+                  <div class="text-[13px] text-ink truncate group-hover/pv:text-brand-deep transition-colors">${esc(fl.name)}.${esc(fl.ext)}</div>
                   <div class="text-[10px] text-ink-faint">${fl.size} · ${fmtDate(fl.updated)}</div>
-                </div>
+                </button>
                 <button class="text-danger/70 hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity shrink-0" title="删除" data-del-file="${fl.id}">${icon('trash', 14)}</button>
-                <span class="text-brand-deep shrink-0" title="下载">${icon('download', 14)}</span>
+                <span class="text-brand-deep shrink-0" title="下载" data-dl-file="${fl.id}">${icon('download', 14)}</span>
               </div>`;
             })
             .join('') ||
@@ -446,10 +461,10 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
           const c = EXT_COLOR[fl.ext] ?? '#6B7A90';
           return `<div class="flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-brand-soft transition-colors group" data-dl="${fl.id}">
             <span class="w-7 h-8 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0" style="background:${c}">${fl.ext.toUpperCase()}</span>
-            <div class="flex-1 min-w-0">
-              <div class="text-[13px] text-ink truncate">${esc(fl.name)}.${esc(fl.ext)}</div>
+            <button class="flex-1 min-w-0 text-left group/pv" data-pv-ct="${fl.id}">
+              <div class="text-[13px] text-ink truncate group-hover/pv:text-brand-deep transition-colors">${esc(fl.name)}.${esc(fl.ext)}</div>
               <div class="text-[10px] text-ink-faint">${fl.size} · ${fmtDate(fl.updated)}</div>
-            </div>
+            </button>
             <button class="text-danger/70 hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity shrink-0" title="删除" data-del-ct-item="${fl.id}">${icon('trash', 14)}</button>
             <span class="text-brand-deep shrink-0" title="下载" data-dl-ct="${fl.id}">${icon('download', 14)}</span>
           </div>`;
@@ -497,18 +512,56 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
       window.location.hash = `#/files/${sel.value}`;
     });
 
+    // 预览：目录内文件
+    const findDirFile = (id: string): FileLike | undefined => {
+      for (const folder of Object.values(p.filesDir)) {
+        const f = (Object.values(folder).flat() as FileLike[]).find(x => x.id === id);
+        if (f) return f;
+      }
+      return undefined;
+    };
+    root.querySelectorAll<HTMLElement>('[data-pv-file]').forEach(el => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const fl = findDirFile(el.getAttribute('data-pv-file') ?? '');
+        if (!fl) { toast('文件不存在或已被移除', 'warn'); return; }
+        openPreview({ name: `${fl.name}.${fl.ext}`, ext: fl.ext, data: fl.data, onDownload: () => void downloadFile(fl) });
+      });
+    });
+    root.querySelectorAll<HTMLElement>('[data-dl-file]').forEach(el => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const fl = findDirFile(el.getAttribute('data-dl-file') ?? '');
+        if (fl) void downloadFile(fl);
+      });
+    });
+
+    // 预览：合同附件
+    const findCtFile = (id: string): FileLike | undefined =>
+      (p.contract?.files ?? []).map((f) => ({
+        id: `ct-${f.name}-${f.uploadedAt}`,
+        name: f.name.replace(/\.[^.]+$/, ''),
+        ext: f.name.match(/\.([^.]+)$/)?.[1] ?? 'bin',
+        size: '—',
+        updated: f.uploadedAt,
+        data: f.data,
+      })).find(x => x.id === id);
+    root.querySelectorAll<HTMLElement>('[data-pv-ct]').forEach(el => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const fl = findCtFile(el.getAttribute('data-pv-ct') ?? '');
+        if (!fl) { toast('附件不存在或已被移除', 'warn'); return; }
+        openPreview({ name: `${fl.name}.${fl.ext}`, ext: fl.ext, data: fl.data, onDownload: () => void downloadFile(fl) });
+      });
+    });
+
     // 下载：目录内文件
     root.querySelectorAll<HTMLElement>('[data-dl]').forEach(el => {
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const target = el.getAttribute('data-dl');
-        for (const folder of Object.values(p.filesDir)) {
-          const fl = (Object.values(folder).flat() as FileLike[]).find(x => x.id === target);
-          if (fl) {
-            void downloadFile(fl);
-            return;
-          }
-        }
+        const fl = findDirFile(target ?? '');
+        if (fl) { void downloadFile(fl); return; }
         toast('文件不存在或已被移除', 'warn');
       });
     });
@@ -518,14 +571,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const id = el.getAttribute('data-dl-ct') ?? el.getAttribute('data-dl');
-        const fl = (p.contract?.files ?? []).map((f, i) => ({
-          id: `ct-${f.name}-${f.uploadedAt}`,
-          name: f.name.replace(/\.[^.]+$/, ''),
-          ext: (f.name.match(/\.([^.]+)$/)?.[1] ?? 'bin'),
-          size: '—',
-          updated: f.uploadedAt,
-          data: f.data,
-        })).find(x => x.id === id);
+        const fl = findCtFile(id ?? '');
         if (fl) void downloadFile(fl);
       });
     });

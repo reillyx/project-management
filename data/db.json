@@ -22,39 +22,31 @@
       "email": "zheng@corp.com",
       "dept": "销售部",
       "note": "区域销售"
+    },
+    {
+      "id": "t3",
+      "name": "汪洋",
+      "roles": [
+        "dev"
+      ],
+      "tel": "13800000003",
+      "email": "wangyang@corp.com",
+      "dept": "研发部",
+      "note": "二开与接口开发"
+    },
+    {
+      "id": "t5",
+      "name": "张启凡",
+      "roles": [
+        "pm"
+      ],
+      "tel": "13900000005",
+      "email": "pm.zhang@corp.com",
+      "dept": "项目管理部",
+      "note": "项目经理（本机用户）"
     }
   ],
   "templates": [
-    {
-      "id": "ntf-1789115510276",
-      "name": "数据中心机房改造升级项目-undefined",
-      "category": "通知",
-      "fields": [],
-      "contentHTML": "\n    <h1>数据中心机房改造升级项目 培训通知</h1>\n        <p>致 <b>某集团信息科技部</b>：</p>\n        <p>为保障数据中心机房改造升级项目顺利投入使用，我方将组织系统使用培训：</p>\n        <ul><li>培训时间：【培训时间】</li><li>培训方式：【培训方式】</li><li>主讲人：李源（13800000001）、陈婷（13800000004）</li></ul>\n        <p>请各相关岗位人员准时参加。</p>\n    <p style=\"text-align:right\">【签名】</p>\n    <p style=\"text-align:right\">2026/09/11</p>",
-      "desc": "undefined（2026-09-11 自动生成）",
-      "updatedAt": "2026-09-11T08:31:50.276Z",
-      "builtin": false
-    },
-    {
-      "id": "ntf-1789115501784",
-      "name": "数据中心机房改造升级项目-undefined",
-      "category": "通知",
-      "fields": [],
-      "contentHTML": "\n    <h1>数据中心机房改造升级项目 培训通知</h1>\n        <p>致 <b>某集团信息科技部</b>：</p>\n        <p>为保障数据中心机房改造升级项目顺利投入使用，我方将组织系统使用培训：</p>\n        <ul><li>培训时间：【培训时间】</li><li>培训方式：【培训方式】</li><li>主讲人：李源（13800000001）、陈婷（13800000004）</li></ul>\n        <p>请各相关岗位人员准时参加。</p>\n    <p style=\"text-align:right\">【签名】</p>\n    <p style=\"text-align:right\">2026/09/11</p>",
-      "desc": "undefined（2026-09-11 自动生成）",
-      "updatedAt": "2026-09-11T08:31:41.784Z",
-      "builtin": false
-    },
-    {
-      "id": "ntf-1789113121006",
-      "name": "数据中心机房改造升级项目-undefined",
-      "category": "通知",
-      "fields": [],
-      "contentHTML": "\n    <h1>数据中心机房改造升级项目 培训通知</h1>\n        <p>致 <b>某集团信息科技部</b>：</p>\n        <p>为保障数据中心机房改造升级项目顺利投入使用，我方将组织系统使用培训：</p>\n        <ul><li>培训时间：【培训时间】</li><li>培训方式：【培训方式】</li><li>主讲人：李源（13800000001）、陈婷（13800000004）</li></ul>\n        <p>请各相关岗位人员准时参加。</p>\n    <p style=\"text-align:right\">【签名】</p>\n    <p style=\"text-align:right\">2026/09/11</p>",
-      "desc": "undefined（2026-09-11 自动生成）",
-      "updatedAt": "2026-09-11T07:52:01.006Z",
-      "builtin": false
-    },
     {
       "id": "t1",
       "name": "项目计划书",
@@ -87,11 +79,10 @@
         "甲方名称",
         "项目经理",
         "交付日期",
-        "签名",
         "当前日期"
       ],
-      "content": "{项目名称}项目验收单\n\n项目名称{项目名称}\n甲方（客户）{甲方名称}\n项目经理{项目经理}\n验收日期{交付日期}\n\n一、验收范围与标准\n依据合同约定及相关技术标准，对项目交付的软硬件、系统功能、文档资料进行逐项核验，确认满足上线运行要求。\n二、验收结论\n经双方共同验收，本项目交付物齐全、功能运行正常、文档完备，同意通过验收。\n三、签字确认\n\n甲方（客户）乙方（承建方）\n签字（盖章）：甲方签名：____________日期：签字（盖章）：{签名}日期：{当前日期}",
-      "contentHTML": "\n<h1><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"项目名称\">{项目名称}</span>项目验收单</h1>\n<table>\n<tbody><tr><th style=\"width:26%\">项目名称</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"项目名称\">{项目名称}</span></td></tr>\n<tr><th>甲方（客户）</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"甲方名称\">{甲方名称}</span></td></tr>\n<tr><th>项目经理</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"项目经理\">{项目经理}</span></td></tr>\n<tr><th>验收日期</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"交付日期\">{交付日期}</span></td></tr>\n</tbody></table>\n<h2>一、验收范围与标准</h2>\n<p>依据合同约定及相关技术标准，对项目交付的软硬件、系统功能、文档资料进行逐项核验，确认满足上线运行要求。</p>\n<h2>二、验收结论</h2>\n<p>经双方共同验收，本项目交付物齐全、功能运行正常、文档完备，<b>同意通过验收</b>。</p>\n<h2>三、签字确认</h2>\n<table>\n<tbody><tr><th>甲方（客户）</th><th>乙方（承建方）</th></tr>\n<tr><td style=\"height:64px\">签字（盖章）：<br>甲方签名：____________<br>日期：</td><td style=\"height:64px\">签字（盖章）：<br><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"签名\">{签名}</span><br>日期：<span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"当前日期\">{当前日期}</span></td></tr>\n</tbody></table>",
+      "content": "{项目名称}项目验收单\n\n一、验收基本信息\n客户：{客户}    项目经理：{项目经理}\n\n二、验收范围与标准\n依据合同约定与验收标准，对项目交付物、功能与文档进行核验。\n\n三、验收结论\n{验收结论}\n\n四、签字确认\n甲方（客户）签字：____________   日期：{验收日期}\n乙方（承建方）签字：____________   日期：{验收日期}",
+      "contentHTML": "\n<h1><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"项目名称\">{项目名称}</span>项目验收单</h1>\n<table>\n<tr><th style=\"width:26%\">项目名称</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"项目名称\">{项目名称}</span></td></tr>\n<tr><th>甲方（客户）</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"甲方名称\">{甲方名称}</span></td></tr>\n<tr><th>项目经理</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"项目经理\">{项目经理}</span></td></tr>\n<tr><th>验收日期</th><td><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"交付日期\">{交付日期}</span></td></tr>\n</table>\n<h2>一、验收范围与标准</h2>\n<p>依据合同约定及相关技术标准，对项目交付的软硬件、系统功能、文档资料进行逐项核验，确认满足上线运行要求。</p>\n<h2>二、验收结论</h2>\n<p>经双方共同验收，本项目交付物齐全、功能运行正常、文档完备，<b>同意通过验收</b>。</p>\n<h2>三、签字确认</h2>\n<table>\n<tr><th>甲方（客户）</th><th>乙方（承建方）</th></tr>\n<tr><td style=\"height:64px\">签字（盖章）：<br/>甲方签名：____________<br/>日期：<span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"交付日期\">{交付日期}</span></td><td style=\"height:64px\">签字（盖章）：<br/><span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"签名\">{签名}</span><br/>日期：<span class=\"tpl-ph\" contenteditable=\"false\" data-field=\"当前日期\">{当前日期}</span></td></tr>\n</table>",
       "isDefault": false,
       "builtin": true,
       "updatedAt": "2026-09-11"

@@ -22,6 +22,7 @@ import { renderProjects, openNewModal } from './views/projects';
 import { renderGanttPage } from './views/ganttpage';
 import { renderProjectDetail } from './views/project';
 import { renderFiles } from './views/files';
+import { renderTasks, wireTasks } from './views/tasks';
 import { renderTemplates } from './views/templates';
 import { renderPlugins } from './views/plugins';
 import { renderTeam } from './views/team';
@@ -43,6 +44,7 @@ const TITLES: Record<string, string> = {
   gantt: '阶段甘特',
   reminders: '到期提醒',
   files: '文件管理',
+  tasks: '任务清单',
   templates: '文档模板',
   plugins: '插件中心',
   team: '资源明细',
@@ -207,6 +209,10 @@ function render(): void {
       break;
     case 'files':
       renderFiles(root, route.projectId);
+      break;
+    case 'tasks':
+      renderTasks();
+      wireTasks();
       break;
     case 'templates':
       renderTemplates(root);
