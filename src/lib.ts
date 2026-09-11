@@ -186,6 +186,7 @@ export function fmtMoney(v?: string | number): string {
   if (v === undefined || v === null || v === '') return '—';
   const s = String(v).trim().replace(/^[¥￥]\s*/, '');
   if (!s) return '—';
+  if (/^\d+(\.\d+)?$/.test(s)) return `${Number(s).toLocaleString('zh-CN')}￥`;
   return /[0-9]/.test(s) ? `${s}￥` : s;
 }
 

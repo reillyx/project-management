@@ -79,7 +79,7 @@ export function createEmptyProject(form: ProjectForm): Project {
     tasks: [],
     filesDir: filesDir as Record<string, Record<string, never[]>>,
     priority: form.priority || 'normal',
-    budget: '待定',
+    budget: '',
   };
   return p;
 }
@@ -145,7 +145,7 @@ function renderProjectsInner(
         </td>
         <td class="table-td">${contractCell}</td>
         <td class="table-td">
-          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="text" data-value="${esc(p.budget)}">${fmtMoney(p.budget)}</div>
+          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="money" data-value="${esc(p.budget)}">${fmtMoney(p.budget)}</div>
           <div class="mt-0.5 inline-flex items-center gap-1">
             ${lv ? `<span class="px-1 py-px rounded text-[10px] font-semibold editable-cell" data-no-nav data-field="level" data-type="select" data-value="${esc(p.level ?? '')}" data-options="${encodeURIComponent(JSON.stringify([['A', 'A 级'], ['B', 'B 级'], ['C', 'C 级']]))}" style="color:${lv.color};background:${lv.bg}">${esc(p.level ?? '')} 级</span>` : ''}
             <span class="text-[10px] px-1 py-px rounded editable-cell" data-no-nav data-field="thirdParty" data-type="select" data-value="${p.thirdParty === 'yes' ? 'yes' : 'no'}" data-options="${encodeURIComponent(JSON.stringify([['yes', '对接三方'], ['no', '无三方']]))}" style="background:${p.thirdParty === 'yes' ? '#EAF3FB' : '#EEF2F7'};color:${p.thirdParty === 'yes' ? '#3D74A8' : '#6B7A90'}">${p.thirdParty === 'yes' ? '对接三方' : '无三方'}</span>
@@ -305,7 +305,18 @@ function renderProjectsInner(
         if ((cell.dataset.type ?? '') === 'date') control.type = 'date';
         else if ((cell.dataset.type ?? '') === 'number') { control.type = 'number'; control.min = '0'; control.max = '100'; }
         else control.type = 'text';
-        control.value = cell.dataset.value ?? '';
+        control.value = (cell.dataset.value ?? '').replace(/[^\d]/g, '');
+        if ((cell.dataset.type ?? '') === 'money') {
+          control.inputMode = 'numeric';
+          control.addEventListener('input', () => {
+            const prev = control.value;
+            control.value = control.value.replace(/[^\d]/g, '');
+            if (control.value !== prev && control instanceof HTMLInputElement) control.setSelectionRange(control.value.length, control.value.length);
+          });
+          control.addEventListener('keydown', (e) => {
+            if (e.key.length === 1 && !/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey) e.preventDefault();
+          });
+        }
         control.addEventListener('blur', () => commit(control.value));
         control.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') { e.preventDefault(); control.blur(); }

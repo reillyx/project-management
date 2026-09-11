@@ -49,10 +49,10 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     })
     .join('');
 
-  const overview = (label: string, value: string, ef?: { key: string; raw: string }) => `
+  const overview = (label: string, value: string, ef?: { key: string; raw: string; num?: boolean }) => `
     <div class="px-4 py-3">
       <div class="text-[11px] text-ink-faint">${label}</div>
-      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"` : ''}>${esc(value)}</div>
+      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"${ef.num ? ' data-numeric="1"' : ''}` : ''}>${esc(value)}</div>
     </div>`;
 
   const timelineNodes = p.stages
@@ -221,7 +221,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
             ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
             ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
-            ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
+            ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: (p.contract?.amount ?? p.budget ?? ''), num: true })}
             ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
               <div class="text-[11px] text-ink-faint">合同附件 <span class="ml-1 text-[10px]">data/${p.id}/files/contracts/</span></div>
@@ -579,12 +579,19 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     else if (cfg.type === 'text') (input as HTMLInputElement).type = 'text';
     input.className = 'input' + (cfg.type === 'textarea' ? ' w-full' : '');
     input.value = el.dataset.evalue ?? '';
+    if (el.dataset.numeric === '1') {
+      (input as HTMLInputElement).inputMode = 'decimal';
+      const onlyNum = () => { input.value = input.value.replace(/[^\d]/g, ''); };
+      input.addEventListener('input', onlyNum);
+    }
     el.textContent = '';
     el.appendChild(input);
     input.focus();
     const commit = () => {
       if (cancelled) return;
-      cfg.set(input.value.trim());
+      let v = input.value.trim();
+      if (el.dataset.numeric === '1') v = v.replace(/[^\d]/g, '');
+      cfg.set(v);
       toast('已保存');
     };
     const cancel = () => {

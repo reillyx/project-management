@@ -291,7 +291,7 @@ export const PROJECTS: Project[] = [
       bName: '刘洋',
       bTel: '139-0102-5566',
       bRole: 'tech',
-      budget: '¥ 268 万',
+      budget: '2680000',
       priority: 'high',
       stages: [
         { key: 'initiate', status: 'done' },
@@ -310,7 +310,7 @@ export const PROJECTS: Project[] = [
       contract: {
         no: 'HT-2026-0118',
         name: '智慧城市视频监控二期扩容项目合同',
-        amount: '268 万',
+        amount: '2680000',
         signDate: todayISO(-6),
         payment: '预付款 30% / 到货款 40% / 验收款 25% / 质保金 5%',
       },
@@ -335,7 +335,7 @@ export const PROJECTS: Project[] = [
       bName: '赵敏',
       bTel: '136-1122-3344',
       bRole: 'dev',
-      budget: '¥ 153 万',
+      budget: '1530000',
       priority: 'normal',
       stages: [
         { key: 'initiate', status: 'done' },
@@ -353,7 +353,7 @@ export const PROJECTS: Project[] = [
       contract: {
         no: 'HT-2026-0032',
         name: '数据中心机房改造升级项目合同',
-        amount: '153 万',
+        amount: '1530000',
         signDate: todayISO(-20),
         payment: '预付款 40% / 验收款 55% / 质保金 5%',
       },
@@ -377,7 +377,7 @@ export const PROJECTS: Project[] = [
       bName: '周建国',
       bTel: '138-2233-8899',
       bRole: 'sales',
-      budget: '¥ 86 万',
+      budget: '860000',
       priority: 'urgent',
       stages: [
         { key: 'initiate', status: 'done' },
@@ -396,7 +396,7 @@ export const PROJECTS: Project[] = [
       contract: {
         no: 'HT-2026-0096',
         name: '园区一体机门禁考勤系统采购与服务合同',
-        amount: '86 万',
+        amount: '860000',
         signDate: todayISO(-42),
         payment: '预付款 50% / 验收款 50%',
       },
@@ -420,7 +420,7 @@ export const PROJECTS: Project[] = [
       bName: '杨帆',
       bTel: '136-3344-5566',
       bRole: 'tech',
-      budget: '¥ 412 万',
+      budget: '4120000',
       priority: 'high',
       stages: [
         { key: 'initiate', status: 'done' },
@@ -439,7 +439,7 @@ export const PROJECTS: Project[] = [
       contract: {
         no: 'HT-2026-0207',
         name: '城区银行网点安防联网工程合同',
-        amount: '412 万',
+        amount: '4120000',
         signDate: todayISO(-1),
         payment: '按项目里程碑分期支付',
       },
@@ -462,7 +462,7 @@ export const PROJECTS: Project[] = [
       bName: '郑晓',
       bTel: '139-5566-7788',
       bRole: 'dev',
-      budget: '¥ 96 万',
+      budget: '960000',
       priority: 'high',
       stages: [
         { key: 'initiate', status: 'done' },
@@ -481,7 +481,7 @@ export const PROJECTS: Project[] = [
       contract: {
         no: 'HT-2025-0777',
         name: '商超客流统计与分析平台建设合同',
-        amount: '96 万',
+        amount: '960000',
         signDate: todayISO(-75),
         payment: '预付款 30% / 上线款 50% / 验收款 20%',
       },
