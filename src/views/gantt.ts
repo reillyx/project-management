@@ -59,6 +59,14 @@ function weekCells(ax: Axis): { label: string; fromIdx: number; days: number }[]
   return cells;
 }
 
+/** 数据区按周整列画细竖线（每周起一根，贯穿全部行） */
+function weekGridHtml(ax: Axis): string {
+  return weekCells(ax)
+    .filter(w => w.fromIdx > 0)
+    .map(w => `<div class="absolute top-0 bottom-0 w-px bg-[#ECF0F5]" style="left:${w.fromIdx * DAY_W}px"></div>`)
+    .join('');
+}
+
 function renderHeader(ax: Axis, leftLabel: string): string {
   const monthRow = ax.months
     .map(m => `<div class="shrink-0 border-r border-hair flex items-center justify-center text-[11px] font-medium text-ink-soft" style="width:${m.days * DAY_W}px">${m.label}</div>`)
@@ -142,7 +150,7 @@ export function renderPhaseGantt(root: HTMLElement, p: Project): void {
       </div>`;
     })
     .join('');
-  const rightPane = `<div class="relative bg-white" style="width:${ax.totalDays * DAY_W}px">${bars}</div>`;
+  const rightPane = `<div class="relative bg-white" style="width:${ax.totalDays * DAY_W}px">${weekGridHtml(ax)}${bars}</div>`;
 
   root.innerHTML = `
   <div class="max-w-[1400px] mx-auto space-y-3 view-enter">
@@ -270,7 +278,7 @@ export function renderDetailGantt(root: HTMLElement, p: Project, phaseKey?: stri
         <div class="overflow-x-auto flex-1 min-w-0">
           <div class="relative" style="min-width:${ax.totalDays * DAY_W}px">
             ${renderHeader(ax, '')}
-            <div class="relative bg-white" style="min-height:${tasks.length * ROW_H}px">${bars}</div>
+            <div class="relative bg-white" style="min-height:${tasks.length * ROW_H}px">${weekGridHtml(ax)}${bars}</div>
           </div>
         </div>
       </div>
