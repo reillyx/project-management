@@ -186,7 +186,7 @@ function render(): void {
   const root = document.getElementById('viewRoot');
   if (!root) return;
   setViewTitle(TITLES[route.view] ?? '工作台');
-  renderNav(navViewOf(route.view));
+  renderNav(navViewOf(route.view, route.projectId));
   updateBell();
 
   switch (route.view) {
@@ -237,8 +237,10 @@ function render(): void {
   restoreScroll(route.view);
 }
 
-function navViewOf(view: string): string {
-  if (view === 'project' || view === 'gantt' || view === 'files') return 'projects';
+function navViewOf(view: string, projectId?: string): string {
+  // files 带 projectId 表示单项目文件浏览（归属项目列表高亮），一级菜单进入则高亮「文件管理」
+  if (view === 'files') return projectId ? 'projects' : 'files';
+  if (view === 'project' || view === 'gantt') return 'projects';
   return view;
 }
 

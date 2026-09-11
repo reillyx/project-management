@@ -139,8 +139,237 @@ async function uploadInto(
   return entries.length;
 }
 
+/** 全项目文件总览：收集所有项目（合同附件 + 阶段目录）的全部文件，支持筛选/搜索/下载/批量删除 */
+function confirmFloat(anchor: HTMLElement, title: string, onOk: () => void): void {
+  document.querySelectorAll('[data-confirm-pop]').forEach(el => el.remove());
+  const pop = document.createElement('div');
+  pop.setAttribute('data-confirm-pop', '');
+  pop.className = 'fixed z-[70] w-64 rounded-lg bg-white border border-hair shadow-[0_12px_32px_rgba(43,58,74,0.18)] p-3 text-[13px]';
+  pop.innerHTML = `
+    <div class="flex items-start gap-2 text-ink">
+      <span class="mt-0.5 text-[#E36C0A]">${icon('alert', 15)}</span>
+      <div class="flex-1 leading-snug">${title}</div>
+    </div>
+    <div class="flex justify-end gap-2 mt-3">
+      <button class="btn py-1 px-3 text-[12px]" data-pop-cancel>取消</button>
+      <button class="py-1 px-3 text-[12px] rounded-md text-white bg-[#C00000] hover:bg-[#A80000] transition-colors" data-pop-ok>确认删除</button>
+    </div>`;
+  document.body.appendChild(pop);
+  const r = anchor.getBoundingClientRect();
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let left = r.right - pw;
+  let top = r.bottom + 8;
+  if (top + ph > window.innerHeight - 8) top = r.top - ph - 8;
+  if (left < 8) left = 8;
+  if (left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+  const remove = (): void => { pop.remove(); document.removeEventListener('mousedown', onDoc, true); document.removeEventListener('keydown', onKey, true); };
+  pop.querySelector('[data-pop-ok]')?.addEventListener('click', () => { remove(); onOk(); });
+  pop.querySelector('[data-pop-cancel]')?.addEventListener('click', remove);
+  const onDoc = (ev: MouseEvent): void => { if (!pop.contains(ev.target as Node)) remove(); };
+  const onKey = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') remove(); };
+  setTimeout(() => { document.addEventListener('mousedown', onDoc, true); document.addEventListener('keydown', onKey, true); }, 0);
+}
+
+function renderAllFiles(root: HTMLElement, projects: Project[]): void {
+  // 汇聚所有文件
+  interface Flat {
+    uid: string;
+    name: string;
+    ext: string;
+    size: string;
+    updated: string;
+    data?: string;
+    projectId: string;
+    projectName: string;
+    kind: 'ct' | 'dir';
+    stage?: PhaseKey;
+    folder?: string;
+    ctFile?: { name: string; size: number; uploadedAt: string; data?: string };
+  }
+  const all: Flat[] = [];
+  projects.forEach(pr => {
+    (pr.contract?.files ?? []).forEach(f => {
+      const idx = all.length;
+      all.push({
+        uid: `${pr.id}-ct-${idx}`,
+        name: f.name.replace(/\.[^.]+$/, ''),
+        ext: f.name.match(/\.([^.]+)$/)?.[1] ?? 'bin',
+        size: f.size ? fmtSize(f.size) : '—',
+        updated: f.uploadedAt,
+        data: f.data,
+        projectId: pr.id,
+        projectName: pr.name,
+        kind: 'ct',
+        ctFile: f,
+      });
+    });
+    (Object.keys(pr.filesDir ?? {}) as PhaseKey[]).forEach(st => {
+      (Object.keys(pr.filesDir?.[st] ?? {})).forEach(folder => {
+        ((pr.filesDir?.[st]?.[folder] ?? []) as FileLike[]).forEach(fl => {
+          all.push({
+            uid: fl.id,
+            name: fl.name,
+            ext: fl.ext,
+            size: fl.size,
+            updated: fl.updated,
+            data: fl.data,
+            projectId: pr.id,
+            projectName: pr.name,
+            kind: 'dir',
+            stage: st,
+            folder,
+          });
+        });
+      });
+    });
+  });
+
+  const removeFlat = (flat: Flat): void => {
+    const pr = getProject(flat.projectId);
+    if (!pr) return;
+    if (flat.kind === 'ct' && flat.ctFile) {
+      const files = (pr.contract?.files ?? []).filter(f => f !== flat.ctFile);
+      const base = pr.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' };
+      updateProject(pr.id, { contract: { no: base.no, name: base.name, amount: base.amount, signDate: base.signDate, payment: base.payment, files } });
+    } else if (flat.kind === 'dir' && flat.stage && flat.folder) {
+      const dir = { ...(pr.filesDir ?? {}) };
+      const st = { ...(dir[flat.stage] ?? {}) };
+      st[flat.folder] = (st[flat.folder] ?? []).filter((x: FileLike) => x.id !== flat.uid);
+      dir[flat.stage] = st;
+      updateProject(pr.id, { filesDir: dir });
+    }
+  };
+
+  const render = (filterProject: string, q: string): void => {
+    const kw = q.trim().toLowerCase();
+    const rows = all.filter(f => {
+      if (filterProject && f.projectId !== filterProject) return false;
+      if (kw && !`${f.name}.${f.ext}`.toLowerCase().includes(kw)) return false;
+      return true;
+    });
+
+    const projectSelect = `<select id="allProjFilter" class="input w-56">${[
+      `<option value="">全部项目</option>`,
+      ...projects.map(pr => `<option value="${pr.id}" ${filterProject === pr.id ? 'selected' : ''}>${esc(pr.name)}</option>`),
+    ].join('')}</select>`;
+
+    const body = rows.length
+      ? rows.map(f => {
+          const c = EXT_COLOR[f.ext] ?? '#6B7A90';
+          return `<tr class="hover:bg-canvas/60 transition-colors" data-uid="${esc(f.uid)}" data-proj="${f.projectId}">
+            <td class="py-2 px-3"><input type="checkbox" data-sel="${esc(f.uid)}" class="all-sel accent-[#5B9BD5]" /></td>
+            <td class="py-2 px-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-8 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0" style="background:${c}">${f.ext.toUpperCase()}</span>
+                <div class="min-w-0">
+                  <div class="text-[13px] text-ink truncate max-w-[220px]">${esc(f.name)}.${esc(f.ext)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(f.projectName)}</td>
+            <td class="py-2 px-3 text-[12px] text-ink-soft whitespace-nowrap">${f.updated ? fmtDate(f.updated) : '—'}</td>
+            <td class="py-2 px-3 text-[12px] text-ink-soft whitespace-nowrap">${f.size}</td>
+            <td class="py-2 px-3 text-right whitespace-nowrap">
+              <button class="btn-ghost px-1.5 text-brand-deep" title="下载" data-all-dl="${esc(f.uid)}">${icon('download', 14)}</button>
+              <button class="btn-ghost px-1.5 text-[#C00000]" title="删除" data-all-del="${esc(f.uid)}">${icon('trash', 14)}</button>
+            </td>
+          </tr>`;
+        }).join('')
+      : `<tr><td colspan="6" class="px-4 py-8 text-center text-[12px] text-ink-faint">没有匹配的文件</td></tr>`;
+
+    root.innerHTML = `
+    <div class="max-w-[1200px] mx-auto space-y-3 view-enter">
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('folder', 17)} 文件管理</div>
+        <span class="badge-proto text-[11px] text-ink-faint">全部项目 · 共 ${all.length} 个文件</span>
+        <div class="flex-1"></div>
+        <div class="relative">
+          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint">${icon('search', 14)}</span>
+          <input id="allFileSearch" class="input pl-8 w-56" placeholder="搜索文件名" value="${esc(q)}" />
+        </div>
+        ${projectSelect}
+        <button id="allBatchDel" class="btn ${rows.length ? '' : 'opacity-40 pointer-events-none'}">${icon('trash', 13)} 批量删除</button>
+      </div>
+      <div class="card overflow-hidden">
+        <table class="w-full">
+          <thead class="bg-canvas/50">
+            <tr class="text-left text-[12px] text-ink-faint border-b border-line">
+              <th class="py-2 px-3 w-8"><input type="checkbox" id="allSelectAll" class="all-sel accent-[#5B9BD5]" /></th>
+              <th class="py-2 px-3 font-medium">文件名</th>
+              <th class="py-2 px-3 font-medium">所属项目</th>
+              <th class="py-2 px-3 font-medium">上传时间</th>
+              <th class="py-2 px-3 font-medium">文件大小</th>
+              <th class="py-2 px-3 font-medium text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+    </div>`;
+
+    const search = root.querySelector('#allFileSearch') as HTMLInputElement;
+    const projSel = root.querySelector('#allProjFilter') as HTMLSelectElement;
+    search?.addEventListener('input', () => render(projSel?.value ?? filterProject, search.value));
+    projSel?.addEventListener('change', () => render(projSel.value, search?.value ?? q));
+
+    // 全选 / 单选状态
+    const updateAll = (): void => {
+      const boxes = Array.from(root.querySelectorAll<HTMLInputElement>('.all-sel[data-sel]'));
+      const checked = boxes.filter(b => b.checked).length;
+      const selAll = root.querySelector('#allSelectAll') as HTMLInputElement;
+      if (selAll) { selAll.checked = checked === boxes.length && boxes.length > 0; selAll.indeterminate = checked > 0 && checked < boxes.length; }
+    };
+    root.querySelectorAll<HTMLInputElement>('.all-sel[data-sel]').forEach(b => b.addEventListener('change', updateAll));
+    root.querySelector('#allSelectAll')?.addEventListener('change', (e) => {
+      const on = (e.target as HTMLInputElement).checked;
+      root.querySelectorAll<HTMLInputElement>('.all-sel[data-sel]').forEach(b => { b.checked = on; });
+      updateAll();
+    });
+
+    // 单个删除（二次确认）
+    root.querySelectorAll<HTMLElement>('[data-all-del]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const uid = btn.getAttribute('data-all-del') ?? '';
+        const flat = all.find(f => f.uid === uid);
+        if (!flat) return;
+        confirmFloat(btn, `确定删除文件 ${flat.name}.${flat.ext} 吗？此操作不可恢复。`, () => {
+          removeFlat(flat);
+          toast(`已删除 ${flat.name}.${flat.ext}`, 'success');
+        });
+      });
+    });
+
+    // 单个下载
+    root.querySelectorAll<HTMLElement>('[data-all-dl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const flat = all.find(f => f.uid === (btn.getAttribute('data-all-dl') ?? ''));
+        if (flat) void downloadFile({ id: flat.uid, name: flat.name, ext: flat.ext, size: flat.size, updated: flat.updated, data: flat.data });
+      });
+    });
+
+    // 批量删除（二次确认）
+    root.querySelector('#allBatchDel')?.addEventListener('click', (e) => {
+      const picked = Array.from(root.querySelectorAll<HTMLInputElement>('.all-sel[data-sel]:checked')).map(b => b.getAttribute('data-sel') ?? '');
+      const flats = all.filter(f => picked.includes(f.uid));
+      if (!flats.length) return;
+      confirmFloat(e.target as HTMLElement, `确定删除选中的 ${flats.length} 个文件吗？此操作不可恢复。`, () => {
+        flats.forEach(removeFlat);
+        toast(`已删除 ${flats.length} 个文件`, 'success');
+      });
+    });
+  };
+  render('', '');
+}
+
 export function renderFiles(root: HTMLElement, projectId?: string): void {
   const projects = getProjects();
+  // 一级菜单进入（无 projectId）：展示所有项目全部文件总览（筛选 / 搜索 / 批量删除）
+  if (!projectId || !getProject(projectId)) {
+    renderAllFiles(root, projects);
+    return;
+  }
   const pid = projectId && getProject(projectId) ? projectId : projects[0].id;
   const p = getProject(pid);
   if (!p) {
@@ -332,12 +561,14 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
           const list = (dir[fld] ?? []) as FileLike[];
           const fl = list.find(x => x.id === id);
           if (fl) {
-            const newDir = { ...p.filesDir };
-            const st = { ...(newDir[selStage] ?? {}) };
-            st[fld] = list.filter(x => x.id !== id);
-            newDir[selStage] = st;
-            updateProject(p.id, { filesDir: newDir });
-            toast(`已删除 ${fl.name}.${fl.ext}`, 'success');
+            confirmFloat(btn, `确定删除文件 ${fl.name}.${fl.ext} 吗？此操作不可恢复。`, () => {
+              const newDir = { ...p.filesDir };
+              const st = { ...(newDir[selStage] ?? {}) };
+              st[fld] = list.filter(x => x.id !== id);
+              newDir[selStage] = st;
+              updateProject(p.id, { filesDir: newDir });
+              toast(`已删除 ${fl.name}.${fl.ext}`, 'success');
+            });
             return;
           }
         }
@@ -345,7 +576,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
       });
     });
 
-    // 删除：合同附件
+    // 删除：合同附件（内联确认）
     root.querySelectorAll<HTMLElement>('[data-del-ct-item]').forEach(btn => {
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -353,10 +584,12 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
         const cur = p.contract?.files ?? [];
         const target = cur.find(f => `ct-${f.name}-${f.uploadedAt}` === id);
         if (target) {
-          updateProject(p.id, {
-            contract: { ...(p.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' }), files: cur.filter(f => f !== target) },
+          confirmFloat(btn, `确定删除文件 ${target.name} 吗？此操作不可恢复。`, () => {
+            updateProject(p.id, {
+              contract: { ...(p.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' }), files: cur.filter(f => f !== target) },
+            });
+            toast(`已删除 ${target.name}`, 'success');
           });
-          toast(`已删除 ${target.name}`, 'success');
         }
       });
     });

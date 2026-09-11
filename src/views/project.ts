@@ -407,8 +407,14 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   root.querySelectorAll('[data-del-file]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const name = (btn as HTMLElement).dataset.delFile ?? '';
-      const files = (p.contract?.files || []).filter((f) => f.name !== name);
-      updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
+      confirmPopover(btn as HTMLElement, {
+        title: `确定删除文件 ${name || '此附件'} 吗？此操作不可恢复。`,
+        onConfirm: () => {
+          const files = (p.contract?.files || []).filter((f) => f.name !== name);
+          updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
+          toast(`已删除附件 ${name}`);
+        },
+      });
     });
   });
   root.querySelectorAll('[data-ct-dl]').forEach((el) => {
