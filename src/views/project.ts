@@ -420,7 +420,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         num.className = 'inline-control w-14';
         cell.replaceChildren(num);
         num.focus();
-        num.select();
         const saveNum = () => finish(true, num.value);
         num.addEventListener('blur', saveNum);
         num.addEventListener('keydown', (evK: KeyboardEvent) => {
@@ -435,7 +434,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         inp.className = 'inline-control';
         cell.replaceChildren(inp);
         inp.focus();
-        inp.select();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
         const saveText = () => {
           const v = inp.value.trim();
           if (field === 'name' && !v) { finish(false); return; }

@@ -315,7 +315,9 @@ function renderProjectsInner(
       cell.innerHTML = '';
       cell.appendChild(control);
       control.focus();
-      if (control instanceof HTMLInputElement) control.select();
+      if (control instanceof HTMLInputElement && control.type !== 'number') {
+        control.setSelectionRange(control.value.length, control.value.length);
+      }
     });
   });
 
