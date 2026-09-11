@@ -287,13 +287,13 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             ${contactBlock(p)}
             <div class="flex items-center justify-between mt-3">
               <span class="text-[11px] text-ink-faint">我方成员从成员清单选择，点击彩色标签可看联系方式</span>
-              <button class="btn py-1 px-2.5" data-team-pick>${icon('users', 13)} 安排成员</button>
+              <button class="btn py-1 px-2.5 w-36 justify-center" data-team-pick>${icon('users', 13)} 安排成员</button>
             </div>
 
             <div class="mt-4 pt-3 border-t border-hair">
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-[12px] font-semibold text-ink">甲方对接人</span>
-                <button class="btn py-1 px-2.5" data-client-add>${icon('plus', 13)} 添加联系人</button>
+                <button class="btn py-1 px-2.5 w-36 justify-center" data-client-add>${icon('plus', 13)} 添加联系人</button>
               </div>
               <div class="rounded-lg border border-hair px-3 py-1 bg-canvas/30">
                 ${clientRows}
