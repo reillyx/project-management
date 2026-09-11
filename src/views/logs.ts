@@ -1,4 +1,4 @@
-// 操作日志：按时间倒序展示关键操作，支持按项目筛选
+// 项目日志：按时间倒序展示关键操作，支持按项目筛选
 import { getLogs, getProjects, clearLogs, type OperationLog } from '../store';
 import { esc, icon, toast } from '../ui';
 
@@ -53,12 +53,12 @@ export function renderLogs(root: HTMLElement): void {
             </div>
           </div>`;
         }).join('')
-      : `<div class="py-12 text-center text-ink-faint">${icon('doc', 20)}<div class="mt-2 text-[13px]">暂无操作日志</div></div>`;
+      : `<div class="py-12 text-center text-ink-faint">${icon('doc', 20)}<div class="mt-2 text-[13px]">暂无项目日志</div></div>`;
 
     root.innerHTML = `
     <div class="max-w-[1000px] mx-auto space-y-3 view-enter">
       <div class="flex items-center gap-3 flex-wrap">
-        <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('list', 17)} 操作日志</div>
+        <div class="flex items-center gap-2 text-[15px] font-semibold text-ink">${icon('list', 17)} 项目日志</div>
         <span class="badge-proto text-[11px] text-ink-faint">${filtered.length} 条 · 关键操作自动记录</span>
         <div class="flex-1"></div>
         <select id="logProject" class="input w-64">
@@ -75,7 +75,7 @@ export function renderLogs(root: HTMLElement): void {
     root.querySelector('#logClear')?.addEventListener('click', () => {
       if (!window.confirm('确认清空全部操作日志？')) return;
       clearLogs();
-      toast('操作日志已清空');
+      toast('项目日志已清空');
       render(sel ? sel.value : '');
     });
   };

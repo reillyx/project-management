@@ -98,7 +98,7 @@ export function updateStage(id: string, key: string, patch: Partial<ProjectStage
   if (!st) return;
   Object.assign(st, patch);
   const stageName = (PHASE_META as Record<string, { name?: string }>)[key]?.name ?? key;
-  if (patch.status) addLog({ action: 'status', target: 'stage', projectId: id, detail: `修改「${p.name}」阶段「${stageName}」状态 → ${patch.status}` });
+  if (patch.status) addLog({ action: 'status', target: 'stage', projectId: id, detail: stageActionText(p, stageName, key, patch.status) });
   publish();
 }
 
@@ -366,4 +366,11 @@ export function getLogs(): OperationLog[] {
 }
 export function clearLogs(): void {
   persistLogs([]);
+}
+/** 阶段状态的日志文案（含提交验收等自然表达） */
+export function stageActionText(p: Project, stageName: string, key: string, status: string): string {
+  if (key === 'accept' && status === 'done') return `${p.code} ${p.name} 提交验收（${stageName}完成）`;
+  if (status === 'done') return `${p.code} ${p.name} ${stageName}阶段完成`;
+  if (status === 'active') return `${p.code} ${p.name} ${stageName}阶段开始`;
+  return `${p.code} ${p.name} ${stageName}阶段 ${status}`;
 }

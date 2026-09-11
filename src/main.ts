@@ -48,7 +48,7 @@ const TITLES: Record<string, string> = {
   team: '团队成员',
   settings: '系统设置',
   export: '数据导出',
-  logs: '操作日志',
+  logs: '项目日志',
   profile: '个人中心',
 };
 
