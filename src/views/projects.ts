@@ -266,7 +266,12 @@ function renderProjectsInner(
       case 'progress': updateProject(id, { progress: clampN(Number(v), 0, 100) }); break;
       case 'planStart': updateProject(id, { planStart: v }); break;
       case 'planEnd': updateProject(id, { planEnd: v }); break;
-      case 'budget': updateProject(id, { budget: v }); break;
+      case 'budget': {
+        const curP = getProjects().find(x => x.id === id);
+        const c = curP?.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' };
+        updateProject(id, { budget: v, contract: { ...c, amount: v } });
+        break;
+      }
       case 'contractNo': {
         const curP = getProjects().find(x => x.id === id);
         const c = curP?.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' };

@@ -527,14 +527,14 @@
         }
       },
       "priority": "normal",
-      "budget": "¥ 153 万",
+      "budget": "153",
       "level": "B",
       "thirdParty": "no",
       "deliverables": "机房基础改造、UPS 配电系统、动环监控系统部署",
       "contract": {
         "no": "HT-2026-0032",
         "name": "数据中心机房改造升级项目合同",
-        "amount": "153 万",
+        "amount": "153",
         "signDate": "2026-08-22",
         "payment": "预付款 40% / 验收款 55% / 质保金 5%"
       },
@@ -1080,7 +1080,7 @@
         }
       },
       "priority": "urgent",
-      "budget": "¥ 86 万",
+      "budget": "86",
       "remark": "上线临近，培训与试运行窗口紧张，需重点关注。",
       "level": "A",
       "thirdParty": "no",
@@ -1636,7 +1636,7 @@
         }
       },
       "priority": "high",
-      "budget": "¥ 96 万",
+      "budget": "96",
       "remark": "验收临近，存在逾期风险，需加速试运行收尾。",
       "level": "B",
       "thirdParty": "yes",
@@ -1644,7 +1644,7 @@
       "contract": {
         "no": "HT-2025-0777",
         "name": "商超客流统计与分析平台建设合同",
-        "amount": "96 万",
+        "amount": "96",
         "signDate": "2026-06-28",
         "payment": "预付款 30% / 上线款 50% / 验收款 20%"
       },

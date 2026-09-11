@@ -564,7 +564,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     remark: { type: 'textarea', set: v => updateProject(p.id, { remark: v }) },
     'contract.name': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), name: v } }) },
     'contract.no': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), no: v } }) },
-    'contract.amount': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), amount: v } }) },
+    'contract.amount': { type: 'text', set: v => updateProject(p.id, { budget: v, contract: { ...(p.contract ?? baseContract()), amount: v } }) },
     'contract.signDate': { type: 'date', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), signDate: v } }) },
   };
 
