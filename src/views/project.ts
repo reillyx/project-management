@@ -631,12 +631,17 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             return { ...t, [field]: value } as ProjectTask;
           });
           updateProject(proj.id, { tasks });
-          if (field === 'status' && value && value !== (proj.tasks.find(t => t.id === tid)?.status)) {
-            {
-              const st = TASK_STATUS[value as TaskStatus] ?? value;
-              const verb = st === '完成' ? '完成任务' : st === '进行中' ? '任务开始' : '更新任务';
-              addLog({ action: 'status', target: 'task', projectId: proj.id, detail: `「${task.name}」${verb}（状态：${st}）` });
-            }
+          const before = proj.tasks.find(t => t.id === tid);
+          if (field === 'status' && value && before && value !== before.status) {
+            const st = TASK_STATUS[value as TaskStatus] ?? value;
+            const verb = st === '完成' ? '完成任务' : st === '进行中' ? '任务开始' : '更新任务';
+            addLog({ action: 'status', target: 'task', projectId: proj.id, detail: `状态变更：「${task.name}」${verb}（${TASK_STATUS[before.status]}→${st}）` });
+          } else if (field === 'progress' && value !== undefined && before && Number(value) !== before.progress) {
+            addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `进度修改：「${task.name}」进度 ${before.progress}%→${Math.max(0, Math.min(100, Number(value) || 0))}%` });
+          } else if (field === 'name' && value !== undefined && value.trim() !== before?.name) {
+            addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `任务重命名：「${before?.name}」→「${value.trim()}」` });
+          } else if (field === 'owner' && value !== undefined && value.trim() !== (before?.owner || '')) {
+            addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `负责人变更：「${task.name}」由「${before?.owner || '未分配'}」改为「${value.trim() || '未分配'}」` });
           }
           toast('任务已保存');
         } else {
@@ -702,7 +707,11 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const proj = cur();
       if (!proj) return;
       const tasks = proj.tasks.map(t => (t.id === tid ? { ...t, start: inp.value } : t));
+      const prev = proj.tasks.find(t => t.id === tid);
       updateProject(proj.id, { tasks });
+      if (prev && prev.start !== inp.value) {
+        addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `计划开始变更：「${prev.name}」 ${prev.start || '未填'}→${inp.value || '未填'}` });
+      }
       toast('任务计划开始已保存');
     });
   });
@@ -719,6 +728,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         title: `确认删除任务「${esc(task?.name || '')}」？删除后不可恢复。`,
         onConfirm: () => {
           updateProject(proj.id, { tasks: proj.tasks.filter(t => t.id !== tid) });
+          addLog({ action: 'delete', target: 'task', projectId: proj.id, detail: `删除任务「${task?.name || ''}」` });
           toast('任务已删除');
         },
       });

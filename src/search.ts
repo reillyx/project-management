@@ -1,40 +1,92 @@
-// 全局搜索：顶部常驻搜索框，多字段模糊匹配项目，下拉结果跳转详情
-import { getProjects } from './store';
-import type { Project } from './data/types';
+// 全局搜索：顶部常驻搜索框，按「项目/合同/任务/成员」分组模糊匹配，下拉结果跳转对应位置
+import { getProjects, getTeam } from './store';
+import type { Project, ProjectTask, TeamMember } from './data/types';
 import { icon, esc } from './ui';
 
-const HIGHLIGHT_FIELDS: Array<{ key: keyof Project; label: string }> = [
-  { key: 'name', label: '项目' },
-  { key: 'customer', label: '客户' },
-  { key: 'code', label: '编号' },
-  { key: 'manager', label: '负责人' },
-];
-
-function match(project: Project, kw: string): Project[] | null {
-  const fields: Array<{ label: string; values: string[] }> = [
-    { label: '项目', values: [project.name] },
-    { label: '客户', values: [project.customer] },
-    { label: '编号', values: [project.code] },
-    { label: '合同', values: [project.contract?.no ?? '', project.contract?.name ?? ''] },
-    { label: '负责人', values: [project.manager] },
-  ];
-  const hit: Project[] = [];
-  for (const f of fields) {
-    const matched = f.values.some(v => v && v.toLowerCase().includes(kw));
-    if (matched) {
-      hit.push(project);
-      break;
-    }
-  }
-  return hit;
+interface GroupItem {
+  id: string;
+  title: string;
+  sub: string;
+  icon: string;
+  goto: () => void;
 }
 
-/** 创建并挂载全局搜索交互（附带结果下拉层） */
+/** 收集全部命中的分组结果 */
+function collectResults(kw: string): { label: string; items: GroupItem[] }[] {
+  const q = kw.trim().toLowerCase();
+  if (!q) return [];
+
+  const groups: { label: string; items: GroupItem[] }[] = [
+    { label: '项目', items: [] },
+    { label: '合同', items: [] },
+    { label: '任务', items: [] },
+    { label: '成员', items: [] },
+  ];
+  const push = (label: string, it: GroupItem): void => {
+    const g = groups.find(x => x.label === label);
+    if (g) g.items.push(it);
+  };
+
+  getProjects().forEach(p => {
+    const hitTo = (mask: string[]): boolean => mask.some(v => v && v.toLowerCase().includes(q));
+
+    // 项目 / 编号 / 客户 / 负责人
+    if (hitTo([p.name, p.customer, p.code, p.manager, p.category, p.remark ?? ''])) {
+      push('项目', {
+        id: p.id,
+        title: p.name,
+        sub: `${p.code} · ${p.customer}`,
+        icon: 'folder',
+        goto: () => { window.location.hash = `#/project/${p.id}`; },
+      });
+    }
+
+    // 合同编号 / 合同名称
+    if (hitTo([p.contract?.no ?? '', p.contract?.name ?? ''])) {
+      push('合同', {
+        id: p.id,
+        title: p.contract?.name || p.contract?.no || '未命名合同',
+        sub: `${p.name} · 合同号 ${p.contract?.no || '—'}`,
+        icon: 'doc',
+        goto: () => { window.location.hash = `#/project/${p.id}`; },
+      });
+    }
+
+    // 任务名称
+    (p.tasks || []).forEach((t: ProjectTask) => {
+      if (t.name.toLowerCase().includes(q) || (t.owner && t.owner.toLowerCase().includes(q))) {
+        push('任务', {
+          id: `${p.id}-${t.id}`,
+          title: t.name,
+          sub: `${p.name} · ${t.owner || '未分配'}`,
+          icon: 'check',
+          goto: () => { window.location.hash = `#/project/${p.id}`; },
+        });
+      }
+    });
+  });
+
+  // 团队成员姓名 / 部门 / 角色
+  getTeam().forEach((m: TeamMember) => {
+    if ([m.name, m.tel, m.email, m.dept].some(v => v && v.toLowerCase().includes(q))) {
+      push('成员', {
+        id: m.id,
+        title: m.name,
+        sub: `${m.dept || '—'} · ${m.roles.join('/')}`,
+        icon: 'user',
+        goto: () => { window.location.hash = '#/team'; },
+      });
+    }
+  });
+
+  return groups.filter(g => g.items.length > 0);
+}
+
+/** 创建并挂载全局搜索交互（附带分组结果下拉层） */
 export function wireGlobalSearch(): void {
   const search = document.getElementById('globalSearch') as HTMLInputElement | null;
   if (!search) return;
 
-  // 相对 input 定位的下拉容器
   let dropdown: HTMLDivElement | null = null;
   let timer = 0;
   let lastKw = '';
@@ -46,88 +98,70 @@ export function wireGlobalSearch(): void {
   };
 
   const renderResults = (kw: string): void => {
-    const q = kw.trim().toLowerCase();
-    if (!q) {
-      removeDropdown();
-      return;
-    }
-    const projects = getProjects();
-    const results = projects.filter(p => match(p, q)).slice(0, 8);
-
-    // 重新渲染
+    const groups = collectResults(kw);
     dropdown?.remove();
     dropdown = document.createElement('div');
     dropdown.className =
       'search-drop absolute left-0 right-0 top-full mt-1.5 bg-white border border-line rounded-lg shadow-xl z-50 overflow-hidden max-h-80 overflow-y-auto';
-    dropdown.innerHTML = resultHTML(kw, results);
-    const wrap = search.parentElement;
-    if (wrap) {
-      search.parentElement!.appendChild(dropdown);
+
+    if (groups.length === 0) {
+      dropdown.innerHTML = `<div class="px-3.5 py-3 text-[12px] text-ink-faint text-center">未找到与「${esc(kw.trim())}」匹配的内容</div>`;
+    } else {
+      const sectionHtml = groups
+        .map(g => {
+          const rows = g.items.slice(0, 6).map(it => `
+            <button data-search-goto="${esc(it.id)}" class="w-full flex items-center gap-2.5 px-3.5 py-2 hover:bg-brand-soft text-left border-b border-hair last:border-b-0">
+              <span class="w-7 h-7 rounded flex items-center justify-center shrink-0 bg-brand-light text-brand-deep">${icon(it.icon, 14)}</span>
+              <span class="flex-1 min-w-0">
+                <span class="block text-[13px] text-ink truncate">${highlight(it.title, kw)}</span>
+                <span class="block text-[11px] text-ink-faint truncate">${esc(it.sub)}</span>
+              </span>
+              <span class="text-ink-faint shrink-0">${icon('chevron', 12)}</span>
+            </button>`);
+          return `<div class="px-3 py-1.5 text-[11px] font-semibold text-ink-faint bg-canvas/50 border-b border-hair flex items-center gap-1.5">${g.label}
+            <span class="text-[10px] font-normal text-ink-faint/70">${g.items.length}</span></div>${rows}`;
+        })
+        .join('');
+      dropdown.innerHTML = `${sectionHtml}
+        <button data-search-all class="w-full px-3.5 py-2.5 text-[12px] text-brand-deep hover:bg-brand-soft text-left">在列表中查看更多… ${icon('chevron', 12)}</button>`;
     }
 
-    // 行点击
-    dropdown.querySelectorAll<HTMLElement>('[data-search-pid]').forEach(row => {
+    const wrap = search.parentElement;
+    if (wrap) wrap.appendChild(dropdown);
+
+    const sectionOf = (id: string): string => {
+      for (const g of groups) if (g.items.some(it => it.id === id)) return g.label;
+      return '';
+    };
+
+    dropdown.querySelectorAll<HTMLElement>('[data-search-goto]').forEach(row => {
       row.addEventListener('click', () => {
-        const pid = row.getAttribute('data-search-pid')!;
+        const id = row.getAttribute('data-search-goto') ?? '';
+        const g = groups.find(x => x.items.some(it => it.id === id));
+        const it = g?.items.find(x => x.id === id);
         removeDropdown();
         search.value = '';
-        window.location.hash = `#/project/${pid}`;
+        it?.goto();
       });
     });
-    // 空态
-    const viewAll = dropdown.querySelector<HTMLElement>('[data-search-all]');
-    viewAll?.addEventListener('click', () => {
+
+    // 空态下的「查看全部」
+    dropdown.querySelector<HTMLElement>('[data-search-all]')?.addEventListener('click', () => {
       removeDropdown();
       search.value = '';
-      window.location.hash = '#/projects';
-      setTimeout(() => {
-        const proj = document.getElementById('projSearch') as HTMLInputElement | null;
-        if (proj) {
-          proj.value = kw;
-          proj.dispatchEvent(new Event('input'));
-        }
-      }, 60);
+      // 跳转到首个匹配分组所在页面
+      const first = groups[0];
+      if (first) first.items[0]?.goto();
+      else window.location.hash = '#/projects';
     });
+    void sectionOf;
   };
 
-  const resultHTML = (kw: string, results: Project[]): string => {
+  const highlight = (text: string, kw: string): string => {
     const q = kw.trim().toLowerCase();
-    if (results.length === 0) {
-      return `<div class="px-3.5 py-3 text-[12px] text-ink-faint text-center">未找到与「${esc(kw.trim())}」匹配的项目</div>
-        <button data-search-all class="w-full px-3.5 py-2.5 text-[12px] text-brand-deep hover:bg-brand-soft text-left border-t border-hair">在项目列表中查看更多… ${icon('chevron', 12)}</button>`;
-    }
-    const rows = results
-      .map(p => {
-        const label = findMatchLabel(p, q);
-        return `<button data-search-pid="${p.id}" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-brand-soft text-left border-b border-hair last:border-b-0">
-          <span class="w-7 h-7 rounded flex items-center justify-center shrink-0 bg-brand-light text-brand-deep">${icon('folder', 14)}</span>
-          <span class="flex-1 min-w-0">
-            <span class="block text-[13px] text-ink truncate">${highlight(p.name, q)}</span>
-            <span class="block text-[11px] text-ink-faint truncate">${esc(p.code)} · ${esc(p.customer)} · ${esc(label)}</span>
-          </span>
-          <span class="text-ink-faint shrink-0">${icon('chevron', 12)}</span>
-        </button>`;
-      })
-      .join('');
-    return `${rows}
-      <button data-search-all class="w-full px-3.5 py-2.5 text-[12px] text-brand-deep hover:bg-brand-soft text-left border-t border-hair">查看全部 ${results.length} 条·在列表中查看更多 ${icon('chevron', 12)}</button>`;
-  };
-
-  const highlight = (text: string, q: string): string => {
     const idx = text.toLowerCase().indexOf(q);
     if (idx < 0) return esc(text);
     return `${esc(text.slice(0, idx))}<b class="text-brand-deep">${esc(text.slice(idx, idx + q.length))}</b>${esc(text.slice(idx + q.length))}`;
-  };
-
-  const findMatchLabel = (p: Project, q: string): string => {
-    for (const f of HIGHLIGHT_FIELDS) {
-      const v = p[f.key] as string;
-      if (v && v.toLowerCase().includes(q)) return f.label;
-    }
-    const no = p.contract?.no ?? '';
-    const cname = p.contract?.name ?? '';
-    if (no.toLowerCase().includes(q) || cname.toLowerCase().includes(q)) return '合同';
-    return '匹配';
   };
 
   // 输入即搜（防抖 300ms）
@@ -157,15 +191,13 @@ export function wireGlobalSearch(): void {
   search.addEventListener('keydown', e => {
     if (e.key === 'Escape') removeDropdown();
     if (e.key === 'Enter' && search.value.trim()) {
-      removeDropdown();
-      window.location.hash = '#/projects';
-      setTimeout(() => {
-        const proj = document.getElementById('projSearch') as HTMLInputElement | null;
-        if (proj) {
-          proj.value = search.value;
-          proj.dispatchEvent(new Event('input'));
-        }
-      }, 60);
+      const groups = collectResults(search.value);
+      if (groups.length) {
+        const kw = search.value;
+        removeDropdown();
+        search.value = '';
+        groups[0].items[0]?.goto();
+      }
     }
   });
 }

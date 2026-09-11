@@ -308,7 +308,11 @@ export function exportXlsxReport(filename: string, sheets: ReportSheet[]): void 
               alignment: { horizontal: 'center', vertical: 'center' },
             };
           } else if (red.includes(r - 1)) {
-            cell.s = { font: { color: { rgb: 'C00000' }, bold: true } };
+            cell.s = {
+              fill: { patternType: 'solid', fgColor: { rgb: 'FFC7CE' } },
+              font: { color: { rgb: '9C0006' }, bold: true },
+              alignment: { vertical: 'center' },
+            };
           } else {
             cell.s = { alignment: { vertical: 'center' } };
           }

@@ -19,12 +19,24 @@ export function exportSummaryReport(): void {
     .map(p => {
       const active = p.stages.find(s => s.status !== 'done');
       const ref = active && active.planEnd ? active : p.stages[p.stages.length - 1];
-      if (!ref?.planEnd) return null;
-      const days = Math.ceil((new Date(ref.planEnd).getTime() - today.getTime()) / 86400000);
-      return days < 0 ? { p, days: Math.abs(days), ref } : null;
+      const refPlan = ref?.planEnd || p.planEnd;
+      if (!refPlan) return null;
+      const days = Math.ceil((new Date(refPlan).getTime() - today.getTime()) / 86400000);
+      return days < 0 ? { p, days: Math.abs(days), ref, refPlan } : null;
     })
-    .filter((x): x is { p: Project; days: number; ref: Project['stages'][number] } => !!x)
+    .filter((x): x is { p: Project; days: number; ref: Project['stages'][number]; refPlan: string } => !!x)
     .sort((a, b) => b.days - a.days);
+
+  // 总览表中逾期项目所在行号（body 索引）
+  const overdueIdx = projects
+    .map((p, i) => {
+      const active = p.stages.find(s => s.status !== 'done');
+      const refPlan = (active && active.planEnd ? active.planEnd : null) || p.planEnd;
+      if (!refPlan) return -1;
+      const days = Math.ceil((new Date(refPlan).getTime() - today.getTime()) / 86400000);
+      return days < 0 ? i : -1;
+    })
+    .filter(i => i >= 0);
 
   // 近7天到期任务
   const dueSoon = collectReminders()
@@ -50,6 +62,7 @@ export function exportSummaryReport(): void {
           p.priority === 'urgent' ? '紧急' : p.priority === 'high' ? '重要' : '普通',
         ];
       }),
+      redRows: overdueIdx,
     },
     {
       title: '逾期项目',
@@ -59,7 +72,7 @@ export function exportSummaryReport(): void {
         o.p.name,
         o.p.customer,
         o.p.stages.filter(s => s.status === 'active').map(stageName).filter(Boolean).join('、') || '—',
-        fmtD(o.ref.planEnd),
+        fmtD(o.refPlan),
         o.days,
       ]),
       redRows: overdue.map((_, i) => i),

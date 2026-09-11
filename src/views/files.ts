@@ -1,5 +1,5 @@
 // 文件管理器：按「阶段 → 用途」二级目录存储
-import { getProject, getProjects, updateProject } from '../store';
+import { getProject, getProjects, updateProject, publish } from '../store';
 import { PHASE_META, type PhaseKey, type Project } from '../data/types';
 import { USAGE_DIR_LIST } from '../data/mock';
 import { esc, icon, toast } from '../ui';
@@ -189,43 +189,47 @@ function renderAllFiles(root: HTMLElement, projects: Project[]): void {
     folder?: string;
     ctFile?: { name: string; size: number; uploadedAt: string; data?: string };
   }
-  const all: Flat[] = [];
-  projects.forEach(pr => {
-    (pr.contract?.files ?? []).forEach(f => {
-      const idx = all.length;
-      all.push({
-        uid: `${pr.id}-ct-${idx}`,
-        name: f.name.replace(/\.[^.]+$/, ''),
-        ext: f.name.match(/\.([^.]+)$/)?.[1] ?? 'bin',
-        size: f.size ? fmtSize(f.size) : '—',
-        updated: f.uploadedAt,
-        data: f.data,
-        projectId: pr.id,
-        projectName: pr.name,
-        kind: 'ct',
-        ctFile: f,
+  const collectAll = (): Flat[] => {
+    const out: Flat[] = [];
+    projects.forEach(pr => {
+      (pr.contract?.files ?? []).forEach(f => {
+        const idx = out.length;
+        out.push({
+          uid: `${pr.id}-ct-${idx}`,
+          name: f.name.replace(/\.[^.]+$/, ''),
+          ext: f.name.match(/\.([^.]+)$/)?.[1] ?? 'bin',
+          size: f.size ? fmtSize(f.size) : '—',
+          updated: f.uploadedAt,
+          data: f.data,
+          projectId: pr.id,
+          projectName: pr.name,
+          kind: 'ct',
+          ctFile: f,
+        });
       });
-    });
-    (Object.keys(pr.filesDir ?? {}) as PhaseKey[]).forEach(st => {
-      (Object.keys(pr.filesDir?.[st] ?? {})).forEach(folder => {
-        ((pr.filesDir?.[st]?.[folder] ?? []) as FileLike[]).forEach(fl => {
-          all.push({
-            uid: fl.id,
-            name: fl.name,
-            ext: fl.ext,
-            size: fl.size,
-            updated: fl.updated,
-            data: fl.data,
-            projectId: pr.id,
-            projectName: pr.name,
-            kind: 'dir',
-            stage: st,
-            folder,
+      (Object.keys(pr.filesDir ?? {}) as PhaseKey[]).forEach(st => {
+        (Object.keys(pr.filesDir?.[st] ?? {})).forEach(folder => {
+          ((pr.filesDir?.[st]?.[folder] ?? []) as FileLike[]).forEach(fl => {
+            out.push({
+              uid: fl.id,
+              name: fl.name,
+              ext: fl.ext,
+              size: fl.size,
+              updated: fl.updated,
+              data: fl.data,
+              projectId: pr.id,
+              projectName: pr.name,
+              kind: 'dir',
+              stage: st,
+              folder,
+            });
           });
         });
       });
     });
-  });
+    return out;
+  };
+  let all = collectAll();
 
   const removeFlat = (flat: Flat): void => {
     const pr = getProject(flat.projectId);
