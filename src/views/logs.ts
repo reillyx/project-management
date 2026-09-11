@@ -73,7 +73,7 @@ export function renderLogs(root: HTMLElement): void {
     const sel = root.querySelector('#logProject') as HTMLSelectElement | null;
     sel?.addEventListener('change', () => render(sel.value));
     root.querySelector('#logClear')?.addEventListener('click', () => {
-      if (!window.confirm('确认清空全部操作日志？')) return;
+      if (!window.confirm('确认清空全部项目日志？')) return;
       clearLogs();
       toast('项目日志已清空');
       render(sel ? sel.value : '');

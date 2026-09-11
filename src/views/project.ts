@@ -278,15 +278,15 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('users', 15)} 项目对接人</div>
           <div class="p-4">
             ${contactBlock(p)}
-            <div class="flex items-center justify-between mt-3">
-              <span class="text-[11px] text-ink-faint">我方成员从成员清单选择，点击彩色标签可看联系方式</span>
-              <button class="btn h-8 w-36 justify-center" data-team-pick>${icon('users', 13)} 安排成员</button>
+            <div class="flex items-center justify-between gap-2 mt-3">
+              <span class="text-[11px] text-ink-faint truncate min-w-0">我方成员从成员清单选择，点击彩色标签可看联系方式</span>
+              <button class="btn shrink-0 w-36 h-8 justify-center" data-team-pick>${icon('users', 13)} 安排成员</button>
             </div>
 
             <div class="mt-4 pt-3 border-t border-hair">
-              <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="text-[12px] font-semibold text-ink">甲方对接人</span>
-                <button class="btn h-8 w-36 justify-center" data-client-add>${icon('plus', 13)} 添加联系人</button>
+                <button class="btn shrink-0 w-36 h-8 justify-center" data-client-add>${icon('plus', 13)} 添加联系人</button>
               </div>
               <div class="rounded-lg border border-hair px-3 py-1 bg-canvas/30">
                 ${clientRows}
@@ -296,7 +296,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
 
         <div class="card overflow-hidden">
-          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 操作日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录</span></div>
+          <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 项目日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录</span></div>
           <div class="divide-y divide-hair bg-white">${logRows}</div>
         </div>
       </div>
