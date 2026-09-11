@@ -91,11 +91,11 @@ export function renderDashboardPlugins(projects: Project[]): string {
         <div class="flex gap-3">
           <div class="flex-1 rounded-lg border border-line bg-canvas/50 p-3">
             <div class="text-[11px] text-ink-faint">在手项目总金额</div>
-            <div class="text-[22px] font-semibold text-ink mt-0.5">¥ ${inHandMoney.toLocaleString()}</div>
+            <div class="text-[22px] font-semibold text-ink mt-0.5">${inHandMoney.toLocaleString()}￥</div>
           </div>
           <div class="flex-1 rounded-lg border border-line bg-canvas/50 p-3">
             <div class="text-[11px] text-ink-faint">已完成金额</div>
-            <div class="text-[22px] font-semibold text-[#4A8A3A] mt-0.5">¥ ${doneMoney.toLocaleString()}</div>
+            <div class="text-[22px] font-semibold text-[#4A8A3A] mt-0.5">${doneMoney.toLocaleString()}￥</div>
           </div>
         </div>
         ${doneMoney + inHandMoney > 0 ? `<div class="text-[11px] text-ink-faint">完成率 ${Math.round((doneMoney / (doneMoney + inHandMoney)) * 100)}%</div>` : ''}

@@ -181,6 +181,14 @@ export function toExcelXML(rows: (string | number)[][]): string {
 </Workbook>`;
 }
 
+/** 金额统一显示为「数值￥」格式；无金额返回 '—'，非金额标记（如「待定」）原样返回 */
+export function fmtMoney(v?: string | number): string {
+  if (v === undefined || v === null || v === '') return '—';
+  const s = String(v).trim().replace(/^[¥￥]\s*/, '');
+  if (!s) return '—';
+  return /[0-9]/.test(s) ? `${s}￥` : s;
+}
+
 /** 工具提示 */
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, c => {

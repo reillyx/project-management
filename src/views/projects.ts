@@ -1,7 +1,7 @@
 // 项目列表（一级视图）
 import { activeStageIndex, addProject, collectReminders, getProjects, getTeam, navigate, removeProject, updateProject } from '../store';
 import { PHASE_META, PHASE_KEYS, LEVEL_META_PROJECT, ROLE_META, type Project, type ProjectStage, type PhaseKey } from '../data/types';
-import { addDays, fmtDate, LEVEL_META, todayISO } from '../lib';
+import { addDays, fmtDate, fmtMoney, LEVEL_META, todayISO } from '../lib';
 import { USAGE_DIRS } from '../data/mock';
 import { badge, contactBlock, esc, icon, progressBar, toast } from '../ui';
 import { exportProjectDetail } from './export';
@@ -145,7 +145,7 @@ function renderProjectsInner(
         </td>
         <td class="table-td">${contractCell}</td>
         <td class="table-td">
-          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="text" data-value="${esc(p.budget)}">${esc(p.budget) || '—'}</div>
+          <div class="text-[12px] text-ink font-medium editable-cell" data-no-nav data-field="budget" data-type="text" data-value="${esc(p.budget)}">${fmtMoney(p.budget)}</div>
           <div class="mt-0.5 inline-flex items-center gap-1">
             ${lv ? `<span class="px-1 py-px rounded text-[10px] font-semibold editable-cell" data-no-nav data-field="level" data-type="select" data-value="${esc(p.level ?? '')}" data-options="${encodeURIComponent(JSON.stringify([['A', 'A 级'], ['B', 'B 级'], ['C', 'C 级']]))}" style="color:${lv.color};background:${lv.bg}">${esc(p.level ?? '')} 级</span>` : ''}
             <span class="text-[10px] px-1 py-px rounded editable-cell" data-no-nav data-field="thirdParty" data-type="select" data-value="${p.thirdParty === 'yes' ? 'yes' : 'no'}" data-options="${encodeURIComponent(JSON.stringify([['yes', '对接三方'], ['no', '无三方']]))}" style="background:${p.thirdParty === 'yes' ? '#EAF3FB' : '#EEF2F7'};color:${p.thirdParty === 'yes' ? '#3D74A8' : '#6B7A90'}">${p.thirdParty === 'yes' ? '对接三方' : '无三方'}</span>

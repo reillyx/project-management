@@ -12,7 +12,7 @@ import {
   type StageStatus,
   type TaskStatus,
 } from '../data/types';
-import { daysUntil, fmtDate, LEVEL_META } from '../lib';
+import { daysUntil, fmtDate, fmtMoney, LEVEL_META } from '../lib';
 
 type OurRole = 'tech' | 'sales' | 'dev';
 import {
@@ -221,7 +221,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
             ${overview('合同名称', p.contract?.name || '—', { key: 'contract.name', raw: p.contract?.name ?? '' })}
             ${overview('合同编号', p.contract?.no || '—', { key: 'contract.no', raw: p.contract?.no ?? '' })}
-            ${overview('合同金额', p.contract?.amount || p.budget || '—', { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
+            ${overview('合同金额', fmtMoney(p.contract?.amount || p.budget || ''), { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
             ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
               <div class="text-[11px] text-ink-faint">合同附件 <span class="ml-1 text-[10px]">data/${p.id}/files/contracts/</span></div>
