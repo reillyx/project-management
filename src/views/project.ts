@@ -213,7 +213,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 const STAGE_STATUS: Record<StageStatus, string> = { pending: '未开始', active: '进行中', done: '已完成' };
 const TASK_STATUS: Record<TaskStatus, string> = { todo: '未开始', doing: '进行中', done: '已完成' };
 
-function openProjectEditorModal(p: Project): void {
+export function openProjectEditorModal(p: Project): void {
   const bg = document.createElement('div');
   bg.className = 'modal-bg';
 

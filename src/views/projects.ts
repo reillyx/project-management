@@ -1,10 +1,11 @@
 // 项目列表（一级视图）
-import { activeStageIndex, addProject, collectReminders, getProjects, navigate, removeProject } from '../store';
+import { activeStageIndex, addProject, collectReminders, getProjects, navigate, removeProject, updateProject, state } from '../store';
 import { PHASE_META, PHASE_KEYS, LEVEL_META_PROJECT, type Project, type ProjectStage, type PhaseKey } from '../data/types';
 import { addDays, fmtDate, LEVEL_META, todayISO } from '../lib';
 import { USAGE_DIRS } from '../data/mock';
 import { badge, contactBlock, esc, icon, progressBar, toast } from '../ui';
 import { exportProjectDetail } from './export';
+import { openProjectEditorModal } from './project';
 
 export interface ProjectForm {
   name: string;
@@ -122,12 +123,13 @@ function renderProjectsInner(
           </div>
         </td>
         <td class="table-td">${alertCell}</td>
-        <td class="table-td" style="cursor:default" onClick="event.stopPropagation()">
+        <td class="table-td" style="cursor:default" data-no-nav>
           <div class="flex items-center gap-1">
-            <a href="#/files/${p.id}" class="btn-ghost p-1.5" title="文件管理">${icon('folder', 14)}</a>
-            <a href="#/project/${p.id}" class="btn-ghost p-1.5" title="项目详情">${icon('list', 14)}</a>
-            <a href="#/gantt/${p.id}" class="btn-ghost p-1.5" title="阶段甘特">${icon('calendar', 14)}</a>
-            <button class="prj-del btn-ghost p-1.5" data-del="${p.id}" title="删除项目">${esc('删')}</button>
+            <button class="prj-edit btn-ghost p-1.5" data-edit="${p.id}" title="编辑项目信息">${icon('edit', 14)}</button>
+            <a href="#/files/${p.id}" class="btn-ghost p-1.5" data-no-nav title="文件管理">${icon('folder', 14)}</a>
+            <a href="#/project/${p.id}" class="btn-ghost p-1.5" data-no-nav title="项目详情">${icon('list', 14)}</a>
+            <a href="#/gantt/${p.id}" class="btn-ghost p-1.5" data-no-nav title="阶段甘特">${icon('calendar', 14)}</a>
+            <button class="prj-del btn-ghost p-1.5" data-del="${p.id}" data-no-nav title="删除项目">${esc('删')}</button>
           </div>
         </td>
       </tr>`;
@@ -190,17 +192,30 @@ function renderProjectsInner(
     </div>
   </div>`;
 
-  // 行点击
+  // 行点击（操作列不触发跳转）
   root.querySelectorAll('tr[data-pid]').forEach(tr => {
-    tr.addEventListener('click', () => {
+    tr.addEventListener('click', ev => {
+      const target = ev.target as HTMLElement;
+      if (target.closest('[data-no-nav]')) return;
       const pid = tr.getAttribute('data-pid');
       if (pid) navigate(`#/project/${pid}`);
     });
   });
 
+  // 编辑项目（复用详情页编辑弹窗）
+  root.querySelectorAll('.prj-edit').forEach(btn => {
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const pid = btn.getAttribute('data-edit');
+      const p = state.projects.find(x => x.id === pid);
+      if (p) openProjectEditorModal(p);
+    });
+  });
+
   // 删除项目
   root.querySelectorAll('.prj-del').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', ev => {
+      ev.stopPropagation();
       const pid = btn.getAttribute('data-del');
       if (!pid) return;
       if (window.confirm('确定删除该项目吗？其阶段、任务与附件记录将一并移除。')) {

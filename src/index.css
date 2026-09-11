@@ -97,7 +97,8 @@ body {
 }
 
 /* 弹窗 */
-.modal-mask {
+.modal-mask,
+.modal-bg {
   position: fixed;
   inset: 0;
   background: rgba(30, 44, 60, 0.35);
@@ -105,5 +106,28 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 64px 16px 16px;
+  padding: 48px 16px 16px;
+  overflow-y: auto;
+}
+.modal-bg { padding-top: 40px; }
+.modal {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgba(30, 44, 60, 0.18);
+  width: 480px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-head {
+  flex: 0 0 auto;
+  font-weight: 600;
+  background: #fff;
+}
+.modal-body { flex: 1 1 auto; }
+.modal-foot {
+  flex: 0 0 auto;
+  background: #fff;
 }
