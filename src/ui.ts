@@ -45,7 +45,8 @@ const paths: Record<string, string> = {
 
 export function icon(name: string, size = 16, className = ''): string {
   const p = paths[name] ?? paths.grid;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${className}">${p}</svg>`;
+  const inner = p.includes('<') ? p : `<path d="${p}"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="${className}">${inner}</svg>`;
 }
 
 // ---- 徽章 ----
