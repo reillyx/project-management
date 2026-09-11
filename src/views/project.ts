@@ -243,11 +243,17 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
           <div class="px-4 py-5 bg-canvas/40">
-            <div class="overflow-x-auto pb-1" id="stageScroll">
-              <div class="relative flex items-start min-w-max" id="phaseTimeline">
-                <div class="absolute h-[2px] bg-[#DFE7EF]" style="top:11px;left:82px;right:82px"></div>
-                ${timelineNodes}
+            <div class="relative flex items-center group/ts">
+              <button class="ts-arrow absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="-1" aria-label="向左滚动">${icon('chevron-left', 14)}</button>
+              <div class="absolute right-0 top-0 bottom-0 w-10 pointer-events-none z-[5] bg-gradient-to-l from-canvas/90 to-transparent"></div>
+              <div class="absolute left-7 top-0 bottom-0 w-10 pointer-events-none z-[5] bg-gradient-to-r from-canvas/90 to-transparent"></div>
+              <div class="overflow-x-auto pb-1 flex-1 px-8" id="stageScroll">
+                <div class="relative flex items-start min-w-max" id="phaseTimeline">
+                  <div class="absolute h-[2px] bg-[#DFE7EF]" style="top:11px;left:82px;right:82px"></div>
+                  ${timelineNodes}
+                </div>
               </div>
+              <button class="ts-arrow absolute right-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="1" aria-label="向右滚动">${icon('chevron-right', 14)}</button>
             </div>
           </div>
         </div>
@@ -464,6 +470,15 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     }
     openStagePanel(activeStage.key);
   }
+
+  // 时间轴左右箭头：滚动
+  const tsScroll = root.querySelector<HTMLElement>('#stageScroll');
+  root.querySelectorAll<HTMLElement>('.ts-arrow').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!tsScroll) return;
+      tsScroll.scrollBy({ left: (Number(btn.getAttribute('data-ts')) || 0) * Math.max(220, tsScroll.clientWidth * 0.6), behavior: 'smooth' });
+    });
+  });
 
   // 当前阶段任务：显示全部 / 收起
   root.querySelector<HTMLElement>('[data-stage-more]')?.addEventListener('click', () => {

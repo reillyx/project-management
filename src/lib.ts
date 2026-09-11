@@ -227,6 +227,15 @@ export function presetSignature(name = '张启凡'): string {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
+/** 用 SheetJS 真正导出 .xlsx（避免旧版 Excel 对 XML 格式的安全警告） */
+export async function exportXlsx(filename: string, sheetTitle: string, rows: (string | number)[][]): Promise<void> {
+  const XLSX = await import('xlsx');
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, (sheetTitle || 'Sheet1').slice(0, 31));
+  XLSX.writeFile(wb, filename);
+}
+
 /** 由主色派生同色系深浅色（供 CSS 变量使用） */
 export function themeVars(brand: string): { deep: string; soft: string } {
   const hex = brand.replace('#', '');

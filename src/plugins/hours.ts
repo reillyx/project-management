@@ -1,7 +1,7 @@
 // 工时统计插件：项目详情内记录/汇总工时，支持导出 Excel
 import { addHour, getProject, getProjectHours, getTeam, removeHour } from '../store';
 import { PHASE_META, type PhaseKey } from '../data/types';
-import { downloadText, fmtISO, todayISO, toExcelXML } from '../lib';
+import { exportXlsx, fmtISO, todayISO } from '../lib';
 import { esc, icon } from '../ui';
 
 export function mountHours(host: HTMLElement, projectId: string): void {
@@ -153,8 +153,7 @@ export function mountHours(host: HTMLElement, projectId: string): void {
         r.note ?? '',
       ]),
     ];
-    const xml = toExcelXML(head).replace(new RegExp('项目清单'), `工时统计_${p.name}`);
-    downloadText(`工时统计_${p.name}_${fmtISO(new Date().toISOString())}.xls`, xml, 'application/vnd.ms-excel');
+    void exportXlsx(`工时统计_${p.name}_${fmtISO(new Date().toISOString())}.xlsx`, '工时统计', head);
   });
 
   // 人员输入提示（支持手动输入不在团队内的人员）

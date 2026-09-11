@@ -14,6 +14,7 @@ export interface SysSettings {
   fs: number;      // 全局字号(px)
   remind3: boolean; // 提前3天提醒
   remind1: boolean; // 提前1天提醒
+  remindDays: number; // 提醒窗口天数（默认 7）
   confirmDelete: boolean; // 删除前二次确认
 }
 const SETTINGS_KEY = 'pm_settings_v1';
@@ -27,11 +28,12 @@ export function getSettings(): SysSettings {
         fs: typeof j.fs === 'number' && j.fs > 0 ? j.fs : 13,
         remind3: j.remind3 !== false,
         remind1: j.remind1 !== false,
+        remindDays: typeof j.remindDays === 'number' && j.remindDays > 0 ? Math.floor(j.remindDays) : 7,
         confirmDelete: j.confirmDelete !== false,
       };
     }
   } catch { /* 忽略损坏数据 */ }
-  return { brand: '#5B9BD5', fs: 13, remind3: true, remind1: true, confirmDelete: true };
+  return { brand: '#5B9BD5', fs: 13, remind3: true, remind1: true, remindDays: 7, confirmDelete: true };
 }
 export function saveSettings(p: Partial<SysSettings>): void {
   const next = { ...getSettings(), ...p };
@@ -245,7 +247,7 @@ export function collectReminders(): ReminderItem[] {
     p.stages.forEach(st => {
       if (st.status === 'done') return;
       const days = diffDays(st.planEnd, todayISO());
-      if (days <= 3) {
+      if (days <= (s.remindDays ?? 7)) {
         const level = remindLevel(days);
         if (!keep(level)) return;
         items.push({
@@ -261,7 +263,7 @@ export function collectReminders(): ReminderItem[] {
     });
     // 项目整体计划结束
     const pdays = diffDays(p.planEnd, todayISO());
-    if (pdays <= 3) {
+    if (pdays <= (s.remindDays ?? 7)) {
       const level = remindLevel(pdays);
       if (!keep(level)) return;
       items.push({

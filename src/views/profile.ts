@@ -143,15 +143,40 @@ export function renderProfile(root: HTMLElement): void {
   avatarInput.addEventListener('change', () => {
     const file = avatarInput.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = String(reader.result || '');
+    // 读取图片，若超过 500KB 则用 canvas 等比压缩
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const MAX = 500 * 1024;
+      let dataUrl: string;
+      if (file.size > MAX) {
+        const scale = Math.min(1, Math.sqrt(MAX / file.size));
+        const w = Math.max(1, Math.round(img.naturalWidth * scale));
+        const h = Math.max(1, Math.round(img.naturalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d')!.drawImage(img, 0, 0, w, h);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      } else {
+        // 小图片直接转 dataURL 以持久化
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => {
+          const du = String(reader.result || '');
+          const halo = document.getElementById('avatarHalo') as HTMLElement;
+          halo.innerHTML = `<img src="${du}" alt="头像" class="w-full h-full object-cover" />`;
+          saveProfile({ ...getProfile(), avatar: du });
+          toast('头像已更新', 'success');
+        };
+        return;
+      }
       const halo = document.getElementById('avatarHalo') as HTMLElement;
-      halo.innerHTML = `<img src="${url}" alt="头像" class="w-full h-full object-cover" />`;
-      saveProfile({ ...getProfile(), avatar: url });
-      toast('头像已更新', 'success');
+      halo.innerHTML = `<img src="${dataUrl}" alt="头像" class="w-full h-full object-cover" />`;
+      saveProfile({ ...getProfile(), avatar: dataUrl });
+      toast('图片较大，已自动压缩（<500KB）后保存', 'success');
     };
-    reader.readAsDataURL(file);
+    img.src = url;
   });
 
   // 保存资料

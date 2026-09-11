@@ -1,7 +1,7 @@
 // 数据导出：Excel 项目清单 + 汇总报告
 import { activeStageIndex, getProjects, getProject, getTeam } from '../store';
 import { PHASE_META, type Project } from '../data/types';
-import { downloadText, fmtISO, toExcelXML } from '../lib';
+import { downloadText, exportXlsx, fmtISO } from '../lib';
 import { esc, icon, toast } from '../ui';
 
 function label(c: string): string {
@@ -12,8 +12,8 @@ function priorityLabel(p: string): string {
   return p === 'urgent' ? '紧急' : p === 'high' ? '重要' : '普通';
 }
 
-/** 导出项目清单为 Excel（.xls） */
-export function exportExcel(): void {
+/** 导出项目清单为 Excel（.xlsx） */
+export async function exportExcel(): Promise<void> {
   const projects = getProjects();
   const header = [
     '项目编号',
@@ -55,8 +55,7 @@ export function exportExcel(): void {
       priorityLabel(p.priority),
     ];
   });
-  const xml = toExcelXML([header, ...rows]);
-  downloadText(`项目清单_${fmtISO(new Date().toISOString())}.xls`, xml, 'application/vnd.ms-excel');
+  await exportXlsx(`项目清单_${fmtISO(new Date().toISOString())}.xlsx`, '项目清单', [header, ...rows]);
 }
 
 /** 汇总报告 HTML（下载 + 打印） */
@@ -118,7 +117,7 @@ th{background:#EAF3FB;font-size:12px}
 }
 
 /** 导出团队成员表为 Excel */
-export function exportTeamExcel(): void {
+export async function exportTeamExcel(): Promise<void> {
   const team = getTeam();
   const header = ['姓名', '角色', '手机号', '邮箱', '所属部门', '备注'];
   const rows: (string | number)[][] = team.map(t => [
@@ -129,12 +128,11 @@ export function exportTeamExcel(): void {
     t.dept,
     t.note,
   ]);
-  const xml = toExcelXML([header, ...rows]);
-  downloadText(`团队成员_${fmtISO(new Date().toISOString())}.xls`, xml, 'application/vnd.ms-excel');
+  await exportXlsx(`团队成员_${fmtISO(new Date().toISOString())}.xlsx`, '团队成员', [header, ...rows]);
 }
 
 /** 导出单个项目明细（阶段 + 任务）为 Excel */
-export function exportProjectDetail(pid: string): void {
+export async function exportProjectDetail(pid: string): Promise<void> {
   const p = getProject(pid);
   if (!p) {
     toast('未找到该项目');
@@ -161,7 +159,7 @@ export function exportProjectDetail(pid: string): void {
     fmtISO(t.start),
     fmtISO(t.end),
   ]);
-  const xml = toExcelXML([
+  await exportXlsx(`${p.name}_明细_${fmtISO(new Date().toISOString())}.xlsx`, '项目明细', [
     ['项目编号', '项目名称', '客户', '项目负责人', '合同编号', '预算', '项目等级'],
     [p.code, p.name, p.customer, p.manager, p.contract?.no ?? '', p.budget, p.level ?? ''],
     [],
@@ -173,7 +171,6 @@ export function exportProjectDetail(pid: string): void {
     ['阶段', '任务', '负责人', '状态', '进度', '开始', '结束'],
     ...taskRows,
   ]);
-  downloadText(`${p.name}_明细_${fmtISO(new Date().toISOString())}.xls`, xml, 'application/vnd.ms-excel');
 }
 
 /** 数据导出页面 */

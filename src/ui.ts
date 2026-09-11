@@ -51,6 +51,8 @@ const paths: Record<string, string> = {
   export: 'M12 4v12m0 0l-4-4m4 4l4-4M4 20h16',
   chevronUp: 'M6 15l6-6 6 6',
   chevronDown: 'M6 9l6 6 6-6',
+  'chevron-left': 'M15 18l-6-6 6-6',
+  'chevron-right': 'M9 6l6 6-6 6',
   bold: '<path d="M6 4h8a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z"/>',
   italic: '<path d="M19 4h-9M14 20H5M15 4L9 20"/>',
   ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',

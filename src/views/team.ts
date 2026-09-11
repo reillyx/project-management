@@ -91,7 +91,14 @@ export function renderTeam(root: HTMLElement): void {
   root.querySelectorAll('.tm-del').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-mid');
-      if (id && window.confirm('确定删除该成员吗？项目中对应用人将不受影响。')) {
+      if (!id) return;
+      const inProjects = getProjects().filter(pr => [pr.teamOf?.tech, pr.teamOf?.sales, pr.teamOf?.dev].some(arr => arr?.some(m => m.id === id)));
+      let msg = '确定删除该成员吗？';
+      if (inProjects.length) {
+        const names = inProjects.slice(0, 5).map(x => x.name).join('、');
+        msg = `确定删除该成员吗？该成员正在参与 ${inProjects.length} 个项目：${names}${inProjects.length > 5 ? ' 等' : ''}。删除后这些项目中的该成员将置灰显示。`;
+      }
+      if (id && window.confirm(msg)) {
         removeTeamMember(id);
         toast('成员已删除');
       }

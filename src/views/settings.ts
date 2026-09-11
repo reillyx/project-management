@@ -44,6 +44,7 @@ export function renderSettings(root: HTMLElement): void {
           <div class="text-[12px] text-ink-faint mb-3">控制首页「到期提醒」的预警等级</div>
           ${row('提前 3 天黄色预警', sw('setRemind3', s.remind3), '3 天内到期的任务/阶段')}
           ${row('提前 1 天橙色预警', sw('setRemind1', s.remind1), '24 小时内到期')}
+          ${row('预警窗口天数', `<div class="flex items-center gap-2"><input id="setDays" type="number" min="1" max="60" value="${s.remindDays ?? 7}" class="h-8 w-20 rounded border border-line bg-white px-2 text-[13px] text-ink">天</div>`, '拉长预警观察窗口，默认 7 天')}
         </div>
 
         <div class="border border-line rounded-lg bg-white p-5">
@@ -86,6 +87,15 @@ export function renderSettings(root: HTMLElement): void {
     ['#setRemind3', 'remind3', () => toast('黄色预警已' + (getSettings().remind3 ? '开启' : '关闭'))],
     ['#setRemind1', 'remind1', () => toast('橙色预警已' + (getSettings().remind1 ? '开启' : '关闭'))],
   ];
+
+  // 预警窗口天数
+  const dayEl = root.querySelector<HTMLInputElement>('#setDays');
+  dayEl?.addEventListener('change', () => {
+    const v = Math.max(1, Math.min(60, Number(dayEl.value) || 7));
+    dayEl.value = String(v);
+    saveSettings({ remindDays: v });
+    toast(`预警窗口已设为 ${v} 天`);
+  });
   for (const [sel, key, cb] of sws) {
     const el = root.querySelector<HTMLButtonElement>(sel);
     el?.addEventListener('click', () => {

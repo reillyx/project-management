@@ -2,7 +2,7 @@
 import { getProject, getProjects } from '../store';
 import { PHASE_META, type PhaseKey } from '../data/types';
 import { USAGE_DIR_LIST } from '../data/mock';
-import { esc, icon } from '../ui';
+import { esc, icon, toast } from '../ui';
 import { fmtDate } from '../lib';
 
 const EXT_COLOR: Record<string, string> = {
@@ -21,6 +21,41 @@ interface FileLike {
   ext: string;
   size: string;
   updated: string;
+  data?: string; // dataURL / 对象存储 URL，存在则支持下载
+}
+
+/** 下载单个文件：dataURL 直接用，远程 URL 走 fetch+blob 保证跨域下载 */
+async function downloadFile(fl: FileLike): Promise<void> {
+  const filename = `${fl.name}.${fl.ext}`;
+  try {
+    if (fl.data?.startsWith('data:')) {
+      const a = document.createElement('a');
+      a.href = fl.data;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast(`已下载 ${filename}`, 'success');
+      return;
+    }
+    if (fl.data) {
+      const resp = await fetch(fl.data);
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast(`已下载 ${filename}`, 'success');
+      return;
+    }
+    toast('该文件为占位记录，未保存实际内容，暂无法下载', 'warn');
+  } catch {
+    toast('下载失败，请稍后重试', 'warn');
+  }
 }
 
 export function renderFiles(root: HTMLElement, projectId?: string): void {
@@ -58,13 +93,13 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
           files
             .map(fl => {
               const c = EXT_COLOR[fl.ext] ?? '#6B7A90';
-              return `<div class="flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-brand-soft transition-colors" style="cursor:pointer">
+              return `<div class="flex items-center gap-2.5 px-3 py-2 rounded-md hover:bg-brand-soft transition-colors" style="cursor:pointer" data-dl="${fl.id}">
                 <span class="w-7 h-8 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0" style="background:${c}">${fl.ext.toUpperCase()}</span>
                 <div class="flex-1 min-w-0">
                   <div class="text-[13px] text-ink truncate">${esc(fl.name)}.${esc(fl.ext)}</div>
                   <div class="text-[10px] text-ink-faint">${fl.size} · ${fmtDate(fl.updated)}</div>
                 </div>
-                <span class="text-brand-deep">${icon('download', 14)}</span>
+                <span class="text-brand-deep" title="下载">${icon('download', 14)}</span>
               </div>`;
             })
             .join('') ||
@@ -113,6 +148,20 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
     const sel = root.querySelector('#ftProject') as HTMLSelectElement | null;
     sel?.addEventListener('change', () => {
       window.location.hash = `#/files/${sel.value}`;
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-dl]').forEach(el => {
+      el.addEventListener('click', () => {
+        const target = el.getAttribute('data-dl');
+        for (const folder of Object.values(p.filesDir)) {
+          const fl = (Object.values(folder).flat() as FileLike[]).find(x => x.id === target);
+          if (fl) {
+            void downloadFile(fl);
+            return;
+          }
+        }
+        toast('文件不存在或已被移除', 'warn');
+      });
     });
   };
 

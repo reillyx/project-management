@@ -10,6 +10,7 @@ export interface ProjectForm {
   name: string;
   code: string;
   customer: string;
+  category: string;
   priority: Project['priority'];
   clientName: string;
   clientTel: string;
@@ -62,7 +63,7 @@ export function createEmptyProject(form: ProjectForm): Project {
     code: form.code || nextCode(),
     name: form.name || '未命名项目',
     customer: form.customer || '待定客户',
-    category: '待定',
+    category: form.category || '待定',
     manager: '—',
     contacts: {
       a: { party: '甲方', name: aName, tel: aTel },
@@ -402,9 +403,21 @@ export function openNewModal(root: HTMLElement): void {
             <label class="field-label">项目编号</label>
             <input id="np-code" class="input w-full" placeholder="自动生成" />
           </div>
+          <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="field-label">客户名称</label>
             <input id="np-customer" class="input w-full" placeholder="如：XX 集团" />
+          </div>
+          <div>
+            <label class="field-label">业务类别</label>
+            <select id="np-category" class="input w-full">
+              <option value="智能印章">智能印章</option>
+              <option value="门禁系统">门禁系统</option>
+              <option value="OA开发">OA开发</option>
+              <option value="高拍仪">高拍仪</option>
+              <option value="IT集成">IT集成</option>
+              <option value="其他">其他</option>
+            </select>
           </div>
         </div>
         <div class="pt-1 text-[12px] font-semibold text-ink-soft border-t border-hair pt-3">甲方对接人</div>
@@ -466,6 +479,7 @@ export function openNewModal(root: HTMLElement): void {
     const name = (bg.querySelector('#np-name') as HTMLInputElement).value.trim();
     const code = (bg.querySelector('#np-code') as HTMLInputElement).value.trim();
     const customer = (bg.querySelector('#np-customer') as HTMLInputElement).value.trim();
+    const category = (bg.querySelector('#np-category') as HTMLSelectElement).value;
     const priority = (bg.querySelector('#np-priority') as HTMLSelectElement).value as Project['priority'];
     const clientName = (bg.querySelector('#np-client-name') as HTMLInputElement).value.trim();
     const clientTel = (bg.querySelector('#np-client-tel') as HTMLInputElement).value.trim();
@@ -484,7 +498,7 @@ export function openNewModal(root: HTMLElement): void {
       if (!m) return;
       teamOf[r as keyof typeof teamOf].push({ id: m.id, name: m.name, tel: m.tel ?? '' });
     });
-    const p = createEmptyProject({ name, code, customer, priority, clientName, clientTel, planStart, planEnd, teamOf });
+    const p = createEmptyProject({ name, code, customer, category, priority, clientName, clientTel, planStart, planEnd, teamOf });
     addProject(p);
     close();
     navigate(`#/project/${p.id}`);
