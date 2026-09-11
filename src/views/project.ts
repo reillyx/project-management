@@ -102,15 +102,22 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
   const products = p.products ?? [];
   const productRows = products.length
-    ? products.map(item => `<tr data-product-id="${esc(item.id)}">
-        <td class="table-td"><span class="editable-cell" data-product-field="name" data-pid="${esc(item.id)}">${esc(item.name) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
-        <td class="table-td"><span class="editable-cell" data-product-field="spec" data-pid="${esc(item.id)}">${esc(item.spec) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
-        <td class="table-td text-center"><span class="editable-cell" data-product-field="qty" data-pid="${esc(item.id)}">${esc(item.qty) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
-        <td class="table-td"><span class="editable-cell" data-product-field="system" data-pid="${esc(item.id)}">${esc(item.system) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
-        <td class="table-td"><span class="editable-cell" data-product-field="integrate" data-pid="${esc(item.id)}">${esc(item.integrate) || '<span class="text-ink-faint">—</span>'}<span class="pencil-hint">${icon('edit', 11)}</span></span></td>
-        <td class="table-td text-right whitespace-nowrap"><button class="text-brand-deep hover:underline text-[12px] mr-2" data-product-edit="${esc(item.id)}">编辑</button><button class="text-[#C00000] hover:underline text-[12px]" data-product-del="${esc(item.id)}">删除</button></td>
-      </tr>`).join('')
-    : `<tr><td colspan="6" class="table-td text-center text-ink-faint">暂无产品/设备明细，点击右上「添加产品」录入设备、数量、所用系统与集成系统</td></tr>`;
+    ? products.map(item => `<div class="px-4 py-2.5 border-b border-hair last:border-b-0 group/prod hover:bg-brand-soft/40 transition-colors" data-product-id="${esc(item.id)}">
+        <div class="flex items-center gap-2">
+          <span class="text-[13px] font-medium text-ink truncate" data-product-field="name" data-pid="${esc(item.id)}">${esc(item.name) || '<span class="text-ink-faint">未命名产品</span>'}</span>
+          <span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-brand-soft text-brand-deep">${esc(item.qty) || '—'} ${esc(item.spec) || ''}</span>
+          <span class="ml-auto flex items-center gap-2 opacity-0 group-hover/prod:opacity-100 transition-opacity shrink-0">
+            <button class="text-brand-deep hover:underline text-[12px]" data-product-edit="${esc(item.id)}">编辑</button>
+            <button class="text-[#C00000] hover:underline text-[12px]" data-product-del="${esc(item.id)}">删除</button>
+          </span>
+        </div>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-faint">
+          ${item.system ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-brand"></span>系统：${esc(item.system)}</span>` : ''}
+          ${item.integrate ? `<span class="inline-flex items-center gap-1"><span class="w-1 h-1 rounded-full bg-[#70AD47]"></span>集成：${esc(item.integrate)}</span>` : ''}
+          ${!item.system && !item.integrate ? '<span>未填写系统 / 集成信息</span>' : ''}
+        </div>
+      </div>`).join('')
+    : `<div class="px-4 py-6 text-center text-[12px] text-ink-faint">暂无产品/服务明细<br>点击「添加」录入设备、数量、所用系统与集成系统</div>`;
 
   const logRows = (p.logs ?? [])
     .slice()
@@ -299,24 +306,15 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('edit', 15)} 项目日志 <span class="ml-auto flex items-center gap-1 text-[11px] font-normal text-ink-faint">${icon('refresh', 12)} 自动记录</span></div>
           <div class="divide-y divide-hair bg-white">${logRows}</div>
         </div>
-      </div>
-      </div>
 
-      <div class="card overflow-hidden">
-        <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
-          <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('box', 15)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">（设备 / 系统 / 集成清单）</span></span>
-          <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加产品</button>
+        <div class="card overflow-hidden">
+          <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
+            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('box', 15)} 产品详情 <span class="text-[11px] font-normal text-ink-faint">设备 / 系统 / 集成</span></span>
+            <button class="btn py-1 px-2.5" data-product-add>${icon('plus', 13)} 添加</button>
+          </div>
+          <div class="bg-white max-h-64 overflow-y-auto" id="productRows">${productRows}</div>
         </div>
-        <table class="w-full"><thead class="bg-canvas/50"><tr>
-          <th class="table-th text-left">产品/设备名称</th>
-          <th class="table-th text-left">规格/型号</th>
-          <th class="table-th">数量</th>
-          <th class="table-th text-left">所用系统</th>
-          <th class="table-th text-left">集成/对接系统</th>
-          <th class="table-th w-20 text-right">操作</th>
-        </tr></thead><tbody id="productRows">
-          ${productRows}
-        </tbody></table>
+      </div>
       </div>
 
       <div class="card overflow-hidden">
