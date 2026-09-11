@@ -321,6 +321,9 @@ export interface OperationLog {
   detail: string;  // 描述
 }
 const MAX_LOGS = 500;
+/** 操作日志只保留近 7 天（按时间戳切） */
+const LOG_RETENTION_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function loadLogs(): OperationLog[] {
   try {
@@ -328,9 +331,18 @@ function loadLogs(): OperationLog[] {
     return raw ? (JSON.parse(raw) as OperationLog[]) : [];
   } catch { return []; }
 }
+function trimLogsByAge(logs: OperationLog[]): OperationLog[] {
+  const cutoff = Date.now() - LOG_RETENTION_DAYS * DAY_MS;
+  return logs.filter((l) => {
+    const t = new Date(l.time).getTime();
+    return Number.isFinite(t) && t >= cutoff;
+  });
+}
 function persistLogs(logs: OperationLog[]): void {
   try {
-    localStorage.setItem(LOGS_KEY, JSON.stringify(logs.slice(0, MAX_LOGS)));
+    // 先按时间切 7 天，再按条数兜底，防止单日内日志堆积过多
+    const kept = trimLogsByAge(logs).slice(0, MAX_LOGS);
+    localStorage.setItem(LOGS_KEY, JSON.stringify(kept));
   } catch { /* 忽略日志写入失败 */ }
 }
 
