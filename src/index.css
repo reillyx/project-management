@@ -43,6 +43,9 @@ body {
 }
 
 @layer components {
+  .lbl {
+    @apply block text-[12px] text-ink-soft;
+  }
   .card {
     @apply bg-white border border-line rounded-lg;
   }

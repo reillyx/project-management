@@ -106,11 +106,12 @@ export function renderSignatureManager(container: HTMLElement): void {
     const sigs = getSignatures();
     const current = currentSignature();
     container.innerHTML = `
-    <div class="flex items-center justify-between mb-3">
-      <div class="text-[13px] font-medium flex items-center gap-1.5">${icon('edit', 14)} 我的电子签名
-        <span class="text-[11px] font-normal text-ink-faint">（插入了 {签名} 字段的模板，生成文档时会自动落在此签名）</span>
+    <div class="flex items-start justify-between gap-3 mb-3">
+      <div class="min-w-0">
+        <div class="text-[13px] font-semibold text-ink flex items-center gap-1.5">${icon('edit', 14)} 我的电子签名</div>
+        <div class="text-[11px] text-ink-faint mt-1">插入 <span class="px-1 py-0.5 rounded tpl-ph text-[10px]">{'{签名}'}</span> 字段的模板，生成文档时会自动使用此签名。</div>
       </div>
-      <button id="sigNew" class="btn-primary text-[12px] px-2.5 py-1.5">${icon('edit', 13)} 重新手写</button>
+      <button id="sigNew" class="btn-primary text-[12px] px-3 py-1.5 shrink-0">${icon('edit', 13)} 重新手写</button>
     </div>
     <div class="grid grid-cols-1 gap-2">
       ${sigs.map(s => `
