@@ -40,13 +40,43 @@ interface PhaseRow {
   color: string;
 }
 
+/** 按自然周（周一起）把时间轴切分为周块，标签显示该块起始具体日期 */
+function weekCells(ax: Axis): { label: string; fromIdx: number; days: number }[] {
+  const md = (d: Date) => `${d.getMonth() + 1}/${d.getDate()}`;
+  const s = new Date(`${ax.start}T00:00:00`);
+  const dow = (s.getDay() + 6) % 7; // Mon=0 ... Sun=6
+  const cells: { label: string; fromIdx: number; days: number }[] = [];
+  const firstDays = Math.min(7 - dow, ax.totalDays);
+  cells.push({ label: md(s), fromIdx: 0, days: firstDays });
+  let cursor = firstDays;
+  while (cursor < ax.totalDays) {
+    const days = Math.min(7, ax.totalDays - cursor);
+    const d = new Date(`${ax.start}T00:00:00`);
+    d.setDate(d.getDate() + cursor);
+    cells.push({ label: md(d), fromIdx: cursor, days });
+    cursor += days;
+  }
+  return cells;
+}
+
 function renderHeader(ax: Axis, leftLabel: string): string {
-  const monthsHtml = ax.months
+  const monthRow = ax.months
     .map(m => `<div class="shrink-0 border-r border-hair flex items-center justify-center text-[11px] font-medium text-ink-soft" style="width:${m.days * DAY_W}px">${m.label}</div>`)
     .join('');
-  return `<div style="height:${HDR_H}px" class="flex items-stretch bg-canvas/80 border-b border-line">
-      ${leftLabel ? `<div class="px-3 flex items-center text-[12px] font-semibold text-ink-soft shrink-0 border-r border-line">${leftLabel}</div>` : ''}
-      <div class="flex relative" style="width:${ax.totalDays * DAY_W}px">${monthsHtml}</div>
+  const weekRow = weekCells(ax)
+    .map(w => `<div class="shrink-0 border-r border-hair flex items-center justify-center text-[10px] text-ink-soft font-medium" style="width:${w.days * DAY_W}px">${w.label}</div>`)
+    .join('');
+  const leftCell = (label?: string) =>
+    label ? `<div class="px-3 flex items-center text-[12px] font-semibold text-ink-soft shrink-0 border-r border-line">${label}</div>` : '';
+  return `<div style="height:${HDR_H}px" class="flex flex-col bg-canvas/80 border-b border-line">
+      <div class="flex-1 flex items-stretch border-b border-hair">
+        ${leftCell(leftLabel)}
+        <div class="flex relative" style="width:${ax.totalDays * DAY_W}px">${monthRow}</div>
+      </div>
+      <div class="flex-1 flex items-stretch">
+        ${leftCell(leftLabel)}
+        <div class="flex relative" style="width:${ax.totalDays * DAY_W}px">${weekRow}</div>
+      </div>
     </div>`;
 }
 
