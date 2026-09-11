@@ -1,6 +1,6 @@
 // 项目列表（一级视图）
-import { activeStageIndex, addProject, collectReminders, getProjects, navigate, removeProject, updateProject } from '../store';
-import { PHASE_META, PHASE_KEYS, LEVEL_META_PROJECT, type Project, type ProjectStage, type PhaseKey } from '../data/types';
+import { activeStageIndex, addProject, collectReminders, getProjects, getTeam, navigate, removeProject, updateProject } from '../store';
+import { PHASE_META, PHASE_KEYS, LEVEL_META_PROJECT, ROLE_META, type Project, type ProjectStage, type PhaseKey } from '../data/types';
 import { addDays, fmtDate, LEVEL_META, todayISO } from '../lib';
 import { USAGE_DIRS } from '../data/mock';
 import { badge, contactBlock, esc, icon, progressBar, toast } from '../ui';
@@ -15,6 +15,7 @@ export interface ProjectForm {
   clientTel: string;
   planStart: string;
   planEnd: string;
+  teamOf?: Project['teamOf'];
 }
 
 export function createEmptyProject(form: ProjectForm): Project {
@@ -54,6 +55,7 @@ export function createEmptyProject(form: ProjectForm): Project {
       b: { party: '乙方', name: '待定', tel: '—', role: 'tech' },
     },
     ...(clients.length ? { clients } : {}),
+    ...(form.teamOf ? { teamOf: form.teamOf } : {}),
     startDate: stages[0].planStart,
     endDate: planEnd,
     progress: 0,
@@ -106,7 +108,7 @@ function renderProjectsInner(
         : '<span class="text-ink-faint">—</span>';
       const lv = p.level ? LEVEL_META_PROJECT[p.level] : null;
       const contractCell = p.contract
-        ? `<span class="text-[12px] text-brand-deep inline-flex items-center gap-1">${icon('doc', 13)}${esc(p.contract.no)}</span>`
+        ? `<span class="text-[12px] text-brand-deep inline-flex items-center gap-1 editable-cell" data-no-nav data-field="contractNo" data-type="text" data-value="${esc(p.contract.no)}" style="cursor:pointer">${icon('doc', 13)}${esc(p.contract.no || '—')}</span>`
         : '<span class="text-ink-faint text-[12px]">无</span>';
       return `<tr class="border-b border-hair hover:bg-brand-soft/50 transition-colors" data-pid="${p.id}" style="cursor:pointer">
         <td class="table-td w-8" style="cursor:default" onClick="event.stopPropagation()">
@@ -251,6 +253,12 @@ function renderProjectsInner(
       case 'planStart': updateProject(id, { planStart: v }); break;
       case 'planEnd': updateProject(id, { planEnd: v }); break;
       case 'budget': updateProject(id, { budget: v }); break;
+      case 'contractNo': {
+        const curP = getProjects().find(x => x.id === id);
+        const c = curP?.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' };
+        updateProject(id, { contract: { ...c, no: v } });
+        break;
+      }
       case 'level': updateProject(id, { level: v as Project['level'] }); break;
       case 'thirdParty': updateProject(id, { thirdParty: v as Project['thirdParty'] }); break;
       default: return;
@@ -390,6 +398,19 @@ export function openNewModal(root: HTMLElement): void {
             <option value="urgent">紧急</option>
           </select>
         </div>
+        <div class="pt-1 text-[12px] font-semibold text-ink-soft border-t border-hair pt-3">我方对接人员 <span class="text-ink-faint font-normal">（点击勾选指定）</span></div>
+        ${(['tech', 'sales', 'dev'] as const)
+          .map(r => {
+            const members = getTeam().filter(m => m.roles.includes(r));
+            if (!members.length) return `<div class="text-[11px] text-ink-faint" style="color:${ROLE_META[r].color}">${ROLE_META[r].label}：成员库暂无，请先到「团队成员」添加</div>`;
+            return `<div style="color:${ROLE_META[r].color}" class="text-[12px] mb-1">${ROLE_META[r].label}</div>
+              <div class="flex flex-wrap gap-1.5">${members
+                .map(m => `<label class="inline-flex items-center gap-1 px-2 py-1 rounded border border-hair text-[12px] cursor-pointer hover:border-brand/50 transition-colors">
+                    <input type="checkbox" class="accent-[#5B9BD5]" data-np-role="${r}" data-np-mid="${m.id}" />
+                    ${esc(m.name)}${m.tel ? `<span class="text-ink-faint">(${esc(m.tel)})</span>` : ''}
+                  </label>`).join('')}</div>`;
+          })
+          .join('')}
       </div>
       <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-hair bg-canvas/40 rounded-b-lg">
         <button class="modal-close btn">取消</button>
@@ -416,7 +437,16 @@ export function openNewModal(root: HTMLElement): void {
       alert('请输入项目名称');
       return;
     }
-    const p = createEmptyProject({ name, code, customer, priority, clientName, clientTel, planStart, planEnd });
+    const teamOf: Project['teamOf'] = { tech: [], sales: [], dev: [] };
+    bg.querySelectorAll<HTMLInputElement>('[data-np-role]:checked').forEach(cb => {
+      const r = cb.dataset.npRole;
+      const mid = cb.dataset.npMid;
+      if (!r || !(r in teamOf)) return;
+      const m = getTeam().find(x => x.id === mid);
+      if (!m) return;
+      teamOf[r as keyof typeof teamOf].push({ id: m.id, name: m.name, tel: m.tel ?? '' });
+    });
+    const p = createEmptyProject({ name, code, customer, priority, clientName, clientTel, planStart, planEnd, teamOf });
     addProject(p);
     close();
     navigate(`#/project/${p.id}`);
