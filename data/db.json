@@ -529,14 +529,21 @@
       "priority": "normal",
       "budget": "1530000",
       "level": "B",
-      "thirdParty": "no",
+      "thirdParty": "yes",
       "deliverables": "机房基础改造、UPS 配电系统、动环监控系统部署",
       "contract": {
         "no": "HT-2026-0032",
         "name": "数据中心机房改造升级项目合同",
         "amount": "1530000",
         "signDate": "2026-08-22",
-        "payment": "预付款 40% / 验收款 55% / 质保金 5%"
+        "payment": "预付款 40% / 验收款 55% / 质保金 5%",
+        "files": [
+          {
+            "name": "新疆兵团城建.docx",
+            "size": 38538,
+            "uploadedAt": "2026-09-11"
+          }
+        ]
       },
       "logs": [
         {

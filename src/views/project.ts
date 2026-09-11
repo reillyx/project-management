@@ -322,9 +322,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                   <button class="btn py-1 px-2.5" data-ct-upload>${icon('upload', 12)} 添加附件</button>
                 </div>
               </div>
-              ${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between gap-2">
+              ${(p.contract?.files || []).map((f) => `<div class="flex items-center justify-between gap-2 group">
                 <span class="text-[12px] text-ink truncate">${icon('file', 12)} ${f.name || '附件'}</span>
-                <button class="text-ink-faint hover:text-danger text-[12px]" data-del-file="${f.name || ''}">${icon('trash', 13)}</button>
+                <span class="flex items-center gap-1.5 shrink-0">
+                  ${f.data ? `<a class="text-brand-deep hover:opacity-80" title="下载" data-ct-dl="${esc(f.name || '')}">${icon('download', 13)}</a>` : ''}
+                  <button class="text-ink-faint hover:text-danger text-[12px]" data-del-file="${esc(f.name || '')}">${icon('trash', 13)}</button>
+                </span>
               </div>`).join('')}
             </div>
           </div>
@@ -378,14 +381,27 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     ctFile.addEventListener('change', () => {
       const list = Array.from(ctFile.files || []);
       if (!list.length) return;
-      const files = (p.contract?.files || []).concat(list.map((f) => ({
-        name: f.name,
-        size: f.size,
-        uploadedAt: new Date().toISOString().slice(0, 10),
-      })));
-      updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
-      toast(`已上传 ${list.length} 个附件`);
-      ctFile.value = '';
+      let remaining = list.length;
+      const added: { name: string; size: number; uploadedAt: string; data: string }[] = [];
+      list.forEach((f) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          added.push({
+            name: f.name,
+            size: f.size,
+            uploadedAt: new Date().toISOString().slice(0, 10),
+            data: String(reader.result || ''),
+          });
+          remaining -= 1;
+          if (remaining === 0) {
+            const files = (p.contract?.files || []).concat(added);
+            updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
+            toast(`已上传 ${list.length} 个附件`);
+            ctFile.value = '';
+          }
+        };
+        reader.readAsDataURL(f);
+      });
     });
   }
   root.querySelectorAll('[data-del-file]').forEach((btn) => {
@@ -393,6 +409,24 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const name = (btn as HTMLElement).dataset.delFile ?? '';
       const files = (p.contract?.files || []).filter((f) => f.name !== name);
       updateProject(p.id, { contract: { no: p.contract?.no ?? '', name: p.contract?.name ?? '', amount: p.contract?.amount ?? '', signDate: p.contract?.signDate ?? '', payment: p.contract?.payment, files } });
+    });
+  });
+  root.querySelectorAll('[data-ct-dl]').forEach((el) => {
+    (el as HTMLElement).addEventListener('click', (ev) => {
+      ev.preventDefault();
+      const name = (el as HTMLElement).getAttribute('data-ct-dl') ?? '';
+      const f = (p.contract?.files || []).find((x) => x.name === name);
+      if (f?.data) {
+        const a = document.createElement('a');
+        a.href = f.data;
+        a.download = f.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast(`已下载 ${f.name}`, 'success');
+      } else {
+        toast('该附件未保存实际内容，暂无法下载', 'warn');
+      }
     });
   });
   root.querySelector('[data-prj-del]')?.addEventListener('click', () => {

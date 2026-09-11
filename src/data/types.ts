@@ -98,6 +98,7 @@ export interface FileEntry {
   ext: string; // 文件后缀
   size: string;
   updated: string;
+  data?: string; // dataURL / 对象存储 URL，存在则支持下载
 }
 
 export interface TemplateDoc {
@@ -170,7 +171,7 @@ export interface Project {
     amount: string;
     signDate: string;
     payment?: string;
-    files?: { name: string; size: number; uploadedAt: string }[];
+    files?: { name: string; size: number; uploadedAt: string; data?: string }[];
   };
   logs?: { time: string; action: string }[]; // 操作日志
   /** 甲方联系人（不纳入团队成员库，独立维护，可多人） */
