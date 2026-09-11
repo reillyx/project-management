@@ -1091,8 +1091,8 @@ export function openProductModal(root: HTMLElement, opts: {
           <input id="pm-custom" class="input w-full mt-1" placeholder="输入产品/设备名称" value="${d.name && !catalog.some((p) => p.name === d.name) ? esc(d.name) : ''}" />
         </label>
         <div class="grid grid-cols-2 gap-3">
-          <label class="block"><span class="text-[12px] text-ink-soft">规格/型号</span>
-            <input id="pm-spec" class="input w-full mt-1" placeholder="如：YYZ-01" value="${esc(d.spec)}" />
+          <label class="block"><span class="text-[12px] text-ink-soft">规格 / 单位</span>
+            <input id="pm-spec" class="input w-full mt-1" placeholder="如：台 / 套 / 个" value="${esc(d.spec)}" />
           </label>
           <label class="block"><span class="text-[12px] text-ink-soft">数量</span>
             <input id="pm-qty" class="input w-full mt-1" placeholder="如：5 台 / 1 套" value="${esc(d.qty)}" />
@@ -1163,9 +1163,7 @@ export function openProductModal(root: HTMLElement, opts: {
     $customWrap.classList.toggle('hidden', !($name.value === '__custom__'));
     if (hit) {
       if (d.spec !== hit.spec && !$spec.value) $spec.value = hit.spec;
-      if (d.qty !== hit.qty && !$qty.value) $qty.value = hit.qty;
       if (!$spec.value) $spec.value = hit.spec;
-      if (!$qty.value) $qty.value = hit.qty;
     }
   });
   bg.querySelector('[data-pm-save]')?.addEventListener('click', () => {

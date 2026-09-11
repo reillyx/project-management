@@ -46,7 +46,6 @@ export function renderTeam(root: HTMLElement): void {
       <tr class="hover:bg-canvas/60 transition-colors" data-prod-idx="${i}">
         <td class="py-1.5 px-3 text-[13px] font-medium text-ink">${esc(c.name)}</td>
         <td class="py-1.5 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(c.spec || '—')}</td>
-        <td class="py-1.5 px-3 text-[12px] text-ink-soft whitespace-nowrap">${esc(c.qty || '—')}</td>
         <td class="py-1.5 px-3 text-right whitespace-nowrap">
           <button class="prod-edit btn-ghost px-1.5" data-prod-idx="${i}" title="编辑">${icon('edit', 13)}</button>
           <button class="prod-del btn-ghost px-1.5 text-[#C00000]" data-prod-idx="${i}" title="删除">${icon('x', 14)}</button>
@@ -118,12 +117,11 @@ export function renderTeam(root: HTMLElement): void {
           <thead>
             <tr class="text-left text-[12px] text-ink-faint border-b border-line bg-canvas/50">
               <th class="py-1.5 px-3 font-medium">产品 / 设备名称</th>
-              <th class="py-1.5 px-3 font-medium">规格 / 型号</th>
-              <th class="py-1.5 px-3 font-medium">数量</th>
+              <th class="py-1.5 px-3 font-medium">规格 / 单位</th>
               <th class="py-1.5 px-3 font-medium text-right">操作</th>
             </tr>
           </thead>
-          <tbody>${catalogRows || '<tr><td colspan="4" class="px-4 py-4 text-center text-[12px] text-ink-faint">暂无产品目录</td></tr>'}</tbody>
+          <tbody>${catalogRows || '<tr><td colspan="3" class="px-4 py-4 text-center text-[12px] text-ink-faint">暂无产品目录</td></tr>'}</tbody>
         </table>
       </div>
       <div class="mt-2 flex">
@@ -254,8 +252,7 @@ function openProductCfgModal(root: HTMLElement, c?: CatalogProduct, onSaved?: ()
       <div class="px-5 py-4 space-y-3.5 max-h-[70vh] overflow-auto">
         <div><label class="field-label block">产品/设备名称 *</label><input id="rc-name" class="input w-full" value="${c ? esc(c.name) : ''}" placeholder="如：智能印章一体机" /></div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="field-label block">规格/型号</label><input id="rc-spec" class="input w-full" value="${c ? esc(c.spec) : ''}" placeholder="如：YYZ-01" /></div>
-          <div><label class="field-label block">数量</label><input id="rc-qty" class="input w-full" value="${c ? esc(c.qty) : ''}" placeholder="如：1 台" /></div>
+          <div><label class="field-label block">规格/单位</label><input id="rc-spec" class="input w-full" value="${c ? esc(c.spec) : ''}" placeholder="如：台 / 套 / 个" /></div>
         </div>
       </div>
       <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-hair bg-canvas/40 rounded-b-lg">
@@ -270,13 +267,12 @@ function openProductCfgModal(root: HTMLElement, c?: CatalogProduct, onSaved?: ()
     const name = ((bg.querySelector('#rc-name') as HTMLInputElement)?.value || '').trim();
     if (!name) { toast('请填写产品名称'); return; }
     const spec = ((bg.querySelector('#rc-spec') as HTMLInputElement)?.value || '').trim();
-    const qty = ((bg.querySelector('#rc-qty') as HTMLInputElement)?.value || '').trim();
     const cfg2 = getResourceConfig();
     if (c) {
       const i = cfg2.catalog.findIndex(x => x.name === c.name);
-      if (i >= 0) cfg2.catalog[i] = { name, spec, qty };
+      if (i >= 0) cfg2.catalog[i] = { name, spec };
     } else {
-      cfg2.catalog.push({ name, spec, qty });
+      cfg2.catalog.push({ name, spec });
     }
     saveResourceConfig(cfg2);
     bg.remove();
