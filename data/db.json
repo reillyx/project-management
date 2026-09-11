@@ -1557,18 +1557,6 @@
       "note": "二开与接口开发"
     },
     {
-      "id": "t4",
-      "name": "陈婷",
-      "roles": [
-        "tech",
-        "dev"
-      ],
-      "tel": "13800000004",
-      "email": "chenting@corp.com",
-      "dept": "技术部",
-      "note": "现场实施+二次开发"
-    },
-    {
       "id": "t5",
       "name": "张启凡",
       "roles": [
@@ -1578,18 +1566,6 @@
       "email": "pm.zhang@corp.com",
       "dept": "项目管理部",
       "note": "项目经理（本机用户）"
-    },
-    {
-      "id": "t6",
-      "name": "王芳",
-      "roles": [
-        "sales",
-        "pm"
-      ],
-      "tel": "13800000006",
-      "email": "wangfang@corp.com",
-      "dept": "销售部",
-      "note": ""
     }
   ],
   "templates": [

@@ -96,6 +96,25 @@ body {
   }
 }
 
+/* 双击就地编辑 */
+.editable {
+  cursor: text;
+  border-radius: 4px;
+  padding: 1px 2px;
+  position: relative;
+}
+.editable::after {
+  content: ' ✎';
+  font-size: 10px;
+  color: #9aa7b8;
+  margin-left: 2px;
+}
+.editable:hover {
+  background: rgba(91, 155, 213, 0.1);
+  outline: 1px dashed #5b9bd5;
+}
+.editable.editing::after { content: ''; }
+
 /* 弹窗 */
 .modal-mask,
 .modal-bg {

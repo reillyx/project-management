@@ -43,10 +43,10 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     })
     .join('');
 
-  const overview = (label: string, value: string) => `
+  const overview = (label: string, value: string, ef?: { key: string; raw: string }) => `
     <div class="px-4 py-3">
-      <div class="text-[11px] text-ink-faint">${label}</div>
-      <div class="text-[13px] font-medium text-ink mt-0.5">${esc(value)}</div>
+      <div class="text-[11px] text-ink-faint flex items-center justify-between">${label}${ef ? '<span class="text-[9px] text-brand/70">双击编辑</span>' : ''}</div>
+      <div class="text-[13px] font-medium text-ink mt-0.5${ef ? ' editable' : ''}"${ef ? ` data-edit="${ef.key}" data-evalue="${esc(ef.raw)}"` : ''}>${esc(value)}</div>
     </div>`;
 
   const stageCard = p.stages
@@ -100,7 +100,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       <button class="btn" data-back>${icon('chevron', 12)} 返回列表</button>
       <div class="flex-1 min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-[16px] font-semibold text-ink">${esc(p.name)}</span>
+          <span class="text-[16px] font-semibold text-ink editable" data-edit="name" data-evalue="${esc(p.name)}">${esc(p.name)}</span>
           ${priorityBadge(p.priority)}
         </div>
         <div class="text-[12px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)} · ${esc(p.category)}</div>
@@ -120,11 +120,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 项目概览</div>
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
-            ${overview('客户单位', p.customer)}
-            ${overview('业务类别', p.category)}
-            ${overview('项目负责人', p.manager)}
-            ${overview('预算', p.budget)}
-            ${overview('计划起止', `${fmtDate(p.planStart)} — ${fmtDate(p.planEnd)}`)}
+            ${overview('客户单位', p.customer, { key: 'customer', raw: p.customer })}
+            ${overview('业务类别', p.category, { key: 'category', raw: p.category })}
+            ${overview('项目负责人', p.manager, { key: 'manager', raw: p.manager })}
+            ${overview('预算', p.budget, { key: 'budget', raw: p.budget })}
+            ${overview('计划开始', fmtDate(p.planStart), { key: 'planStart', raw: p.planStart })}
+            ${overview('计划交付', fmtDate(p.planEnd), { key: 'planEnd', raw: p.planEnd })}
             <div class="px-4 py-3">
               <div class="text-[11px] text-ink-faint">总体进度</div>
               <div class="mt-1.5 flex items-center gap-2">
@@ -132,20 +133,20 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                 <span class="text-[13px] font-semibold text-ink">${p.progress}%</span>
               </div>
             </div>
-            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint">备注</span><div class="text-[13px] text-ink mt-0.5">${esc(p.remark)}</div></div>` : ''}
+            ${p.remark ? `<div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3"><span class="text-[11px] text-ink-faint flex items-center justify-between">备注<span class="text-[9px] text-brand/70">双击编辑</span></span><div class="text-[13px] text-ink mt-0.5 editable" data-edit="remark" data-evalue="${esc(p.remark)}">${esc(p.remark)}</div></div>` : ''}
           </div>
         </div>
 
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('doc', 15)} 合同信息</div>
           <div class="grid grid-cols-2 md:grid-cols-4 bg-white">
-            ${overview('合同名称', p.contract?.name ?? '—')}
-            ${overview('合同编号', p.contract?.no ?? '无')}
-            ${overview('合同金额', p.contract?.amount ?? p.budget)}
-            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '—')}
+            ${overview('合同名称', p.contract?.name || '点击编辑', { key: 'contract.name', raw: p.contract?.name ?? '' })}
+            ${overview('合同编号', p.contract?.no || '点击编辑', { key: 'contract.no', raw: p.contract?.no ?? '' })}
+            ${overview('合同金额', p.contract?.amount || p.budget || '点击编辑', { key: 'contract.amount', raw: p.contract?.amount ?? '' })}
+            ${overview('签订日期', p.contract?.signDate ? fmtDate(p.contract.signDate) : '点击编辑', { key: 'contract.signDate', raw: p.contract?.signDate ?? '' })}
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3">
-              <div class="text-[11px] text-ink-faint">付款方式</div>
-              <div class="text-[13px] text-ink mt-0.5">${p.contract?.payment ? esc(p.contract.payment) : '—'}</div>
+              <div class="text-[11px] text-ink-faint flex items-center justify-between">付款方式<span class="text-[9px] text-brand/70">双击编辑</span></div>
+              <div class="text-[13px] text-ink mt-0.5 editable" data-edit="contract.payment" data-evalue="${esc(p.contract?.payment ?? '')}">${p.contract?.payment ? esc(p.contract.payment) : '—'}</div>
             </div>
             <div class="col-span-2 md:col-span-4 border-t border-hair px-4 py-3 flex items-center justify-between gap-3">
               <div class="text-[11px] text-ink-faint">合同附件 <span class="ml-1 text-[10px]">data/${p.id}/files/contracts/</span></div>
@@ -207,6 +208,58 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       toast('项目已删除');
       navigate('#/projects');
     }
+  });
+
+  const baseContract = (): NonNullable<Project['contract']> => ({ no: '', name: '', amount: '', signDate: '', payment: '' });
+  const editableFields: Record<string, { type: 'text' | 'date' | 'textarea'; set: (v: string) => void }> = {
+    name: { type: 'text', set: v => updateProject(p.id, { name: v }) },
+    customer: { type: 'text', set: v => updateProject(p.id, { customer: v }) },
+    category: { type: 'text', set: v => updateProject(p.id, { category: v }) },
+    manager: { type: 'text', set: v => updateProject(p.id, { manager: v }) },
+    budget: { type: 'text', set: v => updateProject(p.id, { budget: v }) },
+    planStart: { type: 'date', set: v => updateProject(p.id, { planStart: v }) },
+    planEnd: { type: 'date', set: v => updateProject(p.id, { planEnd: v }) },
+    remark: { type: 'textarea', set: v => updateProject(p.id, { remark: v }) },
+    'contract.name': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), name: v } }) },
+    'contract.no': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), no: v } }) },
+    'contract.amount': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), amount: v } }) },
+    'contract.signDate': { type: 'date', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), signDate: v } }) },
+    'contract.payment': { type: 'text', set: v => updateProject(p.id, { contract: { ...(p.contract ?? baseContract()), payment: v } }) },
+  };
+
+  const startInlineEdit = (el: HTMLElement): void => {
+    const key = el.dataset.edit || '';
+    const cfg = editableFields[key];
+    if (!cfg) return;
+    let cancelled = false;
+    const input = cfg.type === 'textarea' ? document.createElement('textarea') : document.createElement('input');
+    if (cfg.type === 'textarea') (input as HTMLTextAreaElement).rows = 2;
+    if (cfg.type === 'date') (input as HTMLInputElement).type = 'date';
+    else if (cfg.type === 'text') (input as HTMLInputElement).type = 'text';
+    input.className = 'input' + (cfg.type === 'textarea' ? ' w-full' : '');
+    input.value = el.dataset.evalue ?? '';
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    const commit = () => {
+      if (cancelled) return;
+      cfg.set(input.value.trim());
+      toast('已保存');
+    };
+    const cancel = () => {
+      cancelled = true;
+      el.textContent = el.dataset.evalue ?? '';
+    };
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', (e: Event) => {
+      const ek = e as KeyboardEvent;
+      if (ek.key === 'Enter') { e.preventDefault(); input.blur(); }
+      else if (ek.key === 'Escape') cancel();
+      e.stopPropagation();
+    });
+  };
+  root.querySelectorAll<HTMLElement>('[data-edit]').forEach((el) => {
+    el.addEventListener('dblclick', () => startInlineEdit(el));
   });
 }
 
