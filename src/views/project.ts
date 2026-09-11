@@ -60,10 +60,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
         <div class="mt-2 text-center">
           <div class="text-[12.5px] ${active ? 'text-brand-deep font-bold' : 'font-semibold text-ink'}">${m.name}</div>
-          <div class="flex items-center justify-center gap-1 mt-1.5" onclick="event.stopPropagation()">
-            <input type="date" class="inline-edit-date sp-date text-[10px]" data-stage-start="${st.key}" value="${st.planStart}">
-            <span class="text-[10px] text-ink-faint">—</span>
-            <input type="date" class="inline-edit-date sp-date text-[10px]" data-stage-end="${st.key}" value="${st.planEnd}">
+          <div class="mt-1.5 flex flex-col items-stretch gap-0.5 w-full px-0.5" onclick="event.stopPropagation()">
+            <label class="flex items-center gap-1"><span class="text-[8.5px] text-ink-faint shrink-0">始</span><input type="date" class="inline-edit-date sp-date text-[9px] min-w-0 flex-1" data-stage-start="${st.key}" value="${st.planStart || ''}"></label>
+            <label class="flex items-center gap-1"><span class="text-[8.5px] text-ink-faint shrink-0">止</span><input type="date" class="inline-edit-date sp-date text-[9px] min-w-0 flex-1" data-stage-end="${st.key}" value="${st.planEnd || ''}"></label>
           </div>
         </div>
       </div>`;
@@ -178,7 +177,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
           <div class="px-4 py-5 bg-canvas/40">
-            <div class="overflow-x-auto pb-1">
+            <div class="overflow-x-auto pb-1" id="stageScroll">
               <div class="relative flex items-start min-w-max" id="phaseTimeline">
                 <div class="absolute h-[2px] bg-[#DFE7EF]" style="top:11px;left:82px;right:82px"></div>
                 ${timelineNodes}
@@ -366,6 +365,16 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     if (getStagePanel()?.classList.contains('translate-x-full')) return;
     if (!t.closest('#stagePanel') && !t.closest('[data-stage-node],[data-stage-status],input')) closeStagePanel();
   });
+
+  // 初始定位：默认滚动到当前阶段并展开其详情面板
+  if (activeStage) {
+    const scrollEl = root.querySelector<HTMLElement>('#stageScroll');
+    const node = root.querySelector<HTMLElement>(`[data-stage-node="${activeStage.key}"]`);
+    if (scrollEl && node) {
+      scrollEl.scrollLeft = Math.max(0, node.offsetLeft - scrollEl.clientWidth / 2 + node.offsetWidth / 2);
+    }
+    openStagePanel(activeStage.key);
+  }
 
   // 任务单元格：点击进入编辑（文本 / 下拉状态 / 数字进度）
   root.querySelectorAll<HTMLElement>('[data-task-field]').forEach(cell => {
