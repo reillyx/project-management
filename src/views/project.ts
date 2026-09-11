@@ -13,6 +13,8 @@ import {
   type TaskStatus,
 } from '../data/types';
 import { daysUntil, fmtDate, LEVEL_META } from '../lib';
+
+type OurRole = 'tech' | 'sales' | 'dev';
 import {
   contactBlock,
   esc,
@@ -116,6 +118,59 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     )
     .join('');
 
+  // 安排我方成员弹窗：按角色分组 + 搜索，人多时可滚动
+  const teamModal = (): string => {
+    const roles: OurRole[] = ['tech', 'sales', 'dev'];
+    const groups = roles
+      .map((r) => {
+        const members = getTeam().filter((m) => m.roles.includes(r));
+        if (!members.length) return '';
+        const items = members
+          .map((m) => {
+            const on = (p.teamOf?.[r] ?? []).some((x) => x.id === m.id);
+            const sub = [m.tel, m.dept].filter(Boolean).join(' · ');
+            return `<label class="team-opt flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer hover:bg-canvas/70" data-name="${esc(m.name.toLowerCase())}">
+              <input type="checkbox" class="accent-[#5B9BD5] shrink-0" data-tp-role="${r}" data-tp-id="${m.id}" ${on ? 'checked' : ''}>
+              <span class="min-w-0">
+                <span class="flex items-center gap-1.5 text-[13px] text-ink font-medium">
+                  <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:${ROLE_META[r].color}"></span>${esc(m.name)}
+                </span>
+                ${sub ? `<span class="block text-[11px] text-ink-faint truncate">${esc(sub)}</span>` : ''}
+              </span>
+            </label>`;
+          })
+          .join('');
+        return `<div class="mb-3">
+          <div class="flex items-center gap-2 px-1 mb-1.5">
+            <span class="w-2 h-2 rounded-full" style="background:${ROLE_META[r].color}"></span>
+            <span class="text-[12px] font-semibold" style="color:${ROLE_META[r].color}">${ROLE_META[r].label}</span>
+            <span class="text-[11px] text-ink-faint">${members.length} 人</span>
+          </div>
+          <div class="space-y-0.5">${items}</div>
+        </div>`;
+      })
+      .join('');
+    return `<div class="modal-mask hidden" data-tp-modal>
+      <div class="modal w-[440px] max-w-[92vw]" @click.stop>
+        <div class="modal-head">
+          <span class="flex items-center gap-2">${icon('users', 16)} 安排我方成员 · ${esc(p.name)}</span>
+          <button class="btn py-1 px-2 text-[12px]" data-tp-close>${icon('x', 14)} 关闭</button>
+        </div>
+        <div class="px-4 pt-3">
+          <input class="input" data-tp-search placeholder="搜索姓名 / 部门 / 电话…" />
+        </div>
+        <div class="modal-body max-h-[46vh] overflow-y-auto" data-tp-list>
+          ${groups || '<div class="text-center text-[12px] text-ink-faint py-6">成员库暂无该角色成员，请先到「团队成员」添加</div>'}
+        </div>
+        <div class="modal-foot">
+          <span class="text-[11px] text-ink-faint mr-auto">蓝=技术支持 / 黄=销售 / 绿=开发</span>
+          <button class="btn" data-tp-cancel>取消</button>
+          <button class="btn-primary" data-tp-save>保存</button>
+        </div>
+      </div>
+    </div>`;
+  };
+
   root.innerHTML = `
   <div class="max-w-[1200px] mx-auto space-y-4 view-enter">
     <div class="flex items-center gap-3 flex-wrap">
@@ -190,31 +245,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('users', 15)} 项目对接人</div>
           <div class="p-4">
             ${contactBlock(p)}
-            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-hair">
-              <div class="text-[10px] text-ink-faint">我方角色</div>
-              <div class="col-span-2 text-[11px] text-ink-faint">蓝=技术支持 / 黄=销售 / 绿=开发</div>
-            </div>
-            <div class="flex items-center justify-between mt-2">
+            <div class="flex items-center justify-between mt-3">
               <span class="text-[11px] text-ink-faint">我方成员从成员清单选择，点击彩色标签可看联系方式</span>
-              <button class="btn py-1 px-2.5" data-team-pick>${icon('plus', 13)} 选择我方成员</button>
-            </div>
-            <div class="team-picker hidden mt-2 rounded-lg border border-hair bg-white shadow-lg overflow-hidden">
-              ${(['tech', 'sales', 'dev'] as const).map((r) => `
-                <div class="px-3 py-2 border-b border-hair last:border-0">
-                  <div class="text-[11px] font-semibold mb-1.5" style="color:${ROLE_META[r].color}">${ROLE_META[r].label}</div>
-                  <div class="flex flex-wrap gap-1.5">
-                    ${getTeam().filter((m) => m.roles.includes(r)).map((m) => {
-                      const on = (p.teamOf?.[r] ?? []).some((x) => x.id === m.id);
-                      return `<label class="flex items-center gap-1 text-[12px] cursor-pointer rounded px-1.5 py-0.5 ${on ? 'bg-brand/10' : 'hover:bg-canvas'}">
-                        <input type="checkbox" class="accent-[#5B9BD5]" data-tp-role="${r}" data-tp-id="${m.id}" ${on ? 'checked' : ''}> ${esc(m.name)}
-                      </label>`;
-                    }).join('')}
-                  </div>
-                </div>`).join('')}
-              <div class="flex justify-end gap-2 px-3 py-2">
-                <button class="btn py-1 px-2.5" data-tp-cancel>取消</button>
-                <button class="btn-primary py-1 px-2.5" data-tp-save>保存</button>
-              </div>
+              <button class="btn py-1 px-2.5" data-team-pick>${icon('users', 13)} 安排我方成员</button>
             </div>
 
             <div class="mt-4 pt-3 border-t border-hair">
@@ -250,7 +283,9 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         </div>
       </div>
     </div>
-  </div>`;
+  </div>
+  ${teamModal()}
+`;
 
   root.querySelector('[data-back]')?.addEventListener('click', () => {
     window.location.hash = '#/projects';
@@ -542,24 +577,41 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     el.addEventListener('dblclick', () => startInlineEdit(el));
   });
 
-  const picker = root.querySelector<HTMLElement>('.team-picker');
+  // ---- 安排我方成员：弹窗选择（支持搜索、按角色分组、可滚动）----
+  const teamModalEl = root.querySelector<HTMLElement>('[data-tp-modal]');
+  const openTeamModal = (): void => {
+    teamModalEl?.classList.remove('hidden');
+    root.querySelector<HTMLInputElement>('[data-tp-search]')?.focus();
+  };
+  const closeTeamModal = (): void => teamModalEl?.classList.add('hidden');
   root.querySelector('[data-team-pick]')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    picker?.classList.toggle('hidden');
+    openTeamModal();
   });
-  root.querySelector('[data-tp-cancel]')?.addEventListener('click', () => picker?.classList.add('hidden'));
+  root.querySelector('[data-tp-close]')?.addEventListener('click', closeTeamModal);
+  root.querySelector('[data-tp-cancel]')?.addEventListener('click', closeTeamModal);
+  teamModalEl?.addEventListener('click', (e) => {
+    if (e.target === teamModalEl) closeTeamModal();
+  });
+  root.querySelector<HTMLInputElement>('[data-tp-search]')?.addEventListener('input', (e) => {
+    const q = ((e.target as HTMLInputElement).value || '').trim().toLowerCase();
+    root.querySelectorAll<HTMLElement>('[data-tp-list] .team-opt').forEach((opt) => {
+      const name = opt.dataset.name ?? '';
+      opt.style.display = !q || name.includes(q) ? '' : 'none';
+    });
+  });
   root.querySelector('[data-tp-save]')?.addEventListener('click', () => {
     const teamOf: Project['teamOf'] = { tech: [], sales: [], dev: [] };
     root.querySelectorAll<HTMLInputElement>('input[data-tp-role]').forEach((cb) => {
-      if (!cb.checked) return;
-      const role = cb.dataset.tpRole as 'tech' | 'sales' | 'dev';
+      if (!cb.checked || cb.closest('[style*="display: none"]')) return;
+      const role = cb.dataset.tpRole as OurRole;
       const mid = cb.dataset.tpId ?? '';
       const m = getTeam().find((t) => t.id === mid);
       const bucket = teamOf[role];
       if (m && bucket) bucket.push({ id: m.id, name: m.name, tel: m.tel });
     });
     updateProject(p.id, { teamOf } as Partial<Project>);
-    picker?.classList.add('hidden');
+    closeTeamModal();
     toast('我方成员已更新');
   });
 
