@@ -1,5 +1,5 @@
 // 项目详情页（概览 / 对接人 / 阶段看板 / 任务）
-import { activeStageIndex, collectReminders, getProject, navigate, removeProject, updateProject, updateStage } from '../store';
+import { activeStageIndex, collectReminders, getProject, getTeam, navigate, removeProject, updateProject, updateStage } from '../store';
 import {
   PHASE_KEYS,
   PHASE_META,
@@ -178,10 +178,32 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('users', 15)} 项目对接人</div>
           <div class="p-4">
-            ${contactBlock(p.contacts)}
+            ${contactBlock(p)}
             <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-hair">
               <div class="text-[10px] text-ink-faint">我方角色</div>
               <div class="col-span-2 text-[11px] text-ink-faint">蓝=技术支持 / 黄=销售 / 绿=开发</div>
+            </div>
+            <div class="flex items-center justify-between mt-2">
+              <span class="text-[11px] text-ink-faint">我方成员从成员清单选择，点击彩色标签可看联系方式</span>
+              <button class="btn py-1 px-2.5" data-team-pick>${icon('plus', 13)} 选择我方成员</button>
+            </div>
+            <div class="team-picker hidden mt-2 rounded-lg border border-hair bg-white shadow-lg overflow-hidden">
+              ${(['tech', 'sales', 'dev'] as const).map((r) => `
+                <div class="px-3 py-2 border-b border-hair last:border-0">
+                  <div class="text-[11px] font-semibold mb-1.5" style="color:${ROLE_META[r].color}">${ROLE_META[r].label}</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${getTeam().filter((m) => m.roles.includes(r)).map((m) => {
+                      const on = (p.teamOf?.[r] ?? []).some((x) => x.id === m.id);
+                      return `<label class="flex items-center gap-1 text-[12px] cursor-pointer rounded px-1.5 py-0.5 ${on ? 'bg-brand/10' : 'hover:bg-canvas'}">
+                        <input type="checkbox" class="accent-[#5B9BD5]" data-tp-role="${r}" data-tp-id="${m.id}" ${on ? 'checked' : ''}> ${esc(m.name)}
+                      </label>`;
+                    }).join('')}
+                  </div>
+                </div>`).join('')}
+              <div class="flex justify-end gap-2 px-3 py-2">
+                <button class="btn py-1 px-2.5" data-tp-cancel>取消</button>
+                <button class="btn-primary py-1 px-2.5" data-tp-save>保存</button>
+              </div>
             </div>
           </div>
         </div>
@@ -431,6 +453,27 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   };
   root.querySelectorAll<HTMLElement>('[data-edit]').forEach((el) => {
     el.addEventListener('dblclick', () => startInlineEdit(el));
+  });
+
+  const picker = root.querySelector<HTMLElement>('.team-picker');
+  root.querySelector('[data-team-pick]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    picker?.classList.toggle('hidden');
+  });
+  root.querySelector('[data-tp-cancel]')?.addEventListener('click', () => picker?.classList.add('hidden'));
+  root.querySelector('[data-tp-save]')?.addEventListener('click', () => {
+    const teamOf: Project['teamOf'] = { tech: [], sales: [], dev: [] };
+    root.querySelectorAll<HTMLInputElement>('input[data-tp-role]').forEach((cb) => {
+      if (!cb.checked) return;
+      const role = cb.dataset.tpRole as 'tech' | 'sales' | 'dev';
+      const mid = cb.dataset.tpId ?? '';
+      const m = getTeam().find((t) => t.id === mid);
+      const bucket = teamOf[role];
+      if (m && bucket) bucket.push({ id: m.id, name: m.name, tel: m.tel });
+    });
+    updateProject(p.id, { teamOf } as Partial<Project>);
+    picker?.classList.add('hidden');
+    toast('我方成员已更新');
   });
 }
 

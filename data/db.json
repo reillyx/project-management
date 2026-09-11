@@ -1520,6 +1520,141 @@
           "action": "试运行问题清单整理，推进验收"
         }
       ]
+    },
+    {
+      "id": "p1789091114580",
+      "code": "IT-2026-580",
+      "name": "1",
+      "customer": "待定客户",
+      "category": "待定",
+      "manager": "—",
+      "contacts": {
+        "a": {
+          "party": "甲方",
+          "name": "待定",
+          "tel": "—"
+        },
+        "b": {
+          "party": "乙方",
+          "name": "待定",
+          "tel": "—",
+          "role": "tech"
+        }
+      },
+      "startDate": "2026-09-11",
+      "endDate": "2026-11-05",
+      "progress": 0,
+      "planStart": "2026-09-11",
+      "planEnd": "2026-11-05",
+      "stages": [
+        {
+          "key": "initiate",
+          "planStart": "2026-09-11",
+          "planEnd": "2026-09-17",
+          "status": "active",
+          "actualStart": "2026-09-11"
+        },
+        {
+          "key": "research",
+          "planStart": "2026-09-18",
+          "planEnd": "2026-09-24",
+          "status": "pending"
+        },
+        {
+          "key": "solution",
+          "planStart": "2026-09-25",
+          "planEnd": "2026-10-01",
+          "status": "pending"
+        },
+        {
+          "key": "dev",
+          "planStart": "2026-10-02",
+          "planEnd": "2026-10-08",
+          "status": "pending"
+        },
+        {
+          "key": "deploy",
+          "planStart": "2026-10-09",
+          "planEnd": "2026-10-15",
+          "status": "pending"
+        },
+        {
+          "key": "training",
+          "planStart": "2026-10-16",
+          "planEnd": "2026-10-22",
+          "status": "pending"
+        },
+        {
+          "key": "trial",
+          "planStart": "2026-10-23",
+          "planEnd": "2026-10-29",
+          "status": "pending"
+        },
+        {
+          "key": "accept",
+          "planStart": "2026-10-30",
+          "planEnd": "2026-11-05",
+          "status": "pending"
+        }
+      ],
+      "tasks": [],
+      "filesDir": {
+        "initiate": {
+          "立项材料": [],
+          "会议纪要": [],
+          "需求文档": []
+        },
+        "research": {
+          "调研资料": [],
+          "需求确认": []
+        },
+        "solution": {
+          "方案文档": [],
+          "点位清单": [],
+          "评审记录": []
+        },
+        "dev": {
+          "接口文档": [],
+          "测试报告": [],
+          "实施记录": [],
+          "设备台账": []
+        },
+        "deploy": {
+          "部署记录": [],
+          "配置清单": []
+        },
+        "training": {
+          "培训材料": [],
+          "操作手册": []
+        },
+        "trial": {
+          "试运行报告": [],
+          "问题记录": []
+        },
+        "accept": {
+          "验收资料": [],
+          "竣工文档": []
+        }
+      },
+      "priority": "normal",
+      "budget": "待定",
+      "teamOf": {
+        "tech": [
+          {
+            "id": "t1",
+            "name": "李源",
+            "tel": "13800000001"
+          }
+        ],
+        "sales": [
+          {
+            "id": "t2",
+            "name": "郑云飞",
+            "tel": "13800000002"
+          }
+        ],
+        "dev": []
+      }
     }
   ],
   "team": [

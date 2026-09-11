@@ -105,7 +105,7 @@ function renderProjectsInner(
           <div class="text-[13px] font-medium text-ink editable-cell" data-no-nav data-field="name" data-type="text" data-value="${esc(p.name)}" title="点击编辑名称">${esc(p.name)}</div>
           <div class="text-[11px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
         </td>
-        <td class="table-td">${contactBlock(p.contacts)}</td>
+        <td class="table-td">${contactBlock(p)}</td>
         <td class="table-td">
           <div class="w-36 space-y-1">
             <div class="text-[11px] text-ink-soft flex justify-between"><span>${cur ? PHASE_META[cur.key].name : '已完成'}</span><span class="editable-cell" data-no-nav data-field="progress" data-type="number" data-value="${p.progress}" title="点击编辑进度">${p.progress}%</span></div>

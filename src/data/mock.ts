@@ -239,6 +239,11 @@ function h(seed: SeedDef, i: number, base: string): Project {
     if (s.status === 'done') done++;
   });
   const progress = Math.round((done / PHASE_KEYS.length) * 100);
+  const pick = (...ids: string[]): { id: string; name: string; tel: string }[] =>
+    ids.flatMap(mid => {
+      const m = TEAM.find(t => t.id === mid);
+      return m ? [{ id: m.id, name: m.name, tel: m.tel }] : [];
+    });
   const p: Project = {
     id: `p${i}`,
     code: seed.code,
@@ -250,6 +255,8 @@ function h(seed: SeedDef, i: number, base: string): Project {
       a: { party: '甲方', name: seed.aName, tel: seed.aTel },
       b: { party: '乙方', name: seed.bName, tel: seed.bTel, role: seed.bRole },
     },
+    clients: [{ id: 'clt1', name: seed.aName, tel: seed.aTel }],
+    teamOf: { tech: pick('t1', 't4'), sales: pick('t2', 't6'), dev: pick('t3', 't4') },
     startDate: planStart,
     endDate: planEnd,
     progress,

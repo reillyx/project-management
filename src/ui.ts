@@ -81,23 +81,33 @@ export function milestoneBadge(): string {
 }
 
 // ---- 对接人（甲方/乙方两行）----
-export function contactBlock(contacts: Project['contacts']): string {
-  const b = contacts.b;
-  const role = b.role ? ROLE_META[b.role] : null;
-  const roleChip = role
-    ? `<span class="inline-flex items-center px-1 py-px rounded text-[10px] font-medium text-white whitespace-nowrap" style="background:${role.color}">${role.label}</span>`
-    : '';
+export function contactBlock(p: Project): string {
+  const clients = p.clients?.length ? p.clients : [{ name: p.contacts.a.name, tel: p.contacts.a.tel }];
+  const mySide = [
+    ...(p.teamOf?.tech ?? []).map(m => ({ m, r: 'tech' as const })),
+    ...(p.teamOf?.sales ?? []).map(m => ({ m, r: 'sales' as const })),
+    ...(p.teamOf?.dev ?? []).map(m => ({ m, r: 'dev' as const })),
+  ];
+  const clientTags = clients
+    .map(
+      c =>
+        `<span class="c-client"><i class="c-name">${esc(c.name)}</i><i class="c-tel">${esc(c.tel)}</i></span>`,
+    )
+    .join('');
+  const teamChips = mySide
+    .map(
+      ({ m, r }) =>
+        `<span class="pchip" tabindex="0" style="--c:${ROLE_META[r].color}">${esc(m.name)}<span class="c-tel">${esc(m.tel || '暂无联系方式')}</span></span>`,
+    )
+    .join('') || '<span class="text-ink-faint text-[11px]">未安排</span>';
   return `<div class="space-y-1.5 min-w-[210px]">
-    <div class="flex items-center gap-1.5 text-[12px] text-ink">
-      <span class="text-[10px] text-ink-faint bg-hair px-1 rounded">甲方</span>
-      <span class="font-medium">${esc(contacts.a.name)}</span>
-      <span class="text-ink-faint">${esc(contacts.a.tel)}</span>
+    <div class="flex flex-wrap items-center gap-1.5 text-[12px] text-ink">
+      <span class="c-badge">甲方</span>
+      ${clientTags || '<span class="text-ink-faint text-[11px]">—</span>'}
     </div>
-    <div class="flex items-center gap-1.5 text-[12px] text-ink">
-      <span class="text-[10px] text-ink-faint bg-hair px-1 rounded">我方</span>
-      <span class="font-medium">${esc(b.name)}</span>
-      <span class="text-ink-faint">${esc(b.tel)}</span>
-      ${roleChip}
+    <div class="flex flex-wrap items-center gap-1.5 text-[12px] text-ink">
+      <span class="c-badge">我方</span>
+      ${teamChips}
     </div>
   </div>`;
 }
