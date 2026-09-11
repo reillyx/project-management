@@ -486,7 +486,7 @@
         }
       },
       "priority": "urgent",
-      "budget": "¥ 86 万",
+      "budget": "",
       "remark": "上线临近，培训与试运行窗口紧张，需重点关注。",
       "level": "A",
       "thirdParty": "no",
@@ -494,7 +494,7 @@
       "contract": {
         "no": "HT-2026-0096",
         "name": "园区一体机门禁考勤系统采购与服务合同",
-        "amount": "86 万",
+        "amount": "",
         "signDate": "2026-07-30",
         "payment": "预付款 50% / 验收款 50%"
       },
