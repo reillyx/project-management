@@ -97,13 +97,6 @@ export function getPluginCfg(id: string): Record<string, string> {
   return out;
 }
 
-/** 便捷取值 */
-export function pluginCfgNum(id: string, key: string, fallback: number): number {
-  const raw = getPluginCfg(id)[key];
-  const n = Number(raw);
-  return Number.isFinite(n) && raw !== '' ? n : fallback;
-}
-
 function openConfigModal(id: string): void {
   const schema = PLUGIN_CFG[id];
   const def = PLUGIN_DEFS.find(p => p.id === id);

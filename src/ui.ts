@@ -103,10 +103,6 @@ export function taskStatusBadge(st: ProjectTask['status']): string {
   return badge('待开始', '#9AA7B8', '#EEF2F7');
 }
 
-export function milestoneBadge(): string {
-  return badge('里程碑', '#8A5A00', '#FBF2DA');
-}
-
 // ---- 对接人（甲方/乙方两行）----
 export function contactBlock(p: Project): string {
   const clients = p.clients?.length ? p.clients : [{ name: p.contacts.a.name, tel: p.contacts.a.tel }];
@@ -144,15 +140,6 @@ export function contactBlock(p: Project): string {
   </div>`;
 }
 
-/** 阶段徽章（带色点） */
-export function phaseCell(key: Project['stages'][number]['key'], compact = false): string {
-  const m = PHASE_META[key];
-  const inner = `<span class="inline-flex items-center gap-1 text-[12px] text-ink-soft">
-    <span class="w-2 h-2 rounded-full shrink-0" style="background:${m.color}"></span>
-    ${compact ? m.name : `<span class="font-medium text-ink">${m.code}</span> ${m.name}`}
-  </span>`;
-  return inner;
-}
 
 /** 进度条 */
 export function progressBar(pct: number, color = '#5B9BD5', size = 'h-1.5'): string {
@@ -162,7 +149,6 @@ export function progressBar(pct: number, color = '#5B9BD5', size = 'h-1.5'): str
 
 /** 提醒级别徽章 */
 export { LEVEL_META, fmtDate };
-export const levelBadgeMeta = LEVEL_META;
 
 /** 全局轻提示 toast */
 export function toast(message: string, type: 'info' | 'success' | 'warn' = 'info'): void {

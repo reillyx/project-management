@@ -333,7 +333,7 @@
           "owner": "李源",
           "start": "2026-11-22",
           "end": "2026-12-01",
-          "status": "todo",
+          "status": "done",
           "progress": 0,
           "milestone": true
         },
@@ -344,7 +344,7 @@
           "owner": "李源",
           "start": "2026-12-11",
           "end": "2026-12-13",
-          "status": "todo",
+          "status": "done",
           "progress": 0,
           "milestone": false
         },

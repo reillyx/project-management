@@ -67,32 +67,6 @@ export function pct(n: number): string {
   return `${Math.round(n)}%`;
 }
 
-/** 生成甘特时间轴（月份标题网格）：返回该区间内各月标签 */
-export function monthAxis(from: string, to: string): { label: string; days: number; col: number }[] {
-  const start = new Date(from);
-  const end = new Date(to);
-  const months: { label: string; days: number; col: number }[] = [];
-  const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
-  let col = 0;
-  while (cursor <= end) {
-    const y = cursor.getFullYear();
-    const m = cursor.getMonth();
-    const last = new Date(y, m + 1, 0);
-    const dur = Math.min(last.getDate(), end.getDate()) + (y === start.getFullYear() && m === start.getMonth() ? 1 - start.getDate() : 0);
-    const daysInMonth = last.getDate();
-    const cols = Math.max(1, Math.min(dur, daysInMonth));
-    months.push({ label: `${y}年${m + 1}月`, days: daysInMonth, col: daysInMonth });
-    void cols;
-    col += daysInMonth;
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-  return months;
-}
-
-/** 计算某日期在时间轴中的列位置（从0天开始计数） */
-export function colOf(date: string, start: string): number {
-  return diffDays(date, start);
-}
 
 /** 生成甘特时间轴月份刻度：返回各月起始像素索引 + 当月天数 */
 export function monthTicks(
@@ -114,15 +88,6 @@ export function monthTicks(
   return months;
 }
 
-/** 判断提醒是否在 3 天窗口内（含逾期） */
-export function isNear(days: number): boolean {
-  return days <= 3; // 逾期也为 true（会被 level 区分）
-}
-
-/** 计算项目总体进度 = 已完成阶段/总阶段（阶段级） */
-export function stageProgress(activeStageIdx: number): number {
-  return Math.round((Math.min(activeStageIdx, PHASE_KEYS.length) / PHASE_KEYS.length) * 100);
-}
 
 /** 名称截断 */
 export function truncate(s: string, n: number): string {
@@ -146,40 +111,6 @@ export function downloadText(filename: string, content: string, mime = 'text/pla
   URL.revokeObjectURL(url);
 }
 
-/** 将数组转为 CSV（带 BOM，Excel 中文不乱码） */
-export function toCSV(rows: (string | number)[][]): string {
-  const esc = (v: string | number) => {
-    const s = String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return '\uFEFF' + rows.map(r => r.map(esc).join(',')).join('\n');
-}
-
-export function toExcelXML(rows: (string | number)[][]): string {
-  const cols = rows[0] ? rows[0].length : 0;
-  const escXML = (v: string | number) =>
-    String(v)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  const sheet = rows
-    .map(
-      r =>
-        `<Row>${Array.from({ length: cols })
-          .map((_, i) => `<Cell><Data ss:Type="String">${escXML(r[i] ?? '')}</Data></Cell>`)
-          .join('')}</Row>`,
-    )
-    .join('');
-  return `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Styles>
-  <Style ss:ID="h"><Font ss:Bold="1"/></Style>
- </Styles>
- <Worksheet ss:Name="项目清单"><Table>${sheet}</Table></Worksheet>
-</Workbook>`;
-}
 
 /** 金额统一显示为「数值￥」格式；无金额返回 '—'，非金额标记（如「待定」）原样返回 */
 export function fmtMoney(v?: string | number): string {
@@ -190,14 +121,6 @@ export function fmtMoney(v?: string | number): string {
   return /[0-9]/.test(s) ? `${s}￥` : s;
 }
 
-/** 工具提示 */
-export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, c => {
-    return (
-      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>
-    )[c] ?? c;
-  });
-}
 
 export { Project };
 export type { Project as ProjectType } from './data/types';
@@ -236,44 +159,6 @@ export async function exportXlsx(filename: string, sheetTitle: string, rows: (st
   XLSX.writeFile(wb, filename);
 }
 
-/** 带样式的 .xlsx 导出（品牌色表头 + 红色逾期行），基于 xlsx-js-style */
-export function exportXlsxStyled(filename: string, sheetTitle: string, header: (string | number)[], body: (string | number)[][], opts: { redRows?: number[] } = {}): void {
-  // 同步、异步两种入口都尝试：优先走 xlsx-js-style（支持样式）
-  void (async () => {
-    let XLSX: typeof import('xlsx');
-    try {
-      XLSX = (await import('xlsx-js-style')) as unknown as typeof import('xlsx');
-    } catch {
-      XLSX = await import('xlsx');
-    }
-    const all = [header, ...body];
-    const ws = XLSX.utils.aoa_to_sheet(all);
-    const redRow = opts.redRows ?? [];
-    // 为单元格写样式：表头品牌色白字，指定行红色
-    all.forEach((row, r) => {
-      row.forEach((_, c) => {
-        const addr = XLSX.utils.encode_cell({ r, c });
-        const cell = ws[addr];
-        if (!cell) return;
-        if (r === 0) {
-          cell.s = {
-            fill: { patternType: 'solid', fgColor: { rgb: '5B9BD5' } },
-            font: { bold: true, color: { rgb: 'FFFFFF' } },
-            alignment: { horizontal: 'center', vertical: 'center' },
-          };
-        } else if (redRow.includes(r - 1)) {
-          cell.s = { font: { color: { rgb: 'C00000' }, bold: true } };
-        } else {
-          cell.s = { alignment: { vertical: 'center' } };
-        }
-      });
-    });
-    ws['!cols'] = (header as unknown[]).map(() => ({ wch: 16 }));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, (sheetTitle || 'Sheet1').slice(0, 31));
-    XLSX.writeFile(wb, filename);
-  })();
-}
 
 interface ReportSheet {
   title: string;

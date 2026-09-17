@@ -17,18 +17,9 @@ const OFFICE_EXTS: Record<string, string> = {
   pptx: 'PowerPoint',
 };
 
-export function isOfficeExt(ext: string): boolean {
-  return ext.toLowerCase() in OFFICE_EXTS;
-}
-
 /** Office 在线预览：仅当提供 http(s) URL 时可用（微软服务需公网访问） */
 function officePreviewUrl(src: string): string {
   return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(src)}`;
-}
-
-export function canPreview(ext: string): boolean {
-  const e = ext.toLowerCase();
-  return IMG_EXTS.includes(e) || PDF_EXTS.includes(e) || (e in OFFICE_EXTS);
 }
 
 /**
