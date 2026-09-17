@@ -520,9 +520,12 @@ function setStatus(row: TaskRow, status: string): void {
   toast(`${ST_LABEL[prev]} → ${ST_LABEL[status]}`);
   setTimeout(() => rerenderCurrent(), 0);
 }
-function quickDone(taskId: string): void {
+export function quickDone(taskId: string): void {
   const row = findRow(taskId);
-  if (!row) return;
+  if (!row) {
+    toast('任务数据未同步，请刷新页面后再操作', 'warn');
+    return;
+  }
   setStatus(row, 'done');
 }
 function setDate(row: TaskRow, end: string): void {
