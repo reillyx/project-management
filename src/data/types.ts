@@ -215,14 +215,3 @@ export interface ProjectIntegrateItem {
   /** 对接目标（如：泛微OA） */
   target: string;
 }
-
-/** 产品/设备明细项（产品详情） */
-export interface ProductItem {
-  id: string;
-  /** 产品/设备名称 */
-  name: string;
-  /** 规格/型号 */
-  spec: string;
-  /** 数量 */
-  qty: string;
-}
