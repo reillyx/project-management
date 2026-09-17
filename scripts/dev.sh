@@ -1,5 +1,7 @@
 #!/bin/bash
-set -Eeuo pipefail
+set -Eeu
+# pipefail 在 bash 的 POSIX 模式下不被支持，检测到才启用，保证多环境兼容
+set -o pipefail 2>/dev/null || true
 
 
 PORT=5000

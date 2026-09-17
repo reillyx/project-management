@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Install dependencies on local disk and expose them to the source tree by symlink.
-set -euo pipefail
+set -eu
+set -o pipefail 2>/dev/null || true
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 if [ "$(basename "$(dirname "$SCRIPT_DIR")")" = ".cozeproj" ]; then

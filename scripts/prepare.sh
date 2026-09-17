@@ -1,5 +1,6 @@
 #!/bin/bash
-set -Eeuo pipefail
+set -Eeu
+set -o pipefail 2>/dev/null || true
 
 COZE_WORKSPACE_PATH="${COZE_WORKSPACE_PATH:-$(pwd)}"
 
