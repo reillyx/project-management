@@ -1,6 +1,6 @@
 // 文件管理器：按「阶段 → 用途」二级目录存储
 // 含：总览（搜索/排序/类型筛选/最近tab/批量/列表网格/拖拽上传/预览）+ 单项目按阶段目录浏览
-import { getProject, getProjects, updateProject } from '../store';
+import { addLog, getProject, getProjects, updateProject } from '../store';
 import { PHASE_META, type PhaseKey, type Project } from '../data/types';
 import { USAGE_DIR_LIST } from '../data/mock';
 import { esc, icon, toast } from '../ui';
@@ -105,6 +105,11 @@ function pickFiles(accept: string, onFiles: (files: File[]) => void): void {
   input.click();
 }
 
+function fileTimestamp(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false });
+}
+
 /** 统一处理上传：写入指定 stage/folder 或合同附件，返回成功数量，并回调进度 */
 async function uploadInto(
   p: Project,
@@ -128,11 +133,12 @@ async function uploadInto(
       name: base,
       ext,
       size: fmtSize(f.size),
-      updated: new Date().toISOString().slice(0, 10),
+      updated: new Date().toISOString(),
       data: await readAsDataURL(f),
     });
     onProgress?.(i + 1, total);
   }
+
   if (opts.contract) {
     const cur = p.contract?.files ?? [];
     const mapped = entries.map((e) => ({
@@ -141,18 +147,44 @@ async function uploadInto(
       uploadedAt: e.updated,
       data: e.data,
     }));
+    const incomingNames = new Set(mapped.map(file => file.name.toLowerCase()));
     updateProject(p.id, {
-      contract: { ...(p.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' }), files: cur.concat(mapped) },
+      contract: {
+        ...(p.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' }),
+        files: cur.filter(file => !incomingNames.has(file.name.toLowerCase())).concat(mapped),
+      },
     });
   } else if (opts.stage && opts.folder) {
     const dir = { ...(p.filesDir ?? {}) };
     const stageDir = { ...(dir[opts.stage] ?? {}) };
-    const folderFiles = (stageDir[opts.folder] || []).concat(entries);
+    const previous = stageDir[opts.folder] || [];
+    const incomingNames = new Set(entries.map(entry => `${entry.name}.${entry.ext}`.toLowerCase()));
+    const folderFiles = previous.filter(entry => !incomingNames.has(`${entry.name}.${entry.ext}`.toLowerCase())).concat(entries);
     stageDir[opts.folder] = folderFiles;
     dir[opts.stage] = stageDir;
     updateProject(p.id, { filesDir: dir });
   }
+  const location = opts.contract ? '合同附件' : `阶段「${opts.stage ?? ''}」/「${opts.folder ?? ''}」`;
+  entries.forEach(entry => {
+    const filename = `${entry.name}.${entry.ext}`;
+    addLog({
+      action: 'upload',
+      target: 'file',
+      projectId: p.id,
+      detail: `上传或覆盖文件「${filename}」至${location}`,
+    });
+  });
   return entries.length;
+}
+
+/** 从任务清单上传成果文件，统一写入项目阶段目录。 */
+export async function uploadTaskFiles(
+  p: Project,
+  stage: PhaseKey,
+  folder: string,
+  files: File[],
+): Promise<number> {
+  return uploadInto(p, { stage, folder }, files);
 }
 
 /** 全项目文件总览：收集所有项目（合同附件 + 阶段目录）的全部文件 */
@@ -285,6 +317,7 @@ export function renderAllFiles(root: HTMLElement, projects: Project[]): void {
   // 状态
   const st = {
     filterProject: '',
+    uploadProject: '',
     q: '',
     cat: '' as '' | FileCatKey,
     tab: '' as '' | '7d' | '30d',
@@ -455,7 +488,14 @@ export function renderAllFiles(root: HTMLElement, projects: Project[]): void {
         <div class="border-2 border-dashed border-line rounded-xl px-6 py-8 text-center transition-colors cursor-pointer" data-drop-target>
           <div class="text-ink-faint mb-1">${icon('upload', 22)}</div>
           <div class="text-[13px] text-ink-soft">拖拽文件到此处上传，或点击选择文件</div>
-          <div class="text-[11px] text-ink-faint mt-1">上传到选中的项目；若未选择项目则上传到「全部项目」下的第一个项目</div>
+        <div class="text-[11px] text-ink-faint mt-1">请先选择上传所属项目，文件将保存到该项目的合同附件</div>
+        </div>
+        <div class="mt-2 flex items-center gap-2">
+        <label class="text-[12px] text-ink-soft whitespace-nowrap" for="uploadProject">上传到项目</label>
+        <select id="uploadProject" class="input w-72 max-w-full">
+          <option value="">请选择项目</option>
+          ${projects.map(pr => `<option value="${pr.id}" ${st.uploadProject === pr.id ? 'selected' : ''}>${esc(pr.name)}（${esc(pr.code)}）</option>`).join('')}
+        </select>
         </div>
         ${ctx.uploading ? `
         <div class="mt-2 card p-3 space-y-2">
@@ -610,11 +650,14 @@ export function renderAllFiles(root: HTMLElement, projects: Project[]): void {
 
     // 拖拽上传
     const dz = root.querySelector('[data-drop-target]') as HTMLElement | null;
+    const uploadProject = root.querySelector('#uploadProject') as HTMLSelectElement | null;
+    uploadProject?.addEventListener('change', () => {
+      st.uploadProject = uploadProject.value;
+    });
     if (dz) {
-      const targetProject = st.filterProject ? getProject(st.filterProject) : projects[0];
       dz.addEventListener('click', () => {
         pickFiles('.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx,.zip,.jpg,.png,.gif', async (files) => {
-          await runDropUpload(targetProject, files);
+          await runDropUpload(st.uploadProject ? getProject(st.uploadProject) : undefined, files);
         });
       });
       dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('!border-brand', 'bg-brand-soft/60'); });
@@ -623,7 +666,7 @@ export function renderAllFiles(root: HTMLElement, projects: Project[]): void {
         e.preventDefault();
         dz.classList.remove('!border-brand', 'bg-brand-soft/60');
         const files = Array.from(e.dataTransfer?.files || []);
-        if (files.length) void runDropUpload(targetProject, files);
+        if (files.length) void runDropUpload(st.uploadProject ? getProject(st.uploadProject) : undefined, files);
       });
     }
   };
@@ -633,7 +676,7 @@ export function renderAllFiles(root: HTMLElement, projects: Project[]): void {
     { uploading: false, upMsg: '', upDone: 0, upTotal: 0, upPercent: 0, upText: '' };
 
   const runDropUpload = async (target: Project | undefined, files: File[]): Promise<void> => {
-    if (!target) { toast('没有可上传的项目', 'warn'); return; }
+    if (!target) { toast('请先选择上传所属项目', 'warn'); return; }
     ctx.uploading = true;
     ctx.upTotal = files.length;
     ctx.upDone = 0;
@@ -657,11 +700,37 @@ export function renderAllFiles(root: HTMLElement, projects: Project[]): void {
 }
 
 // ===================== 单项目文件管理器 =====================
-export function renderFiles(root: HTMLElement, projectId?: string): void {
+export function renderFiles(root: HTMLElement, projectId?: string, phase?: string): void {
   const projects = getProjects();
   // 一级菜单进入（无 projectId）：展示所有项目全部文件总览
   if (!projectId || !getProject(projectId)) {
-    renderAllFiles(root, projects);
+    const projectCards = projects.map(p => {
+      const stageCount = Object.values(p.filesDir ?? {}).reduce(
+        (sum, stage) => sum + Object.values(stage).reduce((n, files) => n + files.length, 0),
+        0,
+      );
+      const contractCount = p.contract?.files?.length ?? 0;
+      return `<a href="#/files/${p.id}" class="card block p-4 hover:border-brand hover:shadow-sm transition-all">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-lg bg-brand-light text-brand-deep flex items-center justify-center shrink-0">${icon('folder', 19)}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[14px] font-semibold text-ink truncate">${esc(p.name)}</div>
+            <div class="text-[11px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer || '客户待完善')}</div>
+            <div class="text-[12px] text-ink-soft mt-3">${stageCount + contractCount} 个文件 <span class="text-ink-faint">· ${stageCount} 个阶段文件 · ${contractCount} 个合同附件</span></div>
+          </div>
+          <span class="text-brand-deep">${icon('chevron', 16)}</span>
+        </div>
+      </a>`;
+    }).join('');
+    root.innerHTML = `<div class="max-w-[1000px] mx-auto space-y-4 view-enter">
+      <div class="flex items-center gap-3">
+        <div class="text-[15px] font-semibold text-ink">${icon('folder', 17)} 文件管理</div>
+        <span class="text-[12px] text-ink-faint">请选择项目，再按阶段查看和上传文件</span>
+      </div>
+      ${projects.length
+        ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${projectCards}</div>`
+        : '<div class="card p-10 text-center text-ink-faint">暂无项目，请先创建项目</div>'}
+    </div>`;
     return;
   }
   const pid = projectId && getProject(projectId) ? projectId : projects[0].id;
@@ -672,6 +741,9 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
   }
   const projRef = p;
 
+  const initialStage = phase && USAGE_DIR_LIST.some(u => u.stage === phase)
+    ? phase as PhaseKey
+    : 'initiate';
   const render = (selStage: PhaseKey, selFolder?: string): void => {
     const folders = USAGE_DIR_LIST.find(u => u.stage === selStage)?.folders ?? [];
     const dir = p.filesDir[selStage] ?? {};
@@ -702,7 +774,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
                 <span class="w-7 h-8 rounded flex items-center justify-center text-white text-[10px] font-semibold shrink-0" style="background:${c}">${fl.ext.toUpperCase()}</span>
                 <button class="flex-1 min-w-0 text-left group/pv" title="预览 / 下载" data-pv-file="${fl.id}">
                   <div class="text-[13px] text-ink truncate group-hover/pv:text-brand-deep transition-colors">${esc(fl.name)}.${esc(fl.ext)}</div>
-                  <div class="text-[10px] text-ink-faint">${fl.size} · ${fmtDate(fl.updated)}</div>
+                  <div class="text-[10px] text-ink-faint">${fl.size} · 上传/覆盖：${fileTimestamp(fl.updated)}</div>
                 </button>
                 <button class="text-danger/70 hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity shrink-0" title="删除" data-del-file="${fl.id}">${icon('trash', 14)}</button>
                 <span class="text-brand-deep shrink-0" title="下载" data-dl-file="${fl.id}">${icon('download', 14)}</span>
@@ -766,7 +838,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
       <span class="text-ink-faint">›</span>
       ${crumb(`#/project/${pid}`, p.name)}
       <span class="text-ink-faint">›</span>
-      ${crumb(`#/files/${pid}`, PHASE_META[selStage].name, true)}
+      ${crumb(`#/files/${pid}/${selStage}`, PHASE_META[selStage].name, true)}
       ${selFolder ? `<span class="text-ink-faint">›</span><span class="text-ink-soft">${esc(selFolder)}</span>` : ''}
     </nav>`;
 
@@ -980,6 +1052,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
               stt[fld] = list.filter(x => x.id !== id);
               newDir[selStage] = stt;
               updateProject(p.id, { filesDir: newDir });
+              addLog({ action: 'delete', target: 'file', projectId: p.id, detail: `删除文件「${fl.name}.${fl.ext}」` });
               toast(`已删除 ${fl.name}.${fl.ext}`, 'success');
               render(selStage, fld);
             });
@@ -1001,6 +1074,7 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
             updateProject(p.id, {
               contract: { ...(p.contract ?? { no: '', name: '', amount: '', signDate: '', payment: '' }), files: cur.filter(f => f !== target) },
             });
+            addLog({ action: 'delete', target: 'file', projectId: p.id, detail: `删除合同附件「${target.name}」` });
             toast(`已删除 ${target.name}`, 'success');
             render(selStage);
           });
@@ -1012,5 +1086,5 @@ export function renderFiles(root: HTMLElement, projectId?: string): void {
   const ctx: { uploading: boolean; upMsg: string; upDone: number; upTotal: number; upPercent: number; upText: string } =
     { uploading: false, upMsg: '', upDone: 0, upTotal: 0, upPercent: 0, upText: '' };
 
-  render('initiate');
+  render(initialStage);
 }

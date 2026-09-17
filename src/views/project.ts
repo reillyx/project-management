@@ -18,14 +18,60 @@ import { setDirtyApp } from '../guard';
 let stageTaskLimit = 8; // 当前阶段任务默认展示条数
 let stageLogLimit = 6; // 项目日志默认展示条数
 let stageLogExpanded = false; // 项目日志是否展开全部
+let previewStageKey: PhaseKey | undefined;
 
 type OurRole = 'tech' | 'sales' | 'dev';
+
+function ownerChips(value: string): string {
+  const team = getTeam();
+  const names = value.split(',').map(name => name.trim()).filter(Boolean);
+  if (!names.length) return '<span class="text-ink-faint">未分配</span>';
+  return names.map(name => {
+    const member = team.find(item => item.name === name);
+    const role = member?.roles[0];
+    const color = role ? ROLE_META[role].color : '#718096';
+    return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] text-white mr-1" style="background:${color}">${esc(name)}</span>`;
+  }).join('');
+}
+
+function ownerOptions(selected: string): string {
+  const names = new Set(selected.split(',').map(name => name.trim()).filter(Boolean));
+  return getTeam().map(member => {
+    const color = ROLE_META[member.roles[0]].color;
+    return `<label class="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-canvas cursor-pointer">
+      <input type="checkbox" data-owner-id="${esc(member.id)}" value="${esc(member.name)}" ${names.has(member.name) ? 'checked' : ''}>
+      <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span><span>${esc(member.name)}</span>
+    </label>`;
+  }).join('');
+}
+
+function openOwnerModal(root: HTMLElement, selected: string, onSave: (value: string) => void): void {
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `<div class="modal" style="max-width:420px">
+    <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+      <span class="text-[15px] font-semibold text-ink">选择负责人（可多选）</span>
+      <button class="text-ink-faint hover:text-ink" data-owner-close>${icon('x', 16)}</button>
+    </div>
+    <div class="p-4"><div class="border border-line rounded-md p-1 max-h-56 overflow-y-auto">${ownerOptions(selected) || '<span class="text-ink-faint text-[12px]">暂无团队成员</span>'}</div></div>
+    <div class="flex justify-end gap-2 px-4 py-3 border-t border-line"><button class="btn" data-owner-cancel>取消</button><button class="btn-primary" data-owner-save>保存</button></div>
+  </div>`;
+  const close = (): void => bg.remove();
+  bg.addEventListener('click', event => { if (event.target === bg) close(); });
+  bg.querySelector('[data-owner-close]')?.addEventListener('click', close);
+  bg.querySelector('[data-owner-cancel]')?.addEventListener('click', close);
+  bg.querySelector('[data-owner-save]')?.addEventListener('click', () => {
+    const value = Array.from(bg.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked')).map(input => input.value).join(', ');
+    onSave(value);
+    close();
+  });
+  root.appendChild(bg);
+}
 import {
   contactBlock,
   esc,
   icon,
   priorityBadge,
-  progressBar,
   taskStatusBadge,
   toast,
 } from '../ui';
@@ -69,7 +115,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const active = st.status === 'active';
       return `<div class="flex flex-col items-center relative shrink-0 cursor-pointer" data-stage-node="${st.key}" style="width:168px">
         <div class="relative flex items-center justify-center" style="height:22px">
-          <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white cursor-pointer ${active ? 'ring-4 ring-brand/25' : 'ring-2 ring-white'}" data-stage-status="${st.key}" style="background:${color}">${st.status === 'done' ? icon('check', 10) : ''}</div>
+          <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white cursor-pointer ${active ? 'ring-4 ring-brand/25' : 'ring-2 ring-white'}" data-stage-status="${st.key}" title="点击设置阶段状态" style="background:${color}">${st.status === 'done' ? icon('check', 10) : ''}</div>
         </div>
         <div class="mt-2 text-center">
           <div class="text-[12.5px] ${active ? 'text-brand-deep font-bold' : 'font-semibold text-ink'}">${m.name}</div>
@@ -83,10 +129,14 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     .join('');
 
   const activeStage = p.stages[activeStageIndex(p)];
-  const allStageTasks = activeStage ? p.tasks.filter(t => t.phase === activeStage.key) : [];
+  if (!previewStageKey || !p.stages.some(stage => stage.key === previewStageKey)) {
+    previewStageKey = activeStage?.key ?? p.stages[0]?.key;
+  }
+  const previewStage = p.stages.find(stage => stage.key === previewStageKey) ?? p.stages[0];
+  const allStageTasks = previewStage ? p.tasks.filter(t => t.phase === previewStage.key) : [];
   const stageTasks = allStageTasks.slice(0, stageTaskLimit);
   const hasMore = allStageTasks.length > 8;
-  const moreRow = hasMore ? `<tr class="border-0"><td colspan="5" class="p-1.5 text-center"><button data-stage-more class="text-[12px] font-medium text-brand-deep hover:underline">${stageTaskLimit === 8 ? `显示全部 ${allStageTasks.length} 条` : '收起'}</button></td></tr>` : '';
+  const moreRow = hasMore ? `<tr class="border-0"><td colspan="4" class="p-1.5 text-center"><button data-stage-more class="text-[12px] font-medium text-brand-deep hover:underline">${stageTaskLimit === 8 ? `显示全部 ${allStageTasks.length} 条` : '收起'}</button></td></tr>` : '';
 
   const taskRows = stageTasks
     .map(t => `
@@ -94,9 +144,8 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <td class="table-td">
           <span class="editable-cell" data-task-field="name" data-tid="${t.id}">${esc(t.name)}<span class="pencil-hint">${icon('edit', 10)}</span></span>${t.milestone ? ` <span class="text-[#B8860B]">${icon('star', 12)}</span>` : ''}
         </td>
-        <td class="table-td"><span class="editable-cell" data-task-field="owner" data-tid="${t.id}">${esc(t.owner) || '—'}</span></td>
+        <td class="table-td"><span class="editable-cell" data-task-field="owner" data-tid="${t.id}">${ownerChips(t.owner)}</span></td>
         <td class="table-td"><span class="editable-cell" data-task-field="status" data-tid="${t.id}">${taskStatusBadge(t.status)}</span></td>
-        <td class="table-td"><span class="editable-cell" data-task-field="progress" data-tid="${t.id}">${t.progress}%</span></td>
         <td class="table-td text-right whitespace-nowrap">
           <input type="date" class="inline-edit-date w-[124px]" data-task-start="${t.id}" value="${t.start}" title="计划开始">
           <button class="btn-ghost text-[#C00000] ml-1" data-task-del="${t.id}" title="删除任务">${icon('x', 13)}</button>
@@ -247,7 +296,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
         <div class="text-[12px] text-ink-faint mt-0.5">${esc(p.code)} · ${esc(p.customer)}</div>
       </div>
       <a href="#/gantt/${p.id}" class="btn">${icon('calendar', 14)} 阶段甘特</a>
-      <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="btn">${icon('list', 14)} 详细甘特</a>
+      <a href="#/gantt/${p.id}/${previewStage ? previewStage.key : 'dev'}" class="btn">${icon('calendar', 14)} ${previewStage ? `${PHASE_META[previewStage.key].name}甘特` : '当前阶段甘特'}</a>
       <a href="#/files/${p.id}" class="btn">${icon('folder', 14)} 文件管理</a>
       <button class="btn-primary" data-prj-gen="${p.id}">${icon('doc', 14)} 生成文档</button>
       ${isOn('notify') ? `<select data-prj-notify title="自动通知" class="input w-auto py-1 px-2 text-[12px]"><option value="">自动通知 ▾</option>${['上线通知','变更通知','会议纪要','培训通知'].map(t => `<option value="${t}">${t}</option>`).join('')}</select>` : ''}
@@ -258,7 +307,7 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     ${alertBlocks ? `<div class="card px-4 py-3 flex flex-col gap-1.5">${alertBlocks}</div>` : ''}
 
     <div class="card overflow-hidden">
-      <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（8 标准阶段 · 点击节点查看任务）</span></div>
+      <div class="px-4 py-3 border-b border-hair text-[14px] font-semibold text-ink flex items-center gap-2">${icon('list', 15)} 阶段时间轴 <span class="text-[11px] font-normal text-ink-faint">（单击预览阶段任务，双击修改阶段状态）</span></div>
       <div class="px-4 py-5 bg-canvas/40">
         <div class="relative flex items-center group/ts">
           <button class="ts-arrow absolute left-0 top-1/2 -translate-y-1/2 z-10 w-7 h-7 rounded-full bg-white border border-line shadow-sm flex items-center justify-center text-ink-soft hover:text-brand-deep hover:border-brand transition-colors" data-ts="-1" aria-label="向左滚动">${icon('chevron-left', 14)}</button>
@@ -294,9 +343,8 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
                 <div class="text-[11px] text-ink-faint">总体进度（自动）</div>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded" style="color:${projState(autoProgress(p)).color};background:${projState(autoProgress(p)).bg}">${projState(autoProgress(p)).label}</span>
               </div>
-              <div class="mt-1.5 flex items-center gap-2">
-                <div class="progress-track flex-1"><div class="progress-fill" style="width:${autoProgress(p)}%"></div></div>
-                <span class="text-[13px] font-semibold text-ink w-[38px] text-right">${autoProgress(p)}%</span>
+              <div class="mt-1.5 text-right">
+                <span class="text-[13px] font-semibold text-ink">${autoProgress(p)}%</span>
               </div>
             </div>
           </div>
@@ -363,20 +411,19 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 
         <div class="card overflow-hidden">
           <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
-            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 当前阶段任务 <span class="text-[11px] font-normal text-ink-faint"></span></span>
+            <span class="text-[14px] font-semibold text-ink flex items-center gap-2">${icon('check', 15)} 阶段任务 <span class="text-[11px] font-normal text-ink-faint">${previewStage ? `· ${PHASE_META[previewStage.key].name}` : ''}</span></span>
             <div class="flex items-center gap-2">
               <button class="btn py-1 px-2.5" data-task-add>${icon('plus', 13)} 添加任务</button>
-              <a href="#/gantt/${p.id}/${activeStage ? activeStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">详细甘特 ${icon('chevron', 13)}</a>
+              <a href="#/gantt/${p.id}/${previewStage ? previewStage.key : 'dev'}" class="text-[12px] text-brand-deep hover:underline">${previewStage ? `${PHASE_META[previewStage.key].name}甘特` : '当前阶段甘特'} ${icon('chevron', 13)}</a>
             </div>
           </div>
           <table class="w-full"><thead class="bg-canvas/50"><tr>
-            <th class="table-th">任务</th><th class="table-th">负责人</th><th class="table-th">状态</th><th class="table-th">进度</th><th class="table-th text-right">计划开始</th>
+            <th class="table-th">任务</th><th class="table-th">负责人</th><th class="table-th">状态</th><th class="table-th text-right">计划开始</th>
           </tr></thead><tbody>
-            ${(taskRows + moreRow) || `<tr><td colspan="5" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
+            ${(taskRows + moreRow) || `<tr><td colspan="4" class="table-td text-center text-ink-faint">当前阶段暂无任务，点击右上「添加任务」</td></tr>`}
           </tbody></table>
         </div>
 
-        <div id="stagePanel" class="fixed top-0 right-0 bottom-0 w-[340px] max-w-[86vw] bg-white shadow-2xl border-l border-line z-40 transition-transform duration-200 translate-x-full"></div>
       </div>
 
       <div class="space-y-4">
@@ -513,18 +560,29 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   const refresh = (): void => renderProjectDetail(root, p.id);
 
   // 阶段状态：点击在 未开始→进行中→已完成 间循环
-  root.querySelectorAll<HTMLElement>('[data-stage-status]').forEach(el => {
-    el.addEventListener('click', (ev: MouseEvent) => {
-      ev.stopPropagation();
-      const key = el.dataset.stageStatus as PhaseKey;
+  root.querySelectorAll<HTMLElement>('[data-stage-node]').forEach(node => {
+    let clickTimer = 0;
+    node.addEventListener('click', (ev: MouseEvent) => {
+      if ((ev.target as HTMLElement).closest('input')) return;
+      window.clearTimeout(clickTimer);
+      clickTimer = window.setTimeout(() => {
+        previewStageKey = node.dataset.stageNode as PhaseKey;
+        refresh();
+      }, 220);
+    });
+    node.addEventListener('dblclick', (ev: MouseEvent) => {
+      if ((ev.target as HTMLElement).closest('input')) return;
+      ev.preventDefault();
+      window.clearTimeout(clickTimer);
+      const key = node.dataset.stageNode as PhaseKey;
       const proj = cur();
       const st = proj?.stages.find(s => s.key === key);
       if (!proj || !st) return;
-      const order: StageStatus[] = ['pending', 'active', 'done'];
-      const next = order[(order.indexOf(st.status) + 1) % order.length];
-      updateStage(proj.id, key, { status: next });
-      toast(`「${PHASE_META[key].name}」状态已切换为：${STAGE_STATUS[next]}`);
-      if (next === 'done' && isOn('notify')) autoNotifyOnStage(getProject(proj.id)!);
+      openStageStatusModal(root, PHASE_META[key].name, st.status, (next) => {
+        updateStage(proj.id, key, { status: next });
+        toast(`「${PHASE_META[key].name}」状态已设置为：${STAGE_STATUS[next]}`);
+        if (next === 'done' && isOn('notify')) autoNotifyOnStage(getProject(proj.id)!);
+      });
     });
   });
 
@@ -544,75 +602,13 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   bindStageDate('start');
   bindStageDate('end');
 
-  // 阶段时间轴：点击节点 → 右侧滑出阶段任务面板；点击空白/关闭按钮收起
-  const getStagePanel = (): HTMLElement | null => root.querySelector<HTMLElement>('#stagePanel');
-  const closeStagePanel = (): void => {
-    const pt = getStagePanel();
-    if (!pt) return;
-    pt.classList.add('translate-x-full');
-    pt.classList.remove('translate-x-0');
-  };
-  const openStagePanel = (key: PhaseKey): void => {
-    const pt = getStagePanel();
-    if (!pt) return;
-    const proj = getProject(p.id);
-    const st = proj?.stages.find(s => s.key === key);
-    const tasks = proj ? proj.tasks.filter(t => t.phase === key) : [];
-    const col = st ? (st.status === 'pending' ? '#C5CEDA' : st.status === 'done' ? '#70AD47' : '#5B9BD5') : '#5B9BD5';
-    const rows = tasks.length
-      ? tasks
-          .map(
-            t => `<div class="flex items-center justify-between gap-2 py-2.5 border-b border-hair">
-            <div class="min-w-0">
-              <div class="text-[13px] text-ink truncate">${esc(t.name)}</div>
-              <div class="text-[11px] text-ink-faint mt-0.5 truncate">${esc(t.owner || '未指派')}</div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              ${taskStatusBadge(t.status)}
-              <span class="text-[12px] text-ink-soft min-w-[34px] text-right">${t.progress}%</span>
-            </div>
-          </div>`
-          )
-          .join('')
-      : `<div class="py-10 text-center text-ink-faint text-[12px]">该阶段暂无任务</div>`;
-    pt.innerHTML = `<div class="flex items-center justify-between px-4 h-12 border-b border-hair">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col}"></span>
-          <span class="text-[14px] font-bold text-ink truncate">${PHASE_META[key].name}</span>
-          <span class="text-[11px] text-ink-faint shrink-0">计划 ${st ? fmtDate(st.planStart) : ''} ~ ${st ? fmtDate(st.planEnd) : ''}</span>
-        </div>
-        <button data-panel-close class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-canvas text-ink-faint shrink-0">${icon('x', 15)}</button>
-      </div>
-      <div class="px-4" data-panel-body>${rows}</div>`;
-    pt.classList.remove('translate-x-full');
-    pt.classList.add('translate-x-0');
-  };
-
-  root.querySelectorAll<HTMLElement>('[data-stage-node]').forEach(node => {
-    node.addEventListener('click', (ev: MouseEvent) => {
-      const t = ev.target as HTMLElement;
-      if (t.closest('input, [data-stage-status]')) return;
-      openStagePanel(node.dataset.stageNode as PhaseKey);
-    });
-  });
-
-  root.addEventListener('click', (ev: MouseEvent) => {
-    if ((ev.target as HTMLElement).closest('[data-panel-close]')) closeStagePanel();
-  });
-  document.addEventListener('click', (ev: MouseEvent) => {
-    const t = ev.target as HTMLElement;
-    if (getStagePanel()?.classList.contains('translate-x-full')) return;
-    if (!t.closest('#stagePanel') && !t.closest('[data-stage-node],[data-stage-status],input')) closeStagePanel();
-  });
-
-  // 初始定位：默认滚动到当前阶段并展开其详情面板
-  if (activeStage) {
+  // 初始定位：默认滚动到当前阶段
+  if (previewStage) {
     const scrollEl = root.querySelector<HTMLElement>('#stageScroll');
-    const node = root.querySelector<HTMLElement>(`[data-stage-node="${activeStage.key}"]`);
+    const node = root.querySelector<HTMLElement>(`[data-stage-node="${previewStage.key}"]`);
     if (scrollEl && node) {
       scrollEl.scrollLeft = Math.max(0, node.offsetLeft - scrollEl.clientWidth / 2 + node.offsetWidth / 2);
     }
-    openStagePanel(activeStage.key);
   }
 
   // 时间轴左右箭头：滚动
@@ -646,6 +642,15 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       const proj = cur();
       const task = proj?.tasks.find(t => t.id === tid);
       if (!proj || !task) return;
+      if (field === 'owner') {
+        openOwnerModal(root, task.owner, value => {
+          const before = task.owner;
+          updateProject(proj.id, { tasks: proj.tasks.map(item => item.id === tid ? { ...item, owner: value } : item) });
+          if (before !== value) addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `负责人变更：「${task.name}」由「${before || '未分配'}」改为「${value || '未分配'}」` });
+          toast('任务已保存');
+        });
+        return;
+      }
 
       const finish = (commit: boolean, value?: string) => {
         if (commit && value !== undefined) {
@@ -665,8 +670,6 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
             addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `进度修改：「${task.name}」进度 ${before.progress}%→${Math.max(0, Math.min(100, Number(value) || 0))}%` });
           } else if (field === 'name' && value !== undefined && value.trim() !== before?.name) {
             addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `任务重命名：「${before?.name}」→「${value.trim()}」` });
-          } else if (field === 'owner' && value !== undefined && value.trim() !== (before?.owner || '')) {
-            addLog({ action: 'update', target: 'task', projectId: proj.id, detail: `负责人变更：「${task.name}」由「${before?.owner || '未分配'}」改为「${value.trim() || '未分配'}」` });
           }
           toast('任务已保存');
         } else {
@@ -764,17 +767,17 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
   root.querySelector('[data-task-add]')?.addEventListener('click', () => {
     const proj = cur();
     if (!proj) return;
-    const ai = activeStageIndex(proj);
+    const selectedStage = proj.stages.find(stage => stage.key === previewStageKey) ?? proj.stages[activeStageIndex(proj)] ?? proj.stages[0];
     openTaskModal(root, {
       title: '添加任务',
-      phaseHint: `将添加到当前阶段（${STAGE_STATUS[proj.stages[ai]?.status || 'pending']}）`,
+      phaseHint: `当前预览阶段：${selectedStage ? PHASE_META[selectedStage.key].name : '未设置'}，也可以选择其他阶段`,
       defaults: {
-        name: '', owner: proj.manager, status: 'todo', progress: 0, milestone: false,
-        start: proj.stages[ai]?.planStart ?? '', end: proj.stages[ai]?.planEnd ?? '',
+        name: '', owner: '', phase: selectedStage?.key ?? 'dev', status: 'todo', progress: 0, milestone: false,
+        start: selectedStage?.planStart ?? '', end: selectedStage?.planEnd ?? '',
       },
       onSave: (f) => {
         const newTask: ProjectTask = {
-          id: `task_${Date.now()}`, name: f.name, phase: proj.stages[ai]?.key ?? 'dev',
+          id: `task_${Date.now()}`, name: f.name, phase: f.phase,
           owner: f.owner, start: f.start, end: f.end, status: f.status, progress: f.progress,
           milestone: f.milestone,
         };
@@ -792,11 +795,12 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     openProductModal(root, {
       title: '添加设备',
       defaults: { name: '', spec: '', qty: '' },
-      onSave: f => {
-        const item = { id: `prod_${Date.now()}`, ...f };
-        updateProject(proj.id, { products: [...(proj.products ?? []), item] });
-        addLog({ action: 'create', target: 'product', projectId: proj.id, detail: `「${proj.name}」新增设备「${f.name}」` });
-        toast(`已添加设备「${f.name}」`);
+      multiple: true,
+      onSave: forms => {
+        const items = forms.map((f, index) => ({ id: `prod_${Date.now()}_${index}`, ...f }));
+        updateProject(proj.id, { products: [...(proj.products ?? []), ...items] });
+        addLog({ action: 'create', target: 'product', projectId: proj.id, detail: `「${proj.name}」新增设备「${items.map(item => item.name).join('、')}」` });
+        toast(`已添加 ${items.length} 个设备`);
       },
     });
   });
@@ -809,7 +813,8 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       openProductModal(root, {
         title: '编辑设备',
         defaults: { name: item.name, spec: item.spec, qty: item.qty },
-        onSave: f => {
+        onSave: forms => {
+          const f = forms[0];
           updateProject(proj.id, { products: (proj.products ?? []).map(x => (x.id === item.id ? { ...x, ...f } : x)) });
           addLog({ action: 'update', target: 'product', projectId: proj.id, detail: `「${proj.name}」修改设备「${item.name}」` });
           toast('设备信息已保存');
@@ -839,11 +844,11 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
     openIntegrateModal(root, {
       title: '添加集成平台',
       defaults: { name: '', target: '' },
-      onSave: f => {
-        const item = { id: `int_${Date.now()}`, ...f };
-        updateProject(proj.id, { integrates: [...(proj.integrates ?? []), item] });
-        addLog({ action: 'create', target: 'integrate', projectId: proj.id, detail: `「${proj.name}」新增集成平台「${f.name}」` });
-        toast(`已添加集成「${f.name}」`);
+      onSave: forms => {
+        const items = forms.map((f, index) => ({ id: `int_${Date.now()}_${index}`, ...f }));
+        updateProject(proj.id, { integrates: [...(proj.integrates ?? []), ...items] });
+        addLog({ action: 'create', target: 'integrate', projectId: proj.id, detail: `「${proj.name}」新增集成平台「${items.map(item => item.name).join('、')}」` });
+        toast(`已添加 ${items.length} 个集成平台`);
       },
     });
   });
@@ -911,7 +916,8 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
       openProductModal(root, {
         title: '编辑产品/设备',
         defaults: { name: item.name, spec: item.spec, qty: item.qty },
-        onSave: f => {
+        onSave: forms => {
+          const f = forms[0];
           updateProject(proj.id, { products: (proj.products ?? []).map(x => (x.id === pid ? { ...x, ...f } : x)) });
           toast('产品信息已保存');
         },
@@ -1089,6 +1095,45 @@ export function renderProjectDetail(root: HTMLElement, id: string): void {
 const STAGE_STATUS: Record<StageStatus, string> = { pending: '未开始', active: '进行中', done: '已完成' };
 const TASK_STATUS: Record<TaskStatus, string> = { todo: '未开始', doing: '进行中', done: '已完成' };
 
+function openStageStatusModal(
+  root: HTMLElement,
+  stageName: string,
+  current: StageStatus,
+  onSave: (status: StageStatus) => void,
+): void {
+  const options: StageStatus[] = ['pending', 'active', 'done'];
+  const bg = document.createElement('div');
+  bg.className = 'modal-mask';
+  bg.innerHTML = `
+    <div class="modal" style="max-width:400px">
+      <div class="px-4 py-3 border-b border-line flex items-center justify-between">
+        <span class="text-[15px] font-semibold text-ink">设置「${esc(stageName)}」状态</span>
+        <button type="button" class="text-ink-faint hover:text-ink" data-stage-status-close>${icon('x', 18)}</button>
+      </div>
+      <div class="p-4 space-y-2">
+        <p class="text-[12px] text-ink-soft">阶段之间互不限制，可并行进行、提前进入其他阶段，也可以只结束当前阶段。</p>
+        <div class="grid grid-cols-3 gap-2">
+          ${options.map(status => `<button type="button" class="${status === current ? 'btn-primary' : 'btn'} py-2" data-stage-status-option="${status}">${STAGE_STATUS[status]}</button>`).join('')}
+        </div>
+      </div>
+      <div class="flex justify-end px-4 py-3 border-t border-line">
+        <button type="button" class="btn" data-stage-status-cancel>取消</button>
+      </div>
+    </div>`;
+  const close = (): void => bg.remove();
+  bg.addEventListener('click', event => { if (event.target === bg) close(); });
+  bg.querySelector('[data-stage-status-close]')?.addEventListener('click', close);
+  bg.querySelector('[data-stage-status-cancel]')?.addEventListener('click', close);
+  bg.querySelectorAll<HTMLButtonElement>('[data-stage-status-option]').forEach(button => {
+    button.addEventListener('click', () => {
+      const status = button.dataset.stageStatusOption as StageStatus;
+      onSave(status);
+      close();
+    });
+  });
+  root.appendChild(bg);
+}
+
 /** 项目状态（由总体进度推导）：0 待开始 / 0<x<100 进行中 / 100 已完成 */
 function projState(progress: number): { label: string; color: string; bg: string } {
   const p = Math.max(0, Math.min(100, Number(progress) || 0));
@@ -1115,7 +1160,7 @@ function autoProgress(p: Project): number {
 }
 
 interface TaskForm {
-  name: string; owner: string; status: TaskStatus; progress: number; start: string; end: string; milestone: boolean;
+  name: string; owner: string; phase: PhaseKey; status: TaskStatus; progress: number; start: string; end: string; milestone: boolean;
 }
 interface TaskModalOpts {
   title: string; phaseHint: string;
@@ -1136,10 +1181,13 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
         <label class="block"><span class="text-[12px] text-ink-soft">任务名称 <b class="text-[#C00000]">*</b></span>
           <input id="tm-name" class="input w-full mt-1" value="${esc(opts.defaults.name)}" placeholder="请输入任务名称" />
         </label>
+        <label class="block"><span class="text-[12px] text-ink-soft">所属阶段</span>
+          <select id="tm-phase" class="input w-full mt-1">${PHASE_KEYS.map(key => `<option value="${key}" ${key === opts.defaults.phase ? 'selected' : ''}>${PHASE_META[key].name}</option>`).join('')}</select>
+        </label>
         <div class="grid grid-cols-2 gap-3">
-          <label class="block"><span class="text-[12px] text-ink-soft">负责人</span>
-            <select id="tm-owner" class="input w-full mt-1"></select>
-          </label>
+          <div><span class="text-[12px] text-ink-soft">负责人（可多选）</span>
+            <div id="tm-owner" class="mt-1 border border-line rounded-md p-1 max-h-32 overflow-y-auto">${ownerOptions(opts.defaults.owner)}</div>
+          </div>
           <label class="block"><span class="text-[12px] text-ink-soft">状态</span>
             <select id="tm-status" class="input w-full mt-1"></select>
           </label>
@@ -1169,18 +1217,6 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
         <button class="btn-primary" data-task-modal-save>保存</button>
       </div>
     </div>`;
-  const ownerSel = bg.querySelector<HTMLSelectElement>('#tm-owner');
-  const curId = (window.location.hash.match(/\/project\/([\w-]+)/) || [])[1] || '';
-  const proj = getProject(curId);
-  if (ownerSel) {
-    const candidates: string[] = [];
-    if (proj?.manager) candidates.push(proj.manager);
-    (proj?.teamOf ? Object.values(proj.teamOf).flat() : []).forEach(m => {
-      if (m?.name && !candidates.includes(m.name)) candidates.push(m.name);
-    });
-    if (!candidates.length) candidates.push(opts.defaults.owner || '');
-    ownerSel.innerHTML = candidates.map(n => `<option value="${esc(n)}" ${n === opts.defaults.owner ? 'selected' : ''}>${esc(n)}</option>`).join('');
-  }
   const statusSel = bg.querySelector<HTMLSelectElement>('#tm-status');
   if (statusSel) {
     statusSel.innerHTML = (Object.keys(TASK_STATUS) as TaskStatus[])
@@ -1197,7 +1233,8 @@ function openTaskModal(root: HTMLElement, opts: TaskModalOpts): void {
     const progress = Math.max(0, Math.min(100, Number((bg.querySelector('#tm-progress') as HTMLInputElement).value) || 0));
     opts.onSave({
       name,
-      owner: (bg.querySelector('#tm-owner') as HTMLSelectElement).value || '',
+      owner: Array.from(bg.querySelectorAll<HTMLInputElement>('#tm-owner input[type="checkbox"]:checked')).map(input => input.value).join(', '),
+      phase: (bg.querySelector('#tm-phase') as HTMLSelectElement).value as PhaseKey,
       status: (bg.querySelector('#tm-status') as HTMLSelectElement).value as TaskStatus,
       progress,
       start: (bg.querySelector('#tm-start') as HTMLInputElement).value,
@@ -1229,11 +1266,12 @@ interface IntegrateForm {
 
 // 常用产品目录等参数在「资源明细」页维护，见 src/data/resourceConfig.ts
 
-/** 设备弹框：仅设备名（从 catalog 选）+ 规格 + 数量 */
+/** 设备弹框：可搜索设备名 + 规格 + 数量 */
 export function openProductModal(root: HTMLElement, opts: {
   title: string;
   defaults: ProductForm;
-  onSave: (f: ProductForm) => void;
+  multiple?: boolean;
+  onSave: (forms: ProductForm[]) => void;
 }): void {
   const d = opts.defaults;
   const catalog = getProductCatalog();
@@ -1246,16 +1284,20 @@ export function openProductModal(root: HTMLElement, opts: {
         <button type="button" class="text-ink-faint hover:text-ink" data-pm-close>${icon('x', 18)}</button>
       </div>
       <div class="p-4 space-y-3">
-        <label class="block"><span class="text-[12px] text-ink-soft">产品/设备名称 <span class="text-[#E36C0A]">*</span></span>
-          <select id="pm-name" class="input w-full mt-1">
-            <option value="">— 请选择设备 —</option>
-            ${catalog.map((p) => `<option value="${esc(p.name)}" ${d.name === p.name ? 'selected' : ''}>${esc(p.name)}${p.spec ? '（' + esc(p.spec) + '）' : ''}</option>`).join('')}
-            <option value="__custom__" ${d.name && !catalog.some((p) => p.name === d.name) ? 'selected' : ''}>＋ 自定义…</option>
-          </select>
+        <label class="block"><span class="text-[12px] text-ink-soft">产品/设备名称${opts.multiple ? '（可多选）' : ''} <span class="text-[#E36C0A]">*</span></span>
+          <input id="pm-search" class="input w-full mt-1" placeholder="搜索设备名称" value="${opts.multiple ? '' : esc(d.name)}" autocomplete="off" />
         </label>
-        <label id="pm-custom-wrap" class="block ${d.name && !catalog.some((p) => p.name === d.name) ? '' : 'hidden'}"><span class="text-[12px] text-ink-soft">自定义名称</span>
-          <input id="pm-custom" class="input w-full mt-1" placeholder="输入产品/设备名称" value="${d.name && !catalog.some((p) => p.name === d.name) ? esc(d.name) : ''}" />
-        </label>
+        <div id="pm-results" class="border border-line rounded-md max-h-48 overflow-y-auto ${catalog.length ? '' : 'hidden'}">
+          ${catalog.map((p) => opts.multiple
+            ? `<label class="flex items-center gap-2 px-3 py-2 rounded hover:bg-canvas cursor-pointer" data-pm-row="${esc(p.name)}">
+                <input type="checkbox" data-pm-option value="${esc(p.name)}">
+                <span>${esc(p.name)}</span>${p.spec ? `<span class="text-[11px] text-ink-faint ml-auto">${esc(p.spec)}</span>` : ''}
+              </label>`
+            : `<button type="button" class="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-[13px] hover:bg-canvas" data-pm-option="${esc(p.name)}">
+                <span>${esc(p.name)}</span>${p.spec ? `<span class="text-[11px] text-ink-faint">${esc(p.spec)}</span>` : ''}
+              </button>`).join('')}
+        </div>
+        ${opts.multiple ? '<div id="pm-selected" class="text-[12px] text-ink-soft">已选择：未选择设备</div>' : ''}
         <div class="grid grid-cols-2 gap-3">
           <label class="block"><span class="text-[12px] text-ink-soft">规格 / 型号</span>
             <input id="pm-spec" class="input w-full mt-1" placeholder="如：标准款 / A型" value="${esc(d.spec)}" />
@@ -1274,28 +1316,55 @@ export function openProductModal(root: HTMLElement, opts: {
   bg.addEventListener('click', (ev: MouseEvent) => { if (ev.target === bg) close(); });
   bg.querySelector('[data-pm-close]')?.addEventListener('click', close);
   bg.querySelector('[data-pm-cancel]')?.addEventListener('click', close);
-  const $name = bg.querySelector('#pm-name') as HTMLSelectElement;
-  const $custom = bg.querySelector('#pm-custom') as HTMLInputElement;
-  const $customWrap = bg.querySelector('#pm-custom-wrap') as HTMLElement;
+  const $search = bg.querySelector('#pm-search') as HTMLInputElement;
+  const $results = bg.querySelector('#pm-results') as HTMLElement;
   const $spec = bg.querySelector('#pm-spec') as HTMLInputElement;
   const $qty = bg.querySelector('#pm-qty') as HTMLInputElement;
-  $name.addEventListener('change', () => {
-    $customWrap.classList.toggle('hidden', $name.value !== '__custom__');
-    if (!$spec.value) {
-      const hit = catalog.find((p) => p.name === $name.value);
-      if (hit && hit.spec) $spec.value = hit.spec;
-    }
+  const updateResults = (): void => {
+    const query = $search.value.trim().toLowerCase();
+    let visible = 0;
+    $results.querySelectorAll<HTMLElement>('[data-pm-row], [data-pm-option]').forEach((row) => {
+      const value = row.dataset.pmRow || row.getAttribute('data-pm-option') || '';
+      const matches = !query || value.toLowerCase().includes(query);
+      row.classList.toggle('hidden', !matches);
+      if (matches) visible += 1;
+    });
+    $results.classList.toggle('hidden', visible === 0);
+  };
+  $search.addEventListener('input', updateResults);
+  const selected = new Set<string>();
+  const $selected = bg.querySelector('#pm-selected');
+  const updateSelected = (): void => {
+    if ($selected) $selected.textContent = selected.size ? `已选择：${Array.from(selected).join('、')}` : '已选择：未选择设备';
+  };
+  $results.querySelectorAll<HTMLInputElement>('[data-pm-option][type="checkbox"]').forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+      if (checkbox.checked) selected.add(checkbox.value);
+      else selected.delete(checkbox.value);
+      updateSelected();
+    });
+  });
+  $results.querySelectorAll<HTMLButtonElement>('[data-pm-option]:not([type])').forEach((button) => {
+    button.addEventListener('click', () => {
+      const value = button.dataset.pmOption || '';
+      $search.value = value;
+      if (!$spec.value) {
+        const hit = catalog.find((p) => p.name === value);
+        if (hit?.spec) $spec.value = hit.spec;
+      }
+      $results.classList.add('hidden');
+    });
   });
   bg.querySelector('[data-pm-save]')?.addEventListener('click', () => {
-    const picked = $name.value;
-    const name = picked === '__custom__' ? $custom.value.trim() : picked.trim();
-    if (!name) { toast(picked === '__custom__' ? '请输入自定义设备名称' : '请选择产品/设备', 'warn'); return; }
-    opts.onSave({ name, spec: $spec.value.trim(), qty: $qty.value.trim() });
+    const names = opts.multiple ? Array.from(selected) : [$search.value.trim()];
+    if (!names.length || !names[0]) { toast('请至少选择一个产品/设备', 'warn'); return; }
+    opts.onSave(names.map(name => ({ name, spec: $spec.value.trim(), qty: $qty.value.trim() })));
     close();
   });
   root.appendChild(bg);
   setTimeout(() => {
-    if (d.name) { $qty.focus(); } else { $name.focus(); }
+    if (opts.multiple) $search.focus();
+    else if (d.name) { $qty.focus(); } else { $search.focus(); }
   }, 0);
 }
 
@@ -1352,7 +1421,7 @@ export function openSystemModal(root: HTMLElement, opts: {
 export function openIntegrateModal(root: HTMLElement, opts: {
   title: string;
   defaults: IntegrateForm;
-  onSave: (f: IntegrateForm) => void;
+  onSave: (forms: IntegrateForm[]) => void;
 }): void {
   const d = opts.defaults;
   const intOpts = getProductIntegrates();
@@ -1365,19 +1434,14 @@ export function openIntegrateModal(root: HTMLElement, opts: {
         <button type="button" class="text-ink-faint hover:text-ink" data-im-close>${icon('x', 18)}</button>
       </div>
       <div class="p-4 space-y-3">
-        <label class="block"><span class="text-[12px] text-ink-soft">集成平台 <span class="text-[#E36C0A]">*</span></span>
-          <select id="im-name" class="input w-full mt-1">
-            <option value="">— 选择集成平台 —</option>
-            ${intOpts.map((s) => `<option value="${esc(s)}" ${d.name === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
-            <option value="__custom__" ${d.name && !intOpts.includes(d.name) ? 'selected' : ''}>＋ 自定义…</option>
-          </select>
-        </label>
-        <label id="im-custom-wrap" class="block ${d.name && !intOpts.includes(d.name) ? '' : 'hidden'}"><span class="text-[12px] text-ink-soft">自定义平台</span>
-          <input id="im-custom" class="input w-full mt-1" placeholder="输入集成平台名称" value="${d.name && !intOpts.includes(d.name) ? esc(d.name) : ''}" />
-        </label>
-        <label class="block"><span class="text-[12px] text-ink-soft">目标系统 / 对接对象</span>
-          <input id="im-target" class="input w-full mt-1" placeholder="如：泛微OA、企业微信" value="${esc(d.target)}" />
-        </label>
+        <div><span class="text-[12px] text-ink-soft">选择集成系统（可多选） <span class="text-[#E36C0A]">*</span></span>
+          <div class="mt-1 border border-line rounded-md p-1 max-h-56 overflow-y-auto">
+            ${intOpts.map(s => `<label class="flex items-center gap-2 px-2 py-2 rounded hover:bg-canvas cursor-pointer">
+              <input type="checkbox" data-integrate-option value="${esc(s)}" ${d.name.split(',').map(x => x.trim()).includes(s) ? 'checked' : ''}>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#70AD47]"></span><span class="text-[13px]">${esc(s)}</span>
+            </label>`).join('') || '<span class="text-ink-faint text-[12px]">请先在资源明细维护集成系统</span>'}
+          </div>
+        </div>
       </div>
       <div class="flex justify-end gap-2 px-4 py-3 border-t border-line">
         <button class="btn" data-im-cancel>取消</button>
@@ -1388,22 +1452,14 @@ export function openIntegrateModal(root: HTMLElement, opts: {
   bg.addEventListener('click', (ev: MouseEvent) => { if (ev.target === bg) close(); });
   bg.querySelector('[data-im-close]')?.addEventListener('click', close);
   bg.querySelector('[data-im-cancel]')?.addEventListener('click', close);
-  const $name = bg.querySelector('#im-name') as HTMLSelectElement;
-  const $wrap = bg.querySelector('#im-custom-wrap') as HTMLElement;
-  const $custom = bg.querySelector('#im-custom') as HTMLInputElement;
-  const $target = bg.querySelector('#im-target') as HTMLInputElement;
-  $name.addEventListener('change', () => {
-    $wrap.classList.toggle('hidden', $name.value !== '__custom__');
-  });
   bg.querySelector('[data-im-save]')?.addEventListener('click', () => {
-    const v = $name.value;
-    const name = v === '__custom__' ? $custom.value.trim() : v.trim();
-    if (!name) { toast(v === '__custom__' ? '请输入自定义平台名称' : '请选择集成平台', 'warn'); return; }
-    opts.onSave({ name, target: $target.value.trim() });
+    const names = Array.from(bg.querySelectorAll<HTMLInputElement>('[data-integrate-option]:checked')).map(input => input.value);
+    if (!names.length) { toast('请至少选择一个集成系统', 'warn'); return; }
+    opts.onSave(names.map(name => ({ name, target: '' })));
     close();
   });
   root.appendChild(bg);
-  setTimeout(() => $name.focus(), 0);
+  setTimeout(() => bg.querySelector<HTMLInputElement>('[data-integrate-option]')?.focus(), 0);
 }
 
 

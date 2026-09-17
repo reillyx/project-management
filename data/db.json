@@ -8,7 +8,7 @@
         "tech"
       ],
       "tel": "13800000001",
-      "email": "liyuan@corp.com",
+      "email": "liyuan@qyunxi.com",
       "dept": "技术部",
       "note": "擅长网络/门禁实施"
     },
@@ -19,32 +19,9 @@
         "sales"
       ],
       "tel": "13800000002",
-      "email": "zheng@corp.com",
-      "dept": "销售部",
+      "email": "zhengyunfei@qyunxi.com",
+      "dept": "华南大区",
       "note": "区域销售"
-    },
-    {
-      "id": "t3",
-      "name": "汪洋",
-      "roles": [
-        "dev"
-      ],
-      "tel": "13800000003",
-      "email": "wangyang@corp.com",
-      "dept": "研发部",
-      "note": "二开与接口开发"
-    },
-    {
-      "id": "t4",
-      "name": "陈婷",
-      "roles": [
-        "tech",
-        "dev"
-      ],
-      "tel": "13800000004",
-      "email": "chenting@corp.com",
-      "dept": "技术部",
-      "note": "现场实施+二次开发"
     },
     {
       "id": "t5",
@@ -52,21 +29,42 @@
       "roles": [
         "pm"
       ],
-      "tel": "13900000005",
-      "email": "pm.zhang@corp.com",
+      "tel": "15556924208",
+      "email": "zhangqifan@qyunxi.com",
       "dept": "项目管理部",
       "note": "项目经理（本机用户）"
     },
     {
-      "id": "t6",
-      "name": "王芳",
+      "id": "t1789464284220",
+      "name": "赖姿伶",
       "roles": [
-        "sales",
-        "pm"
+        "sales"
       ],
-      "tel": "13800000006",
-      "email": "wangfang@corp.com",
-      "dept": "销售部",
+      "tel": "",
+      "email": "laizilin@qyunxi.com",
+      "dept": "",
+      "note": ""
+    },
+    {
+      "id": "t1789464310380",
+      "name": "李芳芳",
+      "roles": [
+        "tech"
+      ],
+      "tel": "",
+      "email": "lifangfang@qyunxi.com",
+      "dept": "技术部",
+      "note": ""
+    },
+    {
+      "id": "t1789464327660",
+      "name": "柳涛",
+      "roles": [
+        "tech"
+      ],
+      "tel": "",
+      "email": "liutao@qyunxi.com",
+      "dept": "技术部",
       "note": ""
     }
   ],
@@ -255,6 +253,17 @@
       "updatedAt": "2026-09-11"
     }
   ],
+  "signatures": [
+    {
+      "id": "sig_preset",
+      "name": "张启凡",
+      "dataURL": "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20420%20130%22%20width%3D%22420%22%20height%3D%22130%22%3E%3Cpath%20d%3D%22M26%2C70%20C57.8%2C12%2057.8%2C118%2089.6%2C20%20C121.5%2C106%20121.5%2C16%20153.3%2C97%20C185.1%2C12%20185.1%2C118%20216.9%2C20%20C248.7%2C106%20248.7%2C16%20280.5%2C97%20C312.4%2C12%20312.4%2C118%20344.2%2C20%20C376.0%2C106%20376.0%2C16%20407.8%2C97%22%20fill%3D%22none%22%20stroke%3D%22%231F2A38%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M26%2C70%20C57.8%2C12%2057.8%2C118%2089.6%2C20%20C121.5%2C106%20121.5%2C16%20153.3%2C97%20C185.1%2C12%20185.1%2C118%20216.9%2C20%20C248.7%2C106%20248.7%2C16%20280.5%2C97%20C312.4%2C12%20312.4%2C118%20344.2%2C20%20C376.0%2C106%20376.0%2C16%20407.8%2C97%22%20transform%3D%22translate(6%2C5)%22%20fill%3D%22none%22%20stroke%3D%22rgba(31%2C42%2C56%2C0.12)%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E",
+      "createdAt": "2026-09-15",
+      "isDefault": true
+    }
+  ],
+  "hours": [],
+  "logs": [],
   "settings": {
     "seeded": true
   }

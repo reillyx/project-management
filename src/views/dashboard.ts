@@ -2,7 +2,7 @@
 import { activeStageIndex, collectReminders, getProjects, type Route } from '../store';
 import { PHASE_META } from '../data/types';
 import { daysUntil, fmtDate, LEVEL_META } from '../lib';
-import { esc, icon, priorityBadge, progressBar } from '../ui';
+import { esc, icon, priorityBadge } from '../ui';
 import { isOn } from '../plugins/registry';
 import { renderDashboardPlugins } from '../plugins/dashboard';
 import { pieChart, barOverdue, monthTimeline } from '../charts';
@@ -13,6 +13,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
   const reminders = collectReminders();
   const inProgress = projects.filter(p => p.stages.some(s => s.status === 'active')).length;
   const done = projects.filter(p => p.stages[p.stages.length - 1].status === 'done').length;
+  const total = inProgress + done;
   const overdue = reminders.filter(r => r.level === 'overdue').length;
   const near = reminders.length;
   const dashOn = isOn('dashboard');
@@ -74,7 +75,7 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
     </div>
 
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-      ${stat('项目总数', String(projects.length))}
+      ${stat('项目总数', String(total))}
       ${stat('进行中项目', String(inProgress), '#3D74A8')}
       ${stat('已验收项目', String(done), '#4A8A3A')}
       ${stat('近3天预警', String(near), overdue > 0 ? '#C00000' : '#B8860B', overdue > 0 ? `含 ${overdue} 项逾期` : '')}
@@ -107,7 +108,6 @@ export function renderDashboard(root: HTMLElement, route: Route): void {
               </div>
               <div class="w-44 shrink-0">
                 <div class="text-[11px] text-ink-soft mb-1 flex justify-between"><span>${curName}</span><span>${p.progress}%</span></div>
-                ${progressBar(p.progress, PHASE_META[cur.key]?.color ?? '#5B9BD5')}
               </div>
               <div class="text-[12px] text-ink-faint w-10 text-right shrink-0">${icon('chevron', 14)}</div>
             </a>`;

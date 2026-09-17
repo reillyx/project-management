@@ -1,19 +1,22 @@
-# projects
+# 项目管理系统
 
-这是一个基于 Express + Vite + TypeScript + Tailwind CSS 的全栈 Web 应用项目，由扣子编程 CLI 创建。
+这是一个基于 Express + Vite + TypeScript + Tailwind CSS 的项目管理系统，同时支持浏览器运行和 Windows Electron 桌面安装版。
 
 **核心特性：**
 - 🚀 前端：Vite + TypeScript + Tailwind CSS
 - 🔧 后端：Express + TypeScript，提供 RESTful API
 - 🔥 开发模式：Vite HMR + Express API，单进程启动
-- 📦 生产模式：Express 静态服务 + API，高性能部署
+- 📦 生产模式：Express 静态服务 + API
+- 🖥️ 桌面版：Electron + electron-builder，生成 NSIS 安装程序
+- 💾 本地数据：应用目录下的 `data/db.json`，首次启动自动创建
 
 ## 快速开始
 
 ### 启动开发服务器
 
 ```bash
-coze-dev dev
+pnpm install
+pnpm dev
 ```
 
 启动后，在浏览器中打开 [http://localhost:5000](http://localhost:5000) 查看应用。
@@ -23,7 +26,7 @@ coze-dev dev
 ### 构建生产版本
 
 ```bash
-coze-dev build
+pnpm build
 ```
 
 构建产物位于 `dist/` 目录，可直接部署到静态托管服务。
@@ -31,7 +34,7 @@ coze-dev build
 ### 预览生产版本
 
 ```bash
-coze-dev start
+pnpm start
 ```
 
 在本地启动一个静态服务器，预览生产构建的效果。
@@ -39,6 +42,8 @@ coze-dev start
 ## 项目结构
 
 ```
+├── electron/              # Electron 桌面主进程
+│   └── main.ts           # 启动本地 API 服务并创建窗口
 ├── server/                # 后端服务器目录
 │   ├── index.ts          # express 服务器入口
 │   ├── routes/           # API 路由目录
@@ -66,18 +71,45 @@ coze-dev start
 
 **工作原理：**
 
-- **开发模式** (`coze-dev dev`)：
+- **开发模式** (`pnpm dev`)：
   - 运行 `server/server.ts` 启动 Express 服务器
   - Vite 以 middleware 模式集成到 Express
   - 前端支持 HMR（热模块替换）
   - 后端 API 和前端在同一进程，端口 5000
 
-- **生产模式** (`coze-dev start`)：
-  - `coze-dev build` 构建前端 → `dist/` 目录
-  - `coze-dev build` 构建后端 → `dist-server/index.js` (CommonJS 格式)
-  - 运行 `dist-server/index.js` 启动生产服务器
+- **生产模式** (`pnpm start`)：
+  - `pnpm build` 构建前端 → `dist/` 目录
+  - `pnpm build` 构建后端 → `dist-server/server.js` (CommonJS 格式)
+  - 运行 `dist-server/server.js` 启动生产服务器
   - Express 服务静态文件 + API 路由
   - 单一 Node.js 进程，轻量高效
+
+## Windows 安装版 EXE
+
+### 生成安装程序
+
+仅使用 pnpm 安装依赖并构建：
+
+```bash
+pnpm install
+pnpm build:desktop
+```
+
+安装程序输出到 `release/` 目录，文件名类似 `项目管理系统-安装程序-1.0.0.exe`。
+
+构建包含 `dist/` 前端资源、`dist-server/` Express 服务端、`dist-electron/` Electron 主进程，以及由 electron-builder 打包的运行时依赖。
+
+### 安装和运行
+
+安装器支持选择安装位置，并默认创建桌面及开始菜单快捷方式。应用启动时会以 EXE 所在目录作为工作目录，自动创建 `data/`，并将项目、成员、模板、文件和日志保存到 `data/db.json`。
+
+请确保安装目录具有写入权限；如果安装到受保护的系统目录，建议选择用户可写的安装位置。
+
+### 故障排查
+
+- 首次启动失败：确认安装目录中存在 `dist/`、`dist-server/` 和 `dist-electron/`。
+- 数据未保存：确认应用目录下的 `data/db.json` 可创建且未被安全软件锁定。
+- 重新构建：删除旧的 `release/` 产物后再次执行 `pnpm build:desktop`。
 
 ## 核心开发规范
 
@@ -386,7 +418,7 @@ console.log(apiUrl); // https://api.example.com
 2. **使用 TypeScript** 进行类型安全开发，避免使用 `any`
 3. **使用 Tailwind CSS** 进行样式开发，支持响应式和暗色模式
 4. **环境变量必须以 `VITE_` 开头** 才能在客户端代码中访问
-5. **开发时使用 `coze-dev dev`**，支持热更新和快速刷新
+5. **开发时使用 `pnpm dev`**，支持热更新和快速刷新
 6. **API 路由以 `/api` 开头**，避免与前端路由冲突
 7. **单进程架构**：开发和生产环境都是前后端在同一进程中运行
 
@@ -412,7 +444,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 **Q: 如何部署？**
 
-1. 运行 `coze-dev build` 构建前后端
+1. 运行 `pnpm build` 构建前后端
 2. 将整个项目上传到服务器
 3. 运行 `pnpm install --prod`
-4. 运行 `coze-dev start` 启动服务
+4. 运行 `pnpm start` 启动服务

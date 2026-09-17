@@ -77,7 +77,7 @@ export function updateProject(id: string, patch: Partial<Project>): void {
   const i = state.projects.findIndex(p => p.id === id);
   if (i >= 0) {
     const prev = state.projects[i];
-    state.projects[i] = { ...prev, ...patch, id };
+    Object.assign(prev, patch, { id });
     // 合同信息变化单独记一笔
     if (patch.contract) {
       addLog({ action: 'update', target: 'contract', projectId: id, detail: `修改「${prev.name}」合同信息（合同号 ${patch.contract.no || prev.contract?.no || ''}）` });
@@ -210,11 +210,35 @@ export function removeTeamMember(id: string): void {
 
 /** 用后端数据整体替换（启动时指定展示来源） */
 export function setProjects(list: Project[]): void {
-  state.projects = list;
+  const teamNames = {
+    tech: teamState.find(m => m.roles.includes('tech'))?.name || '',
+    dev: teamState.find(m => m.roles.includes('dev'))?.name || '',
+  };
+  state.projects = list.map(project => ({
+    ...project,
+    tasks: (project.tasks || []).map(task => {
+      const legacyRole = task.owner === '实施-李工' ? 'tech' : task.owner === '开发-张伟' ? 'dev' : '';
+      return legacyRole && teamNames[legacyRole] ? { ...task, owner: teamNames[legacyRole] } : task;
+    }),
+  }));
 }
 export function setTeam(list: TeamMember[]): void {
   teamState.length = 0;
-  teamState.push(...list);
+  const pinyin: Record<string, string> = {
+    李源: 'liyuan',
+    郑云飞: 'zhengyunfei',
+    汪洋: 'wangyang',
+    陈婷: 'chenting',
+    张启凡: 'zhangqifan',
+    王芳: 'wangfang',
+  };
+  teamState.push(...list.map(member => {
+    const expected = pinyin[member.name];
+    const email = expected && (!member.email || member.email.endsWith('@corp.com'))
+      ? `${expected}@qyunxi.com`
+      : member.email;
+    return email === member.email ? member : { ...member, email };
+  }));
 }
 
 export function activeStageIndex(p: Project): number {
@@ -280,6 +304,21 @@ export function collectReminders(): ReminderItem[] {
           level,
         });
       }
+    });
+    // 任务计划交付日前 3 天起，每天在通知中心保留提醒，直到完成或逾期
+    p.tasks.forEach(task => {
+      if (task.status === 'done' || !task.end) return;
+      const days = diffDays(task.end, todayISO());
+      if (days > 3 || !s.remind3) return;
+      items.push({
+        projectId: p.id,
+        projectName: p.name,
+        code: p.code,
+        title: `任务「${task.name}」计划到期`,
+        date: task.end,
+        days,
+        level: remindLevel(days),
+      });
     });
     // 项目整体计划结束
     const pdays = diffDays(p.planEnd, todayISO());
@@ -363,6 +402,9 @@ export function addLog(entry: Omit<OperationLog, 'time' | 'user'>): void {
 
 export function getLogs(): OperationLog[] {
   return loadLogs();
+}
+export function setLogs(logs: OperationLog[]): void {
+  persistLogs(logs);
 }
 export function clearLogs(): void {
   persistLogs([]);

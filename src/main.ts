@@ -11,11 +11,13 @@ import {
   setSignatures,
   getHours,
   setHours,
+  getLogs,
+  setLogs,
   getSettings,
 } from './store';
 import { applySysSettings } from './lib';
 import { confirmLeaving, saveScroll, restoreScroll, setDirtyApp, isDirtyApp } from './guard';
-import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser } from './views/layout';
+import { renderShell, renderNav, setViewTitle, updateBell, setAuthenticated, updateHeaderUser, toggleNotificationDrawer } from './views/layout';
 import { renderDashboard } from './views/dashboard';
 import { renderReminders } from './views/reminders';
 import { renderProjects, openNewModal } from './views/projects';
@@ -111,6 +113,7 @@ async function persist(): Promise<void> {
       templates: getTemplates(),
       signatures: getSignatures(),
       hours: getHours(),
+      logs: getLogs(),
       settings: { seeded },
     });
   } catch {
@@ -133,8 +136,8 @@ async function boot(): Promise<void> {
       return;
     }
     seeded = true;
-    setProjects(s.projects);
     if (Array.isArray(s.team) && s.team.length > 0) setTeam(s.team);
+    setProjects(s.projects);
     // 模板：若后端已是富文本结构（≥内置套数且内置项均含 contentHTML）则恢复（含用户编辑/上传），
     // 否则以本地内置富文本模板为准并将新模板写回后端完成升级。
     const hasRichTemplates = Array.isArray(s.templates) && s.templates.length >= getTemplates().length &&
@@ -144,6 +147,7 @@ async function boot(): Promise<void> {
     }
     if (Array.isArray(s.signatures) && s.signatures.length > 0) setSignatures(s.signatures);
     if (Array.isArray(s.hours) && s.hours.length > 0) setHours(s.hours);
+    if (Array.isArray(s.logs)) setLogs(s.logs);
     await persist();
     render();
   } catch {
@@ -208,10 +212,10 @@ function render(): void {
       renderGanttPage(root, route);
       break;
     case 'files':
-      renderFiles(root, route.projectId);
+      renderFiles(root, route.projectId, route.phase);
       break;
     case 'tasks':
-      renderTasks();
+      root.innerHTML = renderTasks();
       wireTasks();
       break;
     case 'templates':
@@ -253,7 +257,7 @@ function navViewOf(view: string, projectId?: string): string {
 function wireHeader(): void {
   const bell = document.getElementById('headerBell');
   bell?.addEventListener('click', () => {
-    window.location.hash = '#/reminders';
+    toggleNotificationDrawer();
   });
 
   // 全局搜索：常驻搜索框 + 防抖下拉（wireGlobalSearch 内部自行绑定 input）

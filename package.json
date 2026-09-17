@@ -11,7 +11,9 @@
     "lint:style": "stylelint \"src/**/*.css\"",
     "start": "bash ./scripts/start.sh",
     "ts-check": "tsc -p tsconfig.json",
-    "validate": "pnpm dlx concurrently --group --names lint-tsc,lint-build,lint-style \"pnpm ts-check\" \"pnpm lint:build\" \"pnpm lint:style\""
+    "validate": "pnpm dlx concurrently --group --names lint-tsc,lint-build,lint-style \"pnpm ts-check\" \"pnpm lint:build\" \"pnpm lint:style\"",
+    "build:desktop": "pnpm vite build && pnpm tsup server/server.ts --format cjs --platform node --target node20 --outDir dist-server --no-splitting --no-minify --external vite && pnpm tsup electron/main.ts --format cjs --platform node --target node20 --outDir dist-electron --no-splitting --no-minify --external electron && electron-builder --win nsis",
+    "build:desktop:portable": "pnpm vite build && pnpm tsup server/server.ts --format cjs --platform node --target node20 --outDir dist-server --no-splitting --no-minify --external vite && pnpm tsup electron/main.ts --format cjs --platform node --target node20 --outDir dist-electron --no-splitting --no-minify --external electron && electron-builder --win portable"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.95.3",
@@ -26,6 +28,10 @@
     "@types/node": "^22.10.5",
     "autoprefixer": "^10.4.20",
     "coze-coding-dev-sdk": "^0.7.32",
+    "dmg-builder": "26.15.3",
+    "electron": "^38.1.0",
+    "electron-builder": "^26.15.3",
+    "electron-builder-squirrel-windows": "26.15.3",
     "esbuild": "^0.24.2",
     "eslint": "^9",
     "eslint-plugin-import": "^2.32.0",
@@ -48,6 +54,35 @@
     "overrides": {
       "esbuild": "^0.27.2",
       "is-generator-function": "1.0.10"
+    }
+  },
+  "main": "dist-electron/main.js",
+  "build": {
+    "appId": "com.qyunxi.projectmanagement",
+    "productName": "项目管理系统",
+    "npmRebuild": false,
+    "nodeGypRebuild": false,
+    "directories": {
+      "output": "release-fixed"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-server/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "asar": false,
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false,
+      "artifactName": "${productName}-安装程序-${version}.${ext}"
+    },
+    "forceCodeSigning": false,
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }
