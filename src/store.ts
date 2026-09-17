@@ -268,6 +268,7 @@ export function navigate(path: string): void {
 
 /** 收集整个工作区 3 天窗口内的到期提醒 */
 export interface ReminderItem {
+  id: string; // 稳定标识，用于"已读"记忆
   projectId: string;
   projectName: string;
   code: string;
@@ -275,6 +276,33 @@ export interface ReminderItem {
   date: string;
   days: number;
   level: 'overdue' | 'urgent' | 'warning';
+}
+
+const READ_ALERTS_KEY = 'pm_read_alerts';
+
+/** 读取已读提醒 id 集合 */
+export function readAlertIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(READ_ALERTS_KEY);
+    if (raw) return new Set(JSON.parse(raw) as string[]);
+  } catch { /* 忽略损坏数据 */ }
+  return new Set();
+}
+
+/** 将提醒标记为已读（取消红点，后续不再展示） */
+export function markAlertsRead(ids: string[]): void {
+  if (!ids.length) return;
+  try {
+    const set = readAlertIds();
+    ids.forEach(id => set.add(id));
+    localStorage.setItem(READ_ALERTS_KEY, JSON.stringify([...set]));
+  } catch { /* noop */ }
+}
+
+/** 将当前所有未到期/已到期提醒全部标记为已读 */
+export function markAllAlertsRead(): void {
+  const ids = collectReminders().map(r => r.id);
+  markAlertsRead(ids);
 }
 
 export function collectReminders(): ReminderItem[] {
@@ -295,6 +323,7 @@ export function collectReminders(): ReminderItem[] {
         const level = remindLevel(days);
         if (!keep(level)) return;
         items.push({
+          id: `${p.id}:st:${st.key}`,
           projectId: p.id,
           projectName: p.name,
           code: p.code,
@@ -311,6 +340,7 @@ export function collectReminders(): ReminderItem[] {
       const days = diffDays(task.end, todayISO());
       if (days > 3 || !s.remind3) return;
       items.push({
+        id: `${p.id}:tk:${task.id}`,
         projectId: p.id,
         projectName: p.name,
         code: p.code,
@@ -326,6 +356,7 @@ export function collectReminders(): ReminderItem[] {
       const level = remindLevel(pdays);
       if (!keep(level)) return;
       items.push({
+        id: `${p.id}:proj`,
         projectId: p.id,
         projectName: p.name,
         code: p.code,
@@ -342,6 +373,18 @@ export function collectReminders(): ReminderItem[] {
 
 export function countAlerts(): { total: number; overdue: number; urgent: number; warning: number } {
   const items = collectReminders();
+  return {
+    total: items.length,
+    overdue: items.filter(i => i.level === 'overdue').length,
+    urgent: items.filter(i => i.level === 'urgent').length,
+    warning: items.filter(i => i.level === 'warning').length,
+  };
+}
+
+/** 未读提醒计数（已读项不计入），用于顶部铃铛红点。基于 localStorage 已读集合计算 */
+export function countUnreadAlerts(): { total: number; overdue: number; urgent: number; warning: number } {
+  const read = readAlertIds();
+  const items = collectReminders().filter(r => !read.has(r.id));
   return {
     total: items.length,
     overdue: items.filter(i => i.level === 'overdue').length,

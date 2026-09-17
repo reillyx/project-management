@@ -1,5 +1,5 @@
 // 应用外壳：顶栏 + 侧边导航 + 内容容器
-import { collectReminders, countAlerts } from '../store';
+import { collectReminders, countUnreadAlerts, markAlertsRead, markAllAlertsRead, readAlertIds } from '../store';
 import { daysUntil, fmtDate, LEVEL_META } from '../lib';
 import { esc, icon } from '../ui';
 
@@ -119,7 +119,7 @@ export function setViewTitle(title: string): void {
 }
 
 export function updateBell(): void {
-  const c = countAlerts();
+  const c = countUnreadAlerts();
   const el = document.getElementById('bellCount');
   if (el) {
     el.textContent = String(c.total);
@@ -131,7 +131,8 @@ export function updateBell(): void {
 export function renderNotificationDrawer(): void {
   const drawer = document.getElementById('notificationDrawer');
   if (!drawer) return;
-  const reminders = collectReminders();
+  const readIds = readAlertIds();
+  const reminders = collectReminders().filter(r => !readIds.has(r.id));
   const counts = {
     overdue: reminders.filter(r => r.level === 'overdue').length,
     urgent: reminders.filter(r => r.level === 'urgent').length,
@@ -149,29 +150,50 @@ export function renderNotificationDrawer(): void {
         const meta = LEVEL_META[item.level];
         const days = daysUntil(item.date);
         const countdown = days < 0 ? `逾期${-days}天` : days === 0 ? '今天到期' : `还剩${days}天`;
-        return `<a href="#/project/${esc(item.projectId)}" data-notification-link class="flex items-start gap-2.5 px-4 py-3 border-t border-hair hover:bg-brand-soft transition-colors">
+        return `<div class="flex items-start gap-2.5 px-4 py-3 border-t border-hair hover:bg-brand-soft transition-colors group">
           <span class="w-2 h-2 mt-1.5 rounded-full shrink-0" style="background:${meta.color}"></span>
-          <div class="flex-1 min-w-0">
+          <a href="#/project/${esc(item.projectId)}" data-notification-link class="flex-1 min-w-0 no-underline">
             <div class="text-[13px] text-ink truncate">${esc(item.title)}</div>
             <div class="text-[11px] text-ink-faint truncate">${esc(item.projectName)} · ${fmtDate(item.date)}</div>
+          </a>
+          <div class="flex flex-col items-end gap-1 shrink-0">
+            <span class="text-[11px] font-medium" style="color:${meta.color}">${countdown}</span>
+            <button data-dismiss-alert="${esc(item.id)}" class="text-[11px] text-ink-faint hover:text-brand-deep opacity-0 group-hover:opacity-100 transition-opacity">标为已读</button>
           </div>
-          <span class="text-[11px] font-medium shrink-0" style="color:${meta.color}">${countdown}</span>
-        </a>`;
+        </div>`;
       }),
   );
   drawer.innerHTML = `
     <div class="px-4 py-3 border-b border-hair flex items-center justify-between">
       <div class="flex items-center gap-2 text-[14px] font-semibold text-ink">${icon('bell', 15)} 通知中心</div>
-      <a href="#/reminders" data-notification-link class="text-[12px] text-brand-deep hover:underline">查看全部 ${icon('chevron', 12)}</a>
+      <div class="flex items-center gap-3">
+        ${reminders.length ? `<button id="markAllRead" class="text-[12px] text-brand-deep hover:underline">全部已读</button>` : ''}
+        <a href="#/reminders" data-notification-link class="text-[12px] text-brand-deep hover:underline">查看全部 ${icon('chevron', 12)}</a>
+      </div>
     </div>
     <div class="grid grid-cols-3 divide-x divide-hair border-b border-hair">
       ${groups.map(group => `<div class="px-3 py-2 text-center"><div class="text-[18px] font-semibold" style="color:${LEVEL_META[group.key].color}">${counts[group.key]}</div><div class="text-[11px] text-ink-faint">${group.label}</div></div>`).join('')}
     </div>
     <div class="max-h-[390px] overflow-auto">
-      ${itemRows.length ? itemRows.join('') : '<div class="px-4 py-10 text-center text-[12px] text-ink-faint">' + icon('check', 24) + '<div class="mt-2">暂无提醒和预警</div></div>'}
+      ${itemRows.length ? itemRows.join('') : '<div class="px-4 py-10 text-center text-[12px] text-ink-faint">' + icon('check', 24) + '<div class="mt-2">暂无未读提醒，已读的不会再打扰你</div></div>'}
     </div>`;
   drawer.querySelectorAll<HTMLElement>('[data-notification-link]').forEach(link => {
     link.addEventListener('click', () => drawer.classList.add('hidden'));
+  });
+  const markAll = document.getElementById('markAllRead');
+  if (markAll) {
+    markAll.addEventListener('click', () => {
+      markAllAlertsRead();
+      renderNotificationDrawer();
+      updateBell();
+    });
+  }
+  drawer.querySelectorAll<HTMLElement>('[data-dismiss-alert]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      markAlertsRead([btn.dataset.dismissAlert ?? '']);
+      renderNotificationDrawer();
+      updateBell();
+    });
   });
 }
 
