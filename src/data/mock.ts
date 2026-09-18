@@ -221,7 +221,6 @@ interface SeedDef {
   thirdParty?: Project['thirdParty'];
   deliverables?: string;
   contract?: Project['contract'];
-  logs?: Project['logs'];
 }
 
 function h(seed: SeedDef, i: number, base: string): Project {
@@ -267,7 +266,6 @@ function h(seed: SeedDef, i: number, base: string): Project {
     thirdParty: seed.thirdParty,
     deliverables: seed.deliverables,
     contract: seed.contract,
-    logs: seed.logs,
   };
   p.filesDir = buildFilesDir(p);
   return p;

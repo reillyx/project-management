@@ -174,7 +174,6 @@ export interface Project {
     payment?: string;
     files?: { name: string; size: number; uploadedAt: string; data?: string }[];
   };
-  logs?: { time: string; action: string }[]; // 操作日志
   /** 甲方联系人（不纳入团队成员库，独立维护，可多人） */
   clients?: { id: string; name: string; tel: string }[];
   /** 我方成员快照（按角色），取自团队成员库 */

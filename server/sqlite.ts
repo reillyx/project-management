@@ -112,6 +112,23 @@ CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+-- 操作日志：按项目筛选、按时间倒序拉取的高频查询索引
+CREATE INDEX IF NOT EXISTS idx_operation_logs_project ON operation_logs(project_id);
+CREATE INDEX IF NOT EXISTS idx_operation_logs_time ON operation_logs(time);
+CREATE INDEX IF NOT EXISTS idx_operation_logs_target ON operation_logs(target);
+
+-- 项目子表：按 project_id 聚合组装
+CREATE INDEX IF NOT EXISTS idx_project_tasks_pid ON project_tasks(project_id);
+CREATE INDEX IF NOT EXISTS idx_project_stages_pid ON project_stages(project_id);
+CREATE INDEX IF NOT EXISTS idx_project_products_pid ON project_products(project_id);
+CREATE INDEX IF NOT EXISTS idx_project_systems_pid ON project_systems(project_id);
+CREATE INDEX IF NOT EXISTS idx_project_integrates_pid ON project_integrates(project_id);
+
+-- 工时记录：按项目 / 人员 / 日期统计
+CREATE INDEX IF NOT EXISTS idx_time_records_project ON time_records(project_id);
+CREATE INDEX IF NOT EXISTS idx_time_records_worker ON time_records(worker);
+CREATE INDEX IF NOT EXISTS idx_time_records_date ON time_records(date);
 `;
 
 let dbHandle: DatabaseSync | null = null;
