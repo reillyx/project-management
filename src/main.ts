@@ -122,36 +122,32 @@ async function persist(): Promise<void> {
   }
 }
 
-/** 启动时从后端恢复上一次保存的数据；后端无有效数据则回退本地种子并写回，避免空库覆盖本地基线 */
+/** 启动时从后端恢复数据。各实体一律以后端为准，绝不用本地初始值覆盖后端，避免误清数据 */
 async function boot(): Promise<void> {
   try {
     const s = await api.fetchSync();
-    // 以后端「是否存在真实项目」作为已初始化判据；projects 为空（未初始化或被误清空）时
-    // 绝不覆盖本地种子，直接以本地种子为基线写回，防止“数据闪一下就没了”。
-    const hasProjects = Array.isArray(s.projects) && s.projects.length > 0;
-    if (!hasProjects) {
-      seeded = true;
-      await persist();
-      render();
-      return;
-    }
     seeded = true;
-    if (Array.isArray(s.team) && s.team.length > 0) setTeam(s.team);
-    setProjects(s.projects);
-    // 模板：若后端已是富文本结构（≥内置套数且内置项均含 contentHTML）则恢复（含用户编辑/上传），
-    // 否则以本地内置富文本模板为准并将新模板写回后端完成升级。
+    // 团队先于项目恢复（setProjects 需引用团队成员名做旧数据归属映射）。
+    // 后端空数组也是有效状态（用户可能删空），如实恢复，不再用本地初始值覆盖后端。
+    if (Array.isArray(s.team)) setTeam(s.team);
+    setProjects(Array.isArray(s.projects) ? s.projects : []);
+    if (Array.isArray(s.signatures)) setSignatures(s.signatures);
+    if (Array.isArray(s.hours)) setHours(s.hours);
+    if (Array.isArray(s.logs)) setLogs(s.logs);
+    // 模板：后端已是富文本结构则恢复（含用户编辑/上传）；否则以本地内置富文本模板为准并回写完成升级。
     const hasRichTemplates = Array.isArray(s.templates) && s.templates.length >= getTemplates().length &&
       s.templates.filter((t: { builtin?: boolean }) => t.builtin).every((t: { contentHTML?: string }) => t.contentHTML);
     if (Array.isArray(s.templates) && hasRichTemplates) {
       setTemplates(s.templates);
+      render();
+    } else {
+      // 仅在模板需要升级时回写；此时各实体已恢复为后端值，不会误清数据
+      await persist();
+      render();
     }
-    if (Array.isArray(s.signatures) && s.signatures.length > 0) setSignatures(s.signatures);
-    if (Array.isArray(s.hours) && s.hours.length > 0) setHours(s.hours);
-    if (Array.isArray(s.logs)) setLogs(s.logs);
-    await persist();
-    render();
   } catch {
-    /* 后端不可用：保持本地种子 */
+    /* 后端不可用：保持本地数据，仅渲染，不回写 */
+    render();
   }
 }
 

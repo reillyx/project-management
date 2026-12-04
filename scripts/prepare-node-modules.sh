@@ -3,6 +3,10 @@
 set -eu
 set -o pipefail 2>/dev/null || true
 
+# electron 的 postinstall 会联网下载 Electron 二进制，CI/部署等受限网络环境会超时失败。
+# Web/云端构建不需要 Electron 桌面运行时，跳过其二进制下载即可正常 install。
+export ELECTRON_SKIP_BINARY_DOWNLOAD=1
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 if [ "$(basename "$(dirname "$SCRIPT_DIR")")" = ".cozeproj" ]; then
   PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
