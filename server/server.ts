@@ -36,9 +36,9 @@ async function startServer(): Promise<Server> {
   // 集成 Vite（开发模式）或静态文件服务（生产模式）
   await setupVite(app, server);
 
-  // 全局错误处理
-  app.use((err: Error, req: express.Request, res: express.Response) => {
-    console.error('Server error:', err);
+  // 全局错误处理（必须为 4 参数签名，Express 才识别为错误处理器）
+  app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error(`[API ERROR] ${req.method} ${req.originalUrl}:`, err.message, err.stack);
     const status = 'status' in err ? (err as { status?: number }).status ?? 500 : 500;
     res.status(status).json({
       error: err.message || 'Internal server error',

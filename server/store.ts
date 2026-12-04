@@ -34,13 +34,20 @@ export function getDB(): DB {
   return db;
 }
 
-/** 将内存快照全量对账写入 SQLite（单事务，含删除），保证库与内存一致 */
+/** 将内存快照全量对账写入 SQLite（单事务，含删除）。
+ *  写库失败时丢弃被改脏的内存并重新从库加载，保证内存与库一致，
+ *  避免「保存失败后 GET 读到未落库的脏数据」。 */
 export function saveDB(): void {
   if (!db) {
     getDB();
   }
   const snapshot = (db ?? emptyDB()) as unknown as Record<string, unknown>;
-  ensureDriver().write(snapshot);
+  try {
+    ensureDriver().write(snapshot);
+  } catch (err) {
+    db = ensureDriver().read<DB>(emptyDB);
+    throw err;
+  }
 }
 
 /** 强制丢弃内存缓存并重新从 SQLite 读取（外部直接改库后使用） */
