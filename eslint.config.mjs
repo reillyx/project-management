@@ -25,6 +25,8 @@ export default defineConfig([
   globalIgnores([
     'dist/**',
     'dist-server/**',
+    'dist-electron/**',
+    'release-fixed/**',
     'node_modules/**',
     'scripts/**',
   ]),

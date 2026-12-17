@@ -87,6 +87,16 @@ logs/
 *.xlsx
 *.csv
 
+# 桌面打包与生产构建产物（体积大，不入库）
+release-fixed/
+dist-server/
+dist-electron/
+
+# 运行时 SQLite 用户数据（db.json 快照保留入库，app.db 不入库）
+data/app.db
+data/app.db-shm
+data/app.db-wal
+
 # Preview files
 .preview
 

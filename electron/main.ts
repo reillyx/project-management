@@ -20,12 +20,15 @@ function findPort(): Promise<number> {
 
 async function startServer(workspace: string): Promise<number> {
   const port = await findPort();
-  const dataDir = path.join(path.dirname(process.execPath), 'data');
+  // 数据目录放在用户数据目录（可写）。安装版若放安装目录(Program Files)将只读导致保存失败。
+  const dataDir = path.join(app.getPath('userData'), 'data');
   fs.mkdirSync(dataDir, { recursive: true });
   serverProcess = fork(path.join(workspace, 'dist-server', 'server.js'), [], {
     cwd: workspace,
     env: {
       ...process.env,
+      // 让子进程以纯 Node 运行 server，否则会当成 Electron 应用再开一个窗口
+      ELECTRON_RUN_AS_NODE: '1',
       COZE_PROJECT_ENV: 'PROD',
       COZE_WORKSPACE_PATH: workspace,
       COZE_DATA_DIR: dataDir,

@@ -12,8 +12,8 @@
     "start": "bash ./scripts/start.sh",
     "ts-check": "tsc -p tsconfig.json",
     "validate": "pnpm dlx concurrently --group --names lint-tsc,lint-build,lint-style \"pnpm ts-check\" \"pnpm lint:build\" \"pnpm lint:style\"",
-    "build:desktop": "pnpm vite build && pnpm tsup server/server.ts --format cjs --platform node --target node20 --outDir dist-server --no-splitting --no-minify --external vite && pnpm tsup electron/main.ts --format cjs --platform node --target node20 --outDir dist-electron --no-splitting --no-minify --external electron && electron-builder --win nsis",
-    "build:desktop:portable": "pnpm vite build && pnpm tsup server/server.ts --format cjs --platform node --target node20 --outDir dist-server --no-splitting --no-minify --external vite && pnpm tsup electron/main.ts --format cjs --platform node --target node20 --outDir dist-electron --no-splitting --no-minify --external electron && electron-builder --win portable"
+    "build:desktop": "bash ./scripts/build-desktop.sh nsis",
+    "build:desktop:portable": "bash ./scripts/build-desktop.sh portable"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.95.3",
